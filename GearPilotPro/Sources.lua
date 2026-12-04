@@ -18,6 +18,7 @@ Sources.instances = {
 }
 -- Raid names, so quests that play in a raid (tier tokens) count as raid sources.
 Sources.raidNames = {}
+Sources.raidNames["Barrow Deeps"], Sources.raidNames["Hyjal Summit"] = true, true
 for _, instance in pairs(Sources.instances) do
     if instance[2] then Sources.raidNames[instance[1]] = true end
 end
@@ -709,7 +710,7 @@ function Sources.DungeonName(row)
         local ok, name = pcall(GetRealZoneText, row.mapID)
         if ok and type(name) == "string" and name ~= "" then return name end
     end
-    return row.name
+    return GP.L(row.name)
 end
 -- Map position (uiMap, x, y in 0..1) and world position of a spot. World and map conversion need the game.
 function Sources.MapPoint(spot)

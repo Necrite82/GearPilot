@@ -20,6 +20,7 @@ Stats.keys = {
     ITEM_MOD_PARRY_RATING_SHORT = "PARRY", ITEM_MOD_BLOCK_RATING_SHORT = "BLOCK",
     ITEM_MOD_BLOCK_VALUE_SHORT = "BLOCKVAL", ITEM_MOD_HASTE_RATING_SHORT = "HASTE",
     ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "DPS", RESISTANCE0_NAME = "ARMOR",
+    ITEM_MOD_FIRE_RESISTANCE_SHORT = "FIRE_RESIST", RESISTANCE2_NAME = "FIRE_RESIST",
 }
 
 -- Rating points per 1 % at level 60 (the rate the client uses for ratings on Classic items).
@@ -54,6 +55,7 @@ function Stats.ParseLine(line)
     if not number then return nil end
     local value = tonumber((number:gsub(",", ".")))
     if not value or value <= 0 then return nil end
+    if has(text, "fire resistance", "feuerwiderstand") then return "FIRE_RESIST", value end
     if has(text, "mana") and has(text, "5 sec", "5 sek") then return "MP5", value end
     if has(text, "health", "gesundheit", "leben") and has(text, "5 sec", "5 sek") then return "HP5", value end
     local healing = has(text, "healing", "heilung")
@@ -86,7 +88,13 @@ function Stats.Combine(raw, lines, item)
     local out = {}
     for key, value in pairs(raw or {}) do
         local mapped = Stats.keys[key]
-        if mapped and type(value) == "number" then out[mapped] = (out[mapped] or 0) + value end
+        if mapped and type(value) == "number" then
+            if mapped == "FIRE_RESIST" then
+                out[mapped] = math.max(out[mapped] or value, value)
+            else
+                out[mapped] = (out[mapped] or 0) + value
+            end
+        end
     end
     local fromTip = {}
     for _, line in ipairs(lines or {}) do

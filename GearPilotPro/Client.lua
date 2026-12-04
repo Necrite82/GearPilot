@@ -61,27 +61,34 @@ function GP.Catalog()
     if not rows then return {}, {} end
     if GP.catalogRows ~= rows then
         GP.catalogList, GP.catalogByName = GP.Sources.Catalog(ForeverDB, GP.DungeonData, rows)
+        for name in pairs(GP.FOREVER_RAIDS) do
+            local entry = GP.catalogByName[name]
+            if not entry then
+                entry = { name = name, bosses = {}, quests = {}, low = 60, high = 60 }
+                GP.catalogList[#GP.catalogList+1], GP.catalogByName[name] = entry, entry
+            end
+            entry.raid, entry.forever = true, true
+        end
         GP.catalogRows = rows
     end
     return GP.catalogList, GP.catalogByName
 end
 -- Raids in WoW Forever (Blizzard's raid overview, Oct 20, 2026: Barrow Deeps, Hyjal Summit, Onyxia's Lair). The
 -- Classic raids in the data (Molten Core, Blackwing Lair, ...) are not announced for Forever.
--- opens: the announced opening day (provisional until it has passed); later raids get their own date here.
+-- Blizzard's global opening on 9 December at 23:00 UTC.
 GP.FOREVER_RAIDS = {
-    ["Onyxia's Lair"] = { opens = "2026-12-09" },
-    ["Barrow Deeps"] = { opens = "2026-12-09" },
-    ["Hyjal Summit"] = { opens = "2026-12-09" },
+    ["Onyxia's Lair"] = { opens = 1796857200 },
+    ["Barrow Deeps"] = { opens = 1796857200 },
+    ["Hyjal Summit"] = { opens = 1796857200 },
 }
 function GP.ForeverRaid(name) return name ~= nil and GP.FOREVER_RAIDS[name] ~= nil end
 -- Opening day of a confirmed raid that is not open yet ("09.12.2026"), nil when open (or unknown).
 function GP.RaidOpens(name)
     local info = name and GP.FOREVER_RAIDS[name]
     if not (info and info.opens) then return nil end
-    local today = date and date("%Y-%m-%d") or "0000-00-00"
-    if today >= info.opens then return nil end
-    local y, m, d = info.opens:match("(%d+)-(%d+)-(%d+)")
-    return ("%s.%s.%s"):format(d, m, y)
+    local now = GetServerTime and GetServerTime() or time and time() or 0
+    if now >= info.opens then return nil end
+    return date and date("%d.%m.%Y %H:%M", info.opens) or "09.12.2026 23:00 UTC"
 end
 -- Range of your dungeons: from dungeonBelow levels below to dungeonAbove levels above your level.
 function GP.DungeonRange()
@@ -245,6 +252,13 @@ function GP.OpenRecipe(profession, recipeID, itemID)
     if not ok and cp.OpenItemInDB and itemID then pcall(cp.OpenItemInDB, cp, itemID) end
 end
 
+function GP.PlanCraftedUpgrade(profession, recipeID, itemID)
+    local cp = GP.CraftPilot()
+    if not (cp and cp.PlanExternalProduct) then return false end
+    local ok, planned = pcall(cp.PlanExternalProduct, cp, "GearPilot", itemID, 1, profession, recipeID)
+    return ok and planned == true
+end
+
 function GP.CraftPilot()
     local cp = rawget(_G, "CraftPilotPro")
     if type(cp) == "table" and type(cp.CatalogData) == "table" then return cp end
@@ -370,7 +384,7 @@ local events = CreateFrame("Frame")
 for _, event in ipairs({
     "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED",
     "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "ITEM_DATA_LOAD_RESULT", "PLAYER_TALENT_UPDATE", "SKILL_LINES_CHANGED",
-    "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED",
+    "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "UPDATE_INSTANCE_INFO",
 }) do
     events:RegisterEvent(event)
 end
@@ -389,6 +403,8 @@ events:SetScript("OnEvent", function(_, event, arg, success)
         -- Items arrive in bursts of hundreds: one redraw a second instead of one every few items (1.7.1).
         if GP.ScheduleRefresh then GP.ScheduleRefresh(1) end
         return
+    elseif event == "UPDATE_INSTANCE_INFO" then
+        GP.RaidPrep.Ready()
     end
     if GP.ScheduleRefresh then GP.ScheduleRefresh() end
 end)

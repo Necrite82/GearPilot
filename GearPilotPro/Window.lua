@@ -400,7 +400,7 @@ segmentPill({ "quests" }, "Sort", 90, { { "gain", "Score" }, { "distance", "Dist
 segmentPill({ "quests" }, "Quest chains", 100, { { "all", "All" }, { "started", "Started" } }, "chains", "all")
 segmentPill({ "quests" }, "Dungeon quests", 90, { { "show", "Show" }, { "hide", "Hide" }, { "only", "Only" } }, "dungeonQuests", "show")
 segmentPill({ "dungeons" }, "View", 110, { { "items", "Items" }, { "overview", "Per dungeon" }, { "togo", "To go" } }, "views.dungeons", "items")
-segmentPill({ "raids" }, "Show", 130, { { "forever", "WoW Forever" }, { "all", "All raids" } }, "raidShow", "forever")
+segmentPill({ "raids" }, "Show", 155, { { "forever", "WoW Forever" }, { "weekly", "This week's targets" }, { "all", "All raids" } }, "raidShow", "forever")
 local dungeonShow = segmentPill({ "dungeons" }, "Show", 120, { { "all", "All dungeons" }, { "range", "Only in range" } }, "dungeonShow", "all")
 dungeonShow.when = function() return (GP.settings.views.dungeons or "items") == "overview" end
 local function togoDungeons()
@@ -1309,6 +1309,10 @@ local function craftedBlock(row)
         detailLine("GameFontDisableSmall", L("Not one of your professions: ask a crafter or look in the auction house."), C.muted)
     end
     detailLine("GameFontDisableSmall", L("Materials, costs and where to learn it: CraftPilot (/cpp)."), C.muted)
+    local cp = GP.CraftPilot()
+    if cp and cp.CanPlanProduct and cp:CanPlanProduct(row.itemID,row.profession,row.recipeID) then
+        actions({ L("Plan in CraftPilot"), function() GP.PlanCraftedUpgrade(row.profession, row.recipeID, row.itemID) end, 185 })
+    end
 end
 
 local function upgradeReadout(label, value, tint)
@@ -1501,6 +1505,10 @@ local function showSources(id, item)
             if cp and cp.OpenCostCalculation then
                 sourceLine2("craft", L("Materials and cost"), L("CraftPilot works out the materials with the prices of your last auction house scan."),
                     L("Show"), function() pcall(cp.OpenCostCalculation, cp, "recipe", src.profession, src.recipeID, 1) end, nil, 24)
+            end
+            if cp and cp.CanPlanProduct and cp:CanPlanProduct(id,src.profession,src.recipeID) then
+                sourceLine2("craft", L("Production project"), L("Reserve materials and build the shopping list in CraftPilot."),
+                    L("Plan"), function() GP.PlanCraftedUpgrade(src.profession, src.recipeID, id) end, nil, 24)
             end
         elseif src.kind == "mob" then
             sourceLine2("mob", src.name, L("Mob") .. (src.level and (" · " .. (L("Level %d")):format(src.level)) or "") .. " · " .. chanceLabel(src),
@@ -1751,7 +1759,25 @@ local function showDungeon(dungeon, profile, equipped)
     end
     local opens = row.raid and d and GP.RaidOpens(d.name)
     if opens then
-        detailLine("GameFontHighlightSmall", (L("Opens %s (provisional date). You can do the access quests already."):format(opens)), C.gold)
+        detailLine("GameFontHighlightSmall", (L("Opens %s local time. You can do the access quests already."):format(opens)), C.gold)
+    end
+    if row.raid and d and GP.ForeverRaid(d.name) then
+        local status = dungeon.lockout
+        if status and status.completed and status.total and status.total>0 then
+            detailLine("GameFontHighlightSmall", (L("This week · %d / %d bosses defeated"):format(status.completed,status.total)), C.gold)
+        end
+        if #d.bosses==0 and #dungeon.results==0 then detailLine("GameFontDisableSmall", L("Boss loot is not yet in the data."), C.muted) end
+        if d.name=="Onyxia's Lair" then
+            section(L("Fire resistance for Onyxia"))
+            local bagItems = GP.ReadCandidates("Bags", 1, player.level)
+            local swaps = GP.RaidPrep.FireSwaps(bagItems,equipped,profile,player)
+            if #swaps==0 then detailLine("GameFontDisableSmall", L("No single fire-resistance upgrade found in your bags."), C.muted) end
+            for i=1,math.min(4,#swaps) do
+                local swap=swaps[i]
+                itemLine(swap.item, (L("Replaces %s · profile %s"):format(swap.current and swap.current.name or L(P.slotNames[swap.slot]),signed(swap.score))),
+                    (L("+%d Fire Resistance"):format(swap.fire)))
+            end
+        end
     end
     -- 1.7.0: your class quests that play in this dungeon (the Sunken Temple ones, say).
     for _, chain in ipairs(d and GP.ClassQuests.ForDungeon(d.name) or {}) do
@@ -1871,8 +1897,16 @@ local function showDungeon(dungeon, profile, equipped)
     local wishes = GP.Wish.List()
     if d and #d.bosses > 0 then
         for _, boss in ipairs(d.bosses) do
-            if #boss.items > 0 then
-                section(boss.name or L("Unknown"))
+            local killed = GP.RaidPrep.BossState(dungeon.lockout,boss)
+            local weekly = row.raid and GP.settings.raidShow=="weekly"
+            local relevant=false
+            for _,id in ipairs(boss.items) do
+                if upgrades[id] or (wishes[id] and not wishes[id].got) then relevant=true;break end
+            end
+            if #boss.items > 0 and (not weekly or (killed~=true and relevant)) then
+                local suffix = killed==true and (" · "..L("Defeated this week"))
+                    or (weekly and killed==nil and (" · "..L("Lockout status unknown"))) or ""
+                section((boss.name or L("Unknown"))..suffix)
                 for _, id in ipairs(boss.items) do
                     local item = GP.ItemData(id)
                     local result = upgrades[id]
@@ -1881,25 +1915,39 @@ local function showDungeon(dungeon, profile, equipped)
                     if item.equip then parts[#parts + 1] = slotText(item, P.targetSlots[item.equip] and P.targetSlots[item.equip][1]) end
                     if wish then parts[#parts + 1] = "|cffe0b050" .. (wish.got and L("received") or L("on wishlist")) .. "|r" end
                     if result then parts[#parts + 1] = L("Drop chance") .. " " .. (GP.Sources.ChanceText(result.entry.row) or L("unknown")) end
-                    local f = itemLine(item.name and item or { name = L("Loading item data …") }, table.concat(parts, " · "),
-                        result and signed(result.gain) or "")
-                    f:SetAlpha((result or wish) and 1 or .5)
+                    if not weekly or result or (wish and not wish.got) then
+                        local f = itemLine(item.name and item or { name = L("Loading item data …") }, table.concat(parts, " · "),
+                            result and signed(result.gain) or "")
+                        f:SetAlpha(killed and .45 or (result or wish) and 1 or .5)
+                    end
                 end
             end
         end
     elseif #dungeon.results > 0 then
-        -- No boss list (raids without AllTheThings data): the upgrades by boss as before.
+        -- Use boss names from the individual drops when the instance has no curated loot list.
         local bosses, order = {}, {}
+        local weekly = row.raid and GP.settings.raidShow == "weekly"
         for _, result in ipairs(dungeon.results) do
-            local boss = result.entry.row.boss or L("Unknown")
-            if not bosses[boss] then bosses[boss] = {}; order[#order + 1] = boss end
-            table.insert(bosses[boss], result)
+            local name = result.entry.row.boss
+            local killed = name and GP.RaidPrep.BossState(dungeon.lockout, { name = name })
+            if not weekly or (name and killed ~= true) then
+                local boss = name or L("Unknown")
+                if not bosses[boss] then
+                    bosses[boss] = { killed = killed, results = {} }
+                    order[#order + 1] = boss
+                end
+                table.insert(bosses[boss].results, result)
+            end
         end
         for _, boss in ipairs(order) do
-            section(boss)
-            for _, result in ipairs(bosses[boss]) do
-                itemLine(result.item, slotText(result.item, result.slot) .. " · " .. L("Drop chance") .. " "
+            local group = bosses[boss]
+            local suffix = group.killed == true and (" · " .. L("Defeated this week"))
+                or (weekly and group.killed == nil and (" · " .. L("Lockout status unknown"))) or ""
+            section(boss .. suffix)
+            for _, result in ipairs(group.results) do
+                local line = itemLine(result.item, slotText(result.item, result.slot) .. " · " .. L("Drop chance") .. " "
                     .. (GP.Sources.ChanceText(result.entry.row) or L("unknown")), signed(result.gain))
+                if group.killed then line:SetAlpha(.45) end
             end
         end
     end
@@ -2577,6 +2625,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
     if page == "dungeons" or page == "raids" then
         -- 1.6.1: raids have their own page (per raid); the dungeon page lists dungeons only.
         local raids = page == "raids"
+        if raids then GP.RaidPrep.Request() end
         local view = raids and "overview" or (s.views.dungeons or "items")
         if view == "items" then
             local list, loading, states = recommend({ "Dungeons" }, low, high, equipped, profile, player)
@@ -2597,6 +2646,10 @@ local function pageData(page, s, low, high, equipped, profile, player)
             entry.catalog = d
             entry.low, entry.high = d.low, d.high
             entry.inRange = GP.DungeonInRange(d, dLow, dHigh)
+            if raids then
+                entry.lockout=GP.RaidPrep.Status(d)
+                entry.weekTargets=GP.RaidPrep.Opportunities(d,entry.results,GP.Wish.List(),entry.lockout)
+            end
             local quests, open = GP.Togo.Quests(d)
             entry.openQuests = open
             local openList = {}
@@ -2634,6 +2687,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
         end
         local level = player.level
         table.sort(list, function(a, b)
+            if raids and s.raidShow=="weekly" and a.weekTargets~=b.weekTargets then return a.weekTargets>b.weekTargets end
             if a.inRange ~= b.inRange then return a.inRange end
             if a.inRange then
                 if a.expected ~= b.expected then return a.expected > b.expected end
@@ -2879,7 +2933,10 @@ function fillRow(r, kind, data, width, list)
         if missing then parts[#parts + 1] = "|cffe0b050" .. L("access open") .. "|r" end
         if data.row.raid and data.catalog and not GP.ForeverRaid(data.catalog.name) then parts[#parts + 1] = L("Classic") end
         local opens = data.row.raid and data.catalog and GP.RaidOpens(data.catalog.name)
-        if opens then parts[#parts + 1] = "|cffe0b050" .. (L("opens %s (provisional)"):format(opens)) .. "|r" end
+        if opens then parts[#parts + 1] = "|cffe0b050" .. (L("opens %s"):format(opens)) .. "|r" end
+        if data.weekTargets and GP.settings.raidShow=="weekly" then
+            parts[#parts + 1] = (L("%d bosses with targets"):format(data.weekTargets))
+        end
         if #data.results > 0 then parts[#parts + 1] = (L("%d upgrades"):format(#data.results)) end
         if (data.openQuests or 0) > 0 then
             parts[#parts + 1] = (L("%d open quests"):format(data.openQuests))
