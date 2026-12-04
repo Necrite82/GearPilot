@@ -1,5 +1,17 @@
 local _, GP = ...
 local de = {
+    ["This week's targets"]="Wochenziele", ["Barrow Deeps"]="Tiefengrabhügel",
+    ["Hyjal Summit"]="Hyjalgipfel", ["Onyxia's Lair"]="Onyxias Hort",
+    ["opens %s"]="öffnet %s", ["Opens %s local time. You can do the access quests already."]="Öffnet am %s Ortszeit. Zugangsquests sind bereits möglich.",
+    ["This week · %d / %d bosses defeated"]="Diese Woche · %d von %d Bossen besiegt",
+    ["Boss loot is not yet in the data."]="Bossbeute liegt in den Daten noch nicht vor.",
+    ["Fire resistance for Onyxia"]="Feuerwiderstand für Onyxia",
+    ["No single fire-resistance upgrade found in your bags."]="Kein einzelner Tausch mit mehr Feuerwiderstand in deinen Taschen gefunden.",
+    ["+%d Fire Resistance"]="+%d Feuerwiderstand", ["Replaces %s · profile %s"]="Ersetzt %s · Profilpunkte %s",
+    ["Defeated this week"]="Diese Woche besiegt", ["Lockout status unknown"]="Schlachtzugsstatus offen",
+    ["%d bosses with targets"]="%d Bosse mit Zielen", ["Plan in CraftPilot"]="In CraftPilot einplanen",
+    ["Production project"]="Produktionsprojekt", ["Plan"]="Einplanen",
+    ["Reserve materials and build the shopping list in CraftPilot."]="Material reservieren und Einkaufsliste in CraftPilot erstellen.",
     -- Pages and navigation
     ["Best upgrades"] = "Beste Upgrades", ["Quests"] = "Quests", ["Dungeons"] = "Dungeons", ["Bags"] = "Taschen",
     ["Equipped gear"] = "Ausrüstung", ["Settings"] = "Einstellungen", ["Help"] = "Hilfe",

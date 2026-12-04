@@ -312,7 +312,7 @@ end
 
 -- One item against what is worn, for the item tooltip. Returns nil for items GearPilot does not score,
 -- { usable = false } for items the class cannot use, otherwise the best slot with gain and percent.
-function Planner.Compare(item, equipped, profile, class, level)
+function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     local slots = item and targetSlots[item.equip]
     if not slots or not item.stats then return nil end
     if not Planner.CanUse(item, class, math.max(level, item.minLevel or 0)) then return { usable = false } end
@@ -321,9 +321,9 @@ function Planner.Compare(item, equipped, profile, class, level)
     for _, slot in ipairs(slots) do
         local score = Planner.SlotScore(item, profile, slot)
         local base, current = baseline(slot, item, equipped, profile)
-        if current and current.link and current.link == item.link then
+        if (not targetSlot or slot == targetSlot) and current and current.link and current.link == item.link then
             worn = { usable = true, worn = true, slot = slot, score = score }
-        elseif base and fitsPair(item, equipped[pairedSlot(slot)]) and (not best or score - base > best.gain) then
+        elseif (not targetSlot or slot == targetSlot) and base and fitsPair(item, equipped[pairedSlot(slot)]) and (not best or score - base > best.gain) then
             best = { usable = true, slot = slot, gain = score - base, base = base, score = score, current = current }
         end
     end

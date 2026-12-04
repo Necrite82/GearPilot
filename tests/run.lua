@@ -528,6 +528,36 @@ for _, inst in ipairs(data.DungeonData.instances) do
 end
 for _, id in ipairs({ 2970, 2994, 2998, 2999, 3039, 3065 }) do assert(ids[id] and #ids[id].bosses > 0, "dungeon " .. id) end
 
+do
+    assert(loadfile("GearPilotPro/RaidPrep.lua"))("GearPilotPro", GP)
+    local R = GP.RaidPrep
+    local raid = { name = "Onyxia's Lair", bosses = {
+        { name = "Onyxia", items = { 11 } }, { name = "Next", items = { 12 } },
+    } }
+    assert(not R.Status(raid), "Before the game reports its lockouts the state is unknown")
+    GetNumSavedInstances = function() return 1 end
+    GetSavedInstanceInfo = function() return "Onyxia's Lair", 123, 600, 0, true, false, nil, true, 40, "", 2, 1 end
+    GetSavedInstanceEncounterInfo = function(_,i)
+        if i==1 then return "Onyxia",nil,true end
+        return "Next",nil,false
+    end
+    R.Ready()
+    local state = R.Status(raid)
+    assert(state.completed==1 and R.BossState(state,raid.bosses[1])==true and R.BossState(state,raid.bosses[2])==false)
+    assert(R.Opportunities(raid,{{gain=5,item={id=11}}},{[12]={got=false}},state)==1)
+    local fallback = { {gain=5,entry={row={boss="Onyxia"}}}, {gain=3,entry={row={boss="Next"}}},
+        {gain=4,entry={row={boss="Next"}}} }
+    assert(R.Opportunities({},fallback,{},state)==1)
+    GetNumSavedInstances,GetSavedInstanceInfo,GetSavedInstanceEncounterInfo=nil,nil,nil
+    local current = { id=1,link="item:1",stats={STR=8,FIRE_RESIST=3} }
+    local nextItem = { id=2,link="item:2",classID=4,subclassID=1,equip="INVTYPE_HEAD",stats={STR=6,FIRE_RESIST=10} }
+    local swaps = R.FireSwaps({{item=nextItem}}, {[1]=current}, {STR=1}, {class="WARRIOR",level=60})
+    assert(#swaps==1 and swaps[1].fire==7 and swaps[1].score==-2 and swaps[1].current==current)
+    local key,value=GP.Stats.ParseLine("+10 Feuerwiderstand")
+    assert(key=="FIRE_RESIST" and value==10)
+    assert(GP.Stats.Combine({RESISTANCE2_NAME=10,ITEM_MOD_FIRE_RESISTANCE_SHORT=10}).FIRE_RESIST==10)
+end
+
 assert(loadfile("tests/review_172.lua"))(GP)
 assert(loadfile("tests/window_180.lua"))()
 print("GearPilot checks passed")
