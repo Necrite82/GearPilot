@@ -27,6 +27,7 @@ Names.lua
 Sources.lua
 Route.lua
 Client.lua
+ItemLinks.lua
 Skills.lua
 Tooltip.lua
 Diagnostics.lua

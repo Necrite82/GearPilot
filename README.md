@@ -40,6 +40,7 @@ A map window in GearPilot's look opens with "Map": quest givers of a chain (numb
 ## Helpers outside the window
 
 - **Item tooltip:** compares the slot score for the active profile and optionally the other talent trees of your class. Each row has a colored arrow and up to two stat differences. A saved secondary build uses its own supported talents. Other builds are marked as estimates. The comparison uses the gear you are currently wearing.
+- **Item links:** hover over an item for its tooltip, click it to inspect it, and Shift-click to insert its link into the chat input. This also works for quest rewards, quest objective items and dungeon loot.
 - **Quest rewards:** the best reward is marked in the quest window; without an upgrade, the one with the highest vendor price.
 - **Need and greed:** a chat line per roll saying whether the item is an upgrade for you.
 - **Weapon skills:** a note when a weapon type is not learned yet or its skill is low.

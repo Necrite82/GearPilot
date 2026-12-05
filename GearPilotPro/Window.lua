@@ -12,6 +12,7 @@ local function number(v)
     return ("%.1f"):format(v)
 end
 local function signed(v) return (v >= 0 and "+" or "-") .. number(math.abs(v)) end
+local I = GP.ItemLinks
 local function tooltip(owner, title, lines)
     owner:HookScript("OnEnter", function()
         GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
@@ -297,20 +298,23 @@ U.detailIconHover = CreateFrame("Button", nil, U.detail)
 U.detailIconHover:SetAllPoints(U.detailIcon)
 U.detailIconHover:EnableMouse(true)
 U.detailIconHover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-U.detailIconHover:SetScript("OnClick", function(_, button)
-    if U.detailQuest then GP.QuestInfo.Click(U.detailQuest, U.detailQuestTitle, button) end
+U.detailIconHover:SetScript("OnClick", function(self, button)
+    if U.detailQuest then GP.QuestInfo.Click(U.detailQuest, U.detailQuestTitle, button)
+    else I.Click(self, U.detailItemName.gpItem, button) end
 end)
 U.detailIconHover:SetScript("OnEnter", function(self)
     if U.detailQuest then GP.QuestInfo.Show(self, U.detailQuest, U.detailQuestTitle); return end
-    if not U.detailLink then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetHyperlink(U.detailLink)
-    GameTooltip:Show()
+    I.Show(self, U.detailItemName.gpItem)
 end)
-U.detailIconHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+local function closeDetailTooltip(self)
+    if U.detailQuest then GP.QuestInfo.Hide(self) else I.Hide(self) end
+end
+U.detailIconHover:SetScript("OnLeave", closeDetailTooltip)
+U.detailIconHover:SetScript("OnHide", closeDetailTooltip)
 U.detailKicker = S.Text(U.detail, "GameFontDisableSmall", 12, 8, 300)
 U.detailKicker:Hide()
 U.detailName = S.Text(U.detail, "GameFontNormalLarge", 60, 11, 300)
+U.detailItemName = I.Hotspot(U.detail, U.detailName)
 U.detailSub = S.Text(U.detail, "GameFontDisableSmall", 60, 33, 300)
 U.action = S.Button(U.detail, 120, 26, "", nil)
 U.action:Hide()
@@ -685,12 +689,12 @@ function row(i)
         GP.Render()
     end)
     r:SetScript("OnEnter", function(self)
-        if not self.link then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetHyperlink(self.link)
-        GameTooltip:Show()
+        I.Show(self, self.gpItem)
     end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", I.Hide)
+    r:SetScript("OnHide", I.Hide)
+    r.itemIcon = I.Hotspot(r, r.icon, function() r:Click() end)
+    r.itemName = I.Hotspot(r, r.name, function() r:Click() end)
     -- 1.3.6: the quest icon shows the quest text, Shift-click links it, right-click shares it.
     r.quest = GP.QuestInfo.Hotspot(r, r.icon)
     r.quest.fallthrough = function() r:Click() end
@@ -725,7 +729,7 @@ end
 -- Item rows in detail lists: icon, name in its quality color, a second line, a value on the right and the
 -- item tooltip on hover.
 U.itemLines = {}
-local function itemLine(item, sub, right, rightColor)
+local function itemLine(item, sub, right, rightColor, indent)
     U.itemLines.used = (U.itemLines.used or 0) + 1
     local i = U.itemLines.used
     local f = U.itemLines[i]
@@ -742,27 +746,24 @@ local function itemLine(item, sub, right, rightColor)
         f.right = S.Text(f, "GameFontHighlightSmall", 0, 11, 90, "", "RIGHT")
         f.right:ClearAllPoints()
         f.right:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -11)
-        f:SetScript("OnEnter", function(self)
-            if not self.link then return end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetHyperlink(self.link)
-            GameTooltip:Show()
-        end)
-        f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        I.Bind(f)
         U.itemLines[i] = f
     end
-    local width = (U.detail:GetWidth() or 300) - 24
+    indent = indent or 0
+    local width = (U.detail:GetWidth() or 300) - 24 - indent
     f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY)
+    f:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12 + indent, -detailY)
     f:SetSize(width, sub and 36 or 30)
     f:SetBackdropColor(.122, .141, .172, 1)
-    f.link = item and item.link
+    I.ClearText(f)
+    f.gpItem = item
     f.icon:SetTexture(item and item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    f.name:SetWidth(width - 140)
-    f.sub:SetWidth(width - 140)
-    f.name:SetText(item and (S.QualityColor(item.quality) .. (item.name or "?") .. "|r") or "?")
+    f.name:SetText(item and (S.QualityColor(item.quality) .. (item.name or L("Loading item data …")) .. "|r") or "?")
     f.sub:SetText(sub or "")
     f.right:SetText(right or "")
+    local textWidth = math.max(40, width - 52 - (f.right:GetStringWidth() or 0))
+    f.name:SetWidth(textWidth)
+    f.sub:SetWidth(textWidth)
     f:SetAlpha(1)
     local c = rightColor or C.green
     f.right:SetTextColor(c[1], c[2], c[3])
@@ -1140,6 +1141,9 @@ local function chainSteps(chain, targetID, upgradeStatus)
 end
 
 local function resetDetail()
+    closeDetailTooltip(U.detailIconHover)
+    I.ClearText(U.detail)
+    I.Set(U.detailItemName, nil)
     U.detailKicker:Hide()
     for _, t in ipairs(U.lines) do t:Hide() end
     U.lines.used = {}
@@ -1163,6 +1167,7 @@ local function resetDetail()
     U.sourceLines.used = 0
     U.priceBox:Hide()
     U.detailLink = nil
+    U.detailQuest, U.detailQuestTitle = nil, nil
     detailY = 0
 end
 
@@ -1277,7 +1282,6 @@ local function showHead(icon, name, sub, link, kicker)
     U.detailName:SetText(name or "")
     U.detailSub:SetText(sub or "")
     U.detailLink = link
-    U.detailQuest, U.detailQuestTitle = nil, nil
     local onList = link and GP.Wish and GP.Wish.Has(link)
     U.wishButton:SetShown(link ~= nil)
     U.wishButton:SetText(onList and L("On wishlist") or L("+ Wishlist"))
@@ -1296,7 +1300,8 @@ local function showHead(icon, name, sub, link, kicker)
 end
 local function showItemHead(item, sub)
     showHead(item and item.icon, item and (S.QualityColor(item.quality) .. (item.name or "?") .. "|r") or L("No item equipped"),
-        sub, item and item.link)
+        sub, I.Reference(item))
+    I.Set(U.detailItemName, item)
 end
 local function percentText(gain, base)
     if not base or base <= 0 then return "" end
@@ -1381,15 +1386,21 @@ local function upgradeReadout(label, value, tint)
     detailLine("GameFontDisableSmall", label, C.muted, nil, labelWidth)
     local bottom = detailY
     detailY = top
-    detailLine("GameFontHighlight", value, tint, labelWidth + 10)
+    local valueText = detailLine("GameFontHighlight", value, tint, labelWidth + 10)
     detailY = math.max(bottom, detailY)
+    return valueText
 end
 
 local function showUpgrade(result, profile)
     local item, entry, row = result.item, result.entry, result.entry.row
     showItemHead(item, ("%s · %s"):format(slotText(item, result.slot), sourceLine(entry)))
     local replaced = result.current and result.current.name or L("Empty slot")
-    if result.second and result.second.name then replaced = replaced .. " + " .. result.second.name end
+    local replacedItems = { result.current and { item = result.current, text = replaced } or replaced }
+    if result.second and result.second.name then
+        replaced = replaced .. " + " .. result.second.name
+        replacedItems[#replacedItems + 1] = " + "
+        replacedItems[#replacedItems + 1] = { item = result.second, text = result.second.name }
+    end
     local third
     if entry.source == "Dungeons" then
         third = { label = L("Drop chance"), value = GP.Sources.ChanceText(row) or L("unknown") }
@@ -1398,11 +1409,12 @@ local function showUpgrade(result, profile)
     else
         third = { label = L("Required level"), value = tostring(item.minLevel or "?") }
     end
+    local replacementLabel
     if GP.settings.page == "upgrades" then
         local percent = percentText(result.gain, result.score - result.gain)
         upgradeReadout(L("Score gain"), (L("%s points"):format(signed(result.gain)))
             .. (percent ~= "" and (" · " .. percent) or ""), C.green)
-        upgradeReadout(L("Replaces"), replaced)
+        replacementLabel = upgradeReadout(L("Replaces"), replaced)
         upgradeReadout(third.label, third.value, C.muted)
     else
         local width = (U.detail:GetWidth() or 300) - 24
@@ -1412,8 +1424,10 @@ local function showUpgrade(result, profile)
             { label = L("Replaces"), value = replaced, color = C.text },
             third,
         }, 12, detailY, width)
+        replacementLabel = U.detail.gpMetrics[2].value
         detailY = detailY + 60
     end
+    I.Text(U.detail, replacementLabel, replacedItems)
     local note = GP.Skills.Note(item)
     if note then detailLine("GameFontHighlightSmall", "|cffeba85a" .. note .. "|r") end
     if P.HeavyArmor(item, GP.Player().class) then
@@ -1556,7 +1570,7 @@ local function showSources(id, item)
                 entrance and function() GP.Map.Place(dungeonName, dungeonName, L("Entrance"), nil, entrance) end or nil)
         elseif src.kind == "vendor" then
             sourceLine2("vendor", src.name, L("Vendor"), L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Vendor"), src.npcRef) end)
+                function() GP.Map.Place(item and item.name or src.name, src.name, L("Vendor"), src.npcRef, nil, item) end)
         elseif src.kind == "craft" then
             local known = GP.Professions()[src.profession]
             sourceLine2("craft", src.name, L(professionNames[src.profession] or src.profession)
@@ -1573,7 +1587,7 @@ local function showSources(id, item)
         elseif src.kind == "mob" then
             sourceLine2("mob", src.name, L("Mob") .. (src.level and (" · " .. (L("Level %d")):format(src.level)) or "") .. " · " .. chanceLabel(src),
                 L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Mob"), src.npcRef) end)
+                function() GP.Map.Place(item and item.name or src.name, src.name, L("Mob"), src.npcRef, nil, item) end)
         elseif src.kind == "world" then
             sourceLine2("world", L("World drop"), (L("from level %d")):format(src.level or 1))
         end
@@ -1763,7 +1777,7 @@ local function showDungeon(dungeon, profile, equipped)
     if topQuest then
         local status, nextStep = GP.Route.QuestAccess(topQuest.id)
         section(L("Best open quest upgrade"))
-        detailLine("GameFontHighlightSmall", signed(topQuest.gain) .. " · " .. topQuest.item.name, C.green)
+        itemLine(topQuest.item, nil, signed(topQuest.gain))
         detailLine("GameFontDisableSmall", status, C.muted)
         if nextStep then
             actions({ L("Next step"), function() GP.Route.ToGiver(nextStep.id) end, 122 })
@@ -1785,8 +1799,7 @@ local function showDungeon(dungeon, profile, equipped)
         for i = 1, math.min(2, #drops) do
             local result = drops[i]
             local source = result.entry.row
-            detailLine("GameFontHighlightSmall", result.item.name .. " · " .. signed(result.gain)
-                .. " · " .. (source.boss or "?") .. " · " .. chanceLabel(source), C.text)
+            itemLine(result.item, (source.boss or "?") .. " · " .. chanceLabel(source), signed(result.gain))
         end
     end
     if totalXP > 0 then
@@ -1834,8 +1847,14 @@ local function showDungeon(dungeon, profile, equipped)
             if #swaps==0 then detailLine("GameFontDisableSmall", L("No single fire-resistance upgrade found in your bags."), C.muted) end
             for i=1,math.min(4,#swaps) do
                 local swap=swaps[i]
-                itemLine(swap.item, (L("Replaces %s · profile %s"):format(swap.current and swap.current.name or L(P.slotNames[swap.slot]),signed(swap.score))),
+                local previous = swap.current and swap.current.name or L(P.slotNames[swap.slot])
+                local readout = L("Replaces %s · profile %s")
+                local f = itemLine(swap.item, readout:format(previous, signed(swap.score)),
                     (L("+%d Fire Resistance"):format(swap.fire)))
+                if swap.current then
+                    local before, after = readout:match("^(.-)%%s(.*)$")
+                    I.Text(f, f.sub, { before, { text = previous, item = swap.current }, after:format(signed(swap.score)) })
+                end
             end
         end
     end
@@ -1900,8 +1919,6 @@ local function showDungeon(dungeon, profile, equipped)
             if not info.done then
                 local value = GP.QuestXP.Get(info.id, info.level)
                 if value.xp and value.xp > 0 then parts[#parts + 1] = GP.QuestXP.Text(value.xp) end
-                local reward = rewards[info.id]
-                if reward then parts[#parts + 1] = "|cff85d6a0" .. signed(reward.gain) .. "|r " .. (reward.item.name or "") end
             end
             local kind = info.done and "questdone" or info.active and "questactive" or "quest"
             local title = GP.Sources.QuestTitle(info.id, info.title) or ("#" .. info.id)
@@ -1925,6 +1942,8 @@ local function showDungeon(dungeon, profile, equipped)
                 if #chain > 1 then GP.Map.Chain(info.id) else GP.Map.Quests(title, { info.id }) end
             end or nil
             sourceLine2(kind, title, table.concat(parts, " · "), button, callback, mapCallback, nil, info.id, info.title)
+            local reward = rewards[info.id]
+            if reward then itemLine(reward.item, L("reward of this quest"), signed(reward.gain), nil, 12) end
             if expanded then
                 local _, nextIndex = P.ChainStatus(chain)
                 for i, st in ipairs(chain) do
@@ -1976,7 +1995,7 @@ local function showDungeon(dungeon, profile, equipped)
                     if wish then parts[#parts + 1] = "|cffe0b050" .. (wish.got and L("received") or L("on wishlist")) .. "|r" end
                     if result then parts[#parts + 1] = L("Drop chance") .. " " .. (GP.Sources.ChanceText(result.entry.row) or L("unknown")) end
                     if not weekly or result or (wish and not wish.got) then
-                        local f = itemLine(item.name and item or { name = L("Loading item data …") }, table.concat(parts, " · "),
+                        local f = itemLine(item, table.concat(parts, " · "),
                             result and signed(result.gain) or "")
                         f:SetAlpha(killed and .45 or (result or wish) and 1 or .5)
                     end
@@ -2035,6 +2054,8 @@ local function showRouteTask(data, profile, equipped)
         QR.TrackerAction(t), title .. (q.zoneName and (" · " .. q.zoneName) or ""), nil,
         data.first and L("Next waypoint") or L("Selected task"))
     U.detailQuest, U.detailQuestTitle = q.id, q.title
+    local objectiveItem = t.kind == "objective" and t.item and GP.ItemData(t.item) or nil
+    I.Set(U.detailItemName, objectiveItem)
     local ready = t.kind == "turnin" and C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(q.id)
     local progress = ready and L("Ready to turn in")
         or t.kind == "accept" and L("Available to accept") or L("Quest in progress")
@@ -2042,11 +2063,14 @@ local function showRouteTask(data, profile, equipped)
     detailLine("GameFontHighlightSmall", progress, ready and C.green or C.text)
     if q.level then detailLine("GameFontDisableSmall", (L("Quest level %d")):format(q.level), C.muted) end
     local uiMap, x, y = QR.MapPoint(t)
-    local objectiveName = t.kind == "objective" and ((t.item and GP.ItemData(t.item).name) or t.label)
+    local objectiveName = t.kind == "objective" and ((objectiveItem and objectiveItem.name) or t.label)
     local place = (t.buy and QR.VendorName(t)) or objectiveName or (t.kind == "accept" and ForeverDB and GP.Sources.GiverName(ForeverDB, q.giverRef))
         or (ForeverDB and GP.Sources.GiverName(ForeverDB, q.enderRef))
     local zoneName = uiMap and GP.Sources.MapName(uiMap)
-    if place then detailLine("GameFontHighlightSmall", L("Where: ") .. place .. (zoneName and (", " .. zoneName) or "")) end
+    if place and (t.buy or not objectiveItem) then
+        detailLine("GameFontHighlightSmall", L("Where: ") .. place .. (zoneName and (", " .. zoneName) or ""))
+    end
+    if objectiveItem then itemLine(objectiveItem, not t.buy and zoneName or nil) end
     if t.buy then
         detailLine("GameFontDisableSmall", L("This item is sold by a vendor; the route moves on once you have enough of it."), C.muted)
     elseif t.kind == "objective" then
@@ -2097,8 +2121,9 @@ local function questMetrics(id, level, xp, gain)
     detailY = detailY + 60
 end
 local function questObjectives(id)
-    local targets = GP.QuestInfo.Targets(id)
+    local targets, items = GP.QuestInfo.Targets(id, true)
     if #targets > 0 then detailLine("GameFontHighlightSmall", L("Objective") .. ": " .. table.concat(targets, ", ")) end
+    for _, item in ipairs(items) do itemLine(item, L("Objective")) end
 end
 local function showPick(data)
     local QR, q = GP.QuestRoute, data.q
@@ -2106,6 +2131,7 @@ local function showPick(data)
     local title = questHead(q.id, q.title, (giver or "?") .. (q.zoneName and (", " .. q.zoneName) or ""))
     questMetrics(q.id, q.level, q.xp, q.gain)
     questObjectives(q.id)
+    if q.reward then itemLine(q.reward, L("Best reward"), (q.gain or 0) > 0 and signed(q.gain) or nil) end
     if q.escort then detailLine("GameFontDisableSmall", L("Escort quest."), C.muted) end
     if q.skipped then detailLine("GameFontDisableSmall", L("You skipped this quest; adding it to your route takes it back."), C.muted) end
     local mine = QR.InMine(q.id)
@@ -2921,7 +2947,8 @@ end
 
 function fillRow(r, kind, data, width, list)
     local item = data.item
-    r.link = item and item.link
+    local iconItem, nameItem = item, item
+    I.ClearText(r)
     GP.QuestInfo.Set(r.quest, nil)
     r.icon:SetDesaturated(false)
     r.icon:SetAlpha(1)
@@ -2943,14 +2970,15 @@ function fillRow(r, kind, data, width, list)
         color(r.value, C.gold)
     elseif kind == "weapons" then
         local set = data.set
-        r.link = set.main and set.main.link
-        r.icon:SetTexture(set.main and set.main.icon or "Interface\\PaperDoll\\UI-PaperDoll-Slot-MainHand")
+        iconItem, nameItem = set.main or set.off, nil
+        r.icon:SetTexture(iconItem and iconItem.icon or "Interface\\PaperDoll\\UI-PaperDoll-Slot-MainHand")
         local names = { current = L("Worn now"), twoHand = L("Best two-hand"), pair = L("Best main + off hand") }
         r.name:SetText(names[data.setKind])
         local parts = {}
-        if set.main then parts[#parts + 1] = set.main.name end
-        if set.off then parts[#parts + 1] = set.off.name end
-        r.sub:SetText(#parts > 0 and table.concat(parts, " + ") or L("Empty slot"))
+        if set.main then parts[#parts + 1] = { item = set.main, text = set.main.name } end
+        if set.main and set.off then parts[#parts + 1] = " + " end
+        if set.off then parts[#parts + 1] = { item = set.off, text = set.off.name } end
+        I.Text(r, r.sub, #parts > 0 and parts or { L("Empty slot") })
         if data.setKind == "current" then
             r.value:SetText(number(set.score))
             color(r.value, C.gold)
@@ -3029,6 +3057,7 @@ function fillRow(r, kind, data, width, list)
                 turnin = "Interface\\GossipFrame\\ActiveQuestIcon" }
             r.icon:SetTexture(t.buy and "Interface\\GossipFrame\\VendorGossipIcon" or icons[t.kind])
             r.name:SetText(GP.QuestRoute.TrackerAction(t))
+            if t.kind == "objective" then nameItem = t.item end
             GP.QuestInfo.Set(r.quest, t.quest.id, t.quest.title)
             local sub = { GP.QuestRoute.Title(t.quest) }
             local here = GP.QuestRoute.Position()
@@ -3038,11 +3067,15 @@ function fillRow(r, kind, data, width, list)
             end
             -- The gear it brings: on accepting (what you go for) and on turning in (where you get it).
             local q = t.quest
-            if (q.gain or 0) > 0 and q.reward and (t.kind == "accept" or (t.kind == "turnin" and not q.rewardQuest)) then
-                sub[#sub + 1] = "|cff85d6a0" .. signed(q.gain) .. "|r " .. S.QualityColor(q.reward.quality) .. (q.reward.name or "") .. "|r"
-                    .. (q.rewardQuest and (" " .. L("(chain)")) or "")
+            if (q.gain or 0) > 0 and q.reward and q.reward.name and (t.kind == "accept" or (t.kind == "turnin" and not q.rewardQuest)) then
+                I.Text(r, r.sub, {
+                    "|cff85d6a0" .. signed(q.gain) .. "|r ",
+                    { item = q.reward, text = S.QualityColor(q.reward.quality) .. q.reward.name .. "|r" },
+                    (q.rewardQuest and (" " .. L("(chain)")) or "") .. " · " .. table.concat(sub, " · "),
+                })
+            else
+                r.sub:SetText(table.concat(sub, " · "))
             end
-            r.sub:SetText(table.concat(sub, " · "))
             r.value:SetText((t.kind == "turnin" and t.quest.xp > 0) and GP.QuestXP.Text(t.quest.xp) or "")
             color(r.value, C.gold)
         end
@@ -3111,15 +3144,29 @@ function fillRow(r, kind, data, width, list)
         r.icon:SetTexture(item.icon)
         r.name:SetText(S.QualityColor(item.quality) .. item.name .. "|r")
         local sub = slotText(item, data.slot) .. " · " .. sourceLine(data.entry)
-        local replaced = data.current and data.current.name
-        if data.second and data.second.name then
-            replaced = replaced and (replaced .. " + " .. data.second.name) or data.second.name
+        local parts = {}
+        if data.current and data.current.name then
+            parts[#parts + 1] = { item = data.current, text = data.current.name }
         end
-        if replaced then sub = (L("Replaces %s"):format(replaced)) .. " · " .. sub end
-        r.sub:SetText(sub)
+        if data.second and data.second.name then
+            if #parts > 0 then parts[#parts + 1] = " + " end
+            parts[#parts + 1] = { item = data.second, text = data.second.name }
+        end
+        if #parts > 0 then
+            local before, after = L("Replaces %s"):match("^(.-)%%s(.*)$")
+            table.insert(parts, 1, before)
+            parts[#parts + 1] = after .. " · " .. sub
+            I.Text(r, r.sub, parts)
+        else
+            r.sub:SetText(sub)
+        end
         r.value:SetText(signed(data.gain))
         color(r.value, C.green)
     end
+    if r.gpItem ~= iconItem then I.Hide(r) end
+    r.gpItem = iconItem
+    I.Set(r.itemIcon, iconItem)
+    I.Set(r.itemName, nameItem)
 end
 
 function GP.Render()

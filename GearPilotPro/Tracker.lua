@@ -3,6 +3,7 @@
 -- Click a step for its waypoint; hover for the quest text, Shift-click links, right-click shares.
 local _, GP = ...
 local L, S = GP.L, GP.Style
+local I = GP.ItemLinks
 local C = S.palette
 local T = {}
 GP.Tracker = T
@@ -131,6 +132,11 @@ local function row(i)
     r.icon:SetPoint("TOPLEFT", r, "TOPLEFT", 7, -5)
     r.name = S.Text(r, "GameFontHighlightSmall", 28, 5, WIDTH - 52)
     r.name:SetWordWrap(true)
+    r.itemName = I.Hotspot(r, r.name)
+    r.itemName:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r.itemName:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then r:Click(button) else I.Click(self, self.gpItem, button) end
+    end)
     r.sub = S.Text(r, "GameFontDisableSmall", 28, 19, WIDTH - 52)
     r.sub:SetWordWrap(true)
     r:SetScript("OnEnter", function(self)
@@ -209,6 +215,7 @@ function T.Refresh()
         r.stripe:SetShown(current)
         r.icon:SetTexture(t.buy and "Interface\\GossipFrame\\VendorGossipIcon" or ICONS[t.kind])
         r.name:SetText(QR.TrackerAction(t))
+        I.Set(r.itemName, t.kind == "objective" and t.item or nil)
         local c = current and C.text or C.muted
         r.name:SetTextColor(c[1], c[2], c[3])
         local nameHeight = math.max(14, r.name:GetStringHeight() or 14)

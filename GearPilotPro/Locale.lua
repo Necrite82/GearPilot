@@ -1,5 +1,6 @@
 local _, GP = ...
 local de = {
+    ["Click to inspect · Shift-click to link"]="Klick öffnet das Item · Umschalt-Klick verlinkt es im Chat",
     ["This week's targets"]="Wochenziele", ["Barrow Deeps"]="Tiefengrabhügel",
     ["Hyjal Summit"]="Hyjalgipfel", ["Onyxia's Lair"]="Onyxias Hort",
     ["opens %s"]="öffnet %s", ["Opens %s local time. You can do the access quests already."]="Öffnet am %s Ortszeit. Zugangsquests sind bereits möglich.",
