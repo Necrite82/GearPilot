@@ -9,7 +9,7 @@ Stats.keys = {
     ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA",
     ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI",
     ITEM_MOD_ATTACK_POWER_SHORT = "AP", ITEM_MOD_RANGED_ATTACK_POWER_SHORT = "RAP",
-    ITEM_MOD_SPELL_POWER_SHORT = "SP", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "SP",
+    ITEM_MOD_SPELL_POWER_SHORT = "SP", ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = "SPELL_DAMAGE",
     ITEM_MOD_SPELL_HEALING_DONE_SHORT = "HEAL",
     ITEM_MOD_MANA_REGENERATION_SHORT = "MP5", ITEM_MOD_POWER_REGEN0_SHORT = "MP5",
     ITEM_MOD_CRIT_RATING_SHORT = "CRIT", ITEM_MOD_CRIT_MELEE_RATING_SHORT = "CRIT",
@@ -44,9 +44,13 @@ local function has(text, ...)
 end
 
 -- One tooltip line -> key, value. English and German client texts; unknown lines give nil.
+function Stats.Lower(text)
+    return text:gsub("[A-Z]",string.lower):gsub("Ä","ä"):gsub("Ö","ö"):gsub("Ü","ü")
+end
+
 function Stats.ParseLine(line)
     if type(line) ~= "string" then return nil end
-    local text = line:lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local text = Stats.Lower(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     for _, word in ipairs(skip) do
         if text:find(word, 1, true) then return nil end
     end
@@ -61,18 +65,31 @@ function Stats.ParseLine(line)
     local healing = has(text, "healing", "heilung")
     local damage = has(text, "damage", "schaden")
     local spells = has(text, "spell", "zauber", "magic", "magisch")
-    if healing and damage then return "SP", value end
+    local shared = spells and has(text,"and attacks","and abilities","und angreifen","und angriffen",
+        "und angriffe","und fähigkeiten","melee and ranged","nahkampf- und distanzangriff")
+    if healing and damage then
+        local healAt=text:find("healing",1,true) or text:find("heilung",1,true)
+        local damageAt=text:find("damage",1,true) or text:find("schaden",1,true)
+        local first,last=math.min(healAt,damageAt),math.max(healAt,damageAt)
+        local firstValue=tonumber(text:sub(first,last-1):match("(%d+)"))
+        local lastValue=tonumber(text:sub(last):match("(%d+)"))
+        if firstValue and lastValue then
+            if healAt<damageAt then return "HEAL",firstValue,"SPELL_DAMAGE",lastValue end
+            return "HEAL",lastValue,"SPELL_DAMAGE",firstValue
+        end
+        return "SP", value
+    end
     if healing then return "HEAL", value end
     if spells and damage then
         for _, school in ipairs(schools) do
             if text:find(school[1], 1, true) then return school[2], value end
         end
-        return "SP", value
+        return "SPELL_DAMAGE", value
     end
     if has(text, "ranged attack power", "distanzangriffskraft", "fernkampfangriffskraft") then return "RAP", value end
     if has(text, "attack power", "angriffskraft") then return "AP", value end
-    if has(text, "critical", "kritisch") then return spells and "SCRIT" or "CRIT", value end
-    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance") then return spells and "SHIT" or "HIT", value end
+    if has(text, "critical", "kritisch") then return spells and not shared and "SCRIT" or "CRIT", value end
+    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance") then return spells and not shared and "SHIT" or "HIT", value end
     if has(text, "defense", "verteidigung") then return "DEF", value end
     if has(text, "dodge", "ausweichen") then return "DODGE", value end
     if has(text, "parry", "parieren") then return "PARRY", value end
@@ -89,7 +106,7 @@ function Stats.Combine(raw, lines, item)
     for key, value in pairs(raw or {}) do
         local mapped = Stats.keys[key]
         if mapped and type(value) == "number" then
-            if mapped == "FIRE_RESIST" then
+            if mapped == "FIRE_RESIST" or mapped == "CRIT" or mapped == "HIT" then
                 out[mapped] = math.max(out[mapped] or value, value)
             else
                 out[mapped] = (out[mapped] or 0) + value
@@ -98,12 +115,17 @@ function Stats.Combine(raw, lines, item)
     end
     local fromTip = {}
     for _, line in ipairs(lines or {}) do
-        local key, value = Stats.ParseLine(line)
+        local key, value, second, secondValue = Stats.ParseLine(line)
         if key then fromTip[key] = (fromTip[key] or 0) + value end
+        if second then fromTip[second] = (fromTip[second] or 0) + secondValue end
     end
+    if fromTip.SP and out.SPELL_DAMAGE==fromTip.SP and not fromTip.SPELL_DAMAGE then out.SPELL_DAMAGE=nil end
+    if fromTip.SPELL_DAMAGE and out.SP==fromTip.SPELL_DAMAGE and not fromTip.SP then out.SP=nil end
     for key, value in pairs(fromTip) do
         if not out[key] or out[key] == 0 then out[key] = value end
     end
+    if fromTip.HIT and not fromTip.SHIT then out.SHIT=nil end
+    if fromTip.CRIT and not fromTip.SCRIT then out.SCRIT=nil end
     -- Crit, hit, dodge, parry and block count per 1 %. The Forever client's item stats give these as ratings
     -- (an item with "+1 % crit" says 14), the tooltip says the percent: the tooltip wins; a rating alone is
     -- converted at the level 60 rate.
@@ -221,13 +243,13 @@ end
 
 -- Display order and names for the comparison in the detail panel.
 Stats.order = {
-    "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "HEAL", "SCHOOL", "SCHOOL_FIRE", "SCHOOL_FROST",
+    "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SPELL_DAMAGE", "HEAL", "SCHOOL", "SCHOOL_FIRE", "SCHOOL_FROST",
     "SCHOOL_SHADOW", "SCHOOL_ARCANE", "SCHOOL_NATURE", "SCHOOL_HOLY", "MP5", "CRIT", "SCRIT",
     "HIT", "SHIT", "DEF", "DODGE", "PARRY", "BLOCK", "BLOCKVAL", "ARMOR", "DPS", "RDPS", "WAND", "HASTE", "HP5",
 }
 Stats.names = {
     STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
-    AP = "Attack power", RAP = "Ranged attack power", SP = "Spell damage and healing", HEAL = "Healing",
+    AP = "Attack power", RAP = "Ranged attack power", SP = "Spell damage and healing", SPELL_DAMAGE = "Spell damage only", HEAL = "Healing",
     SCHOOL = "School spell damage", SCHOOL_FIRE = "Fire spell damage", SCHOOL_FROST = "Frost spell damage",
     SCHOOL_SHADOW = "Shadow spell damage", SCHOOL_ARCANE = "Arcane spell damage", SCHOOL_NATURE = "Nature spell damage",
     SCHOOL_HOLY = "Holy spell damage", MP5 = "Mana per 5 sec.", CRIT = "Critical strike %", SCRIT = "Spell critical strike %",

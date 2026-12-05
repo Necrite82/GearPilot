@@ -48,9 +48,9 @@ function GP.GearChanged()
 end
 
 function GP.Player()
-    local _, class = UnitClass("player")
+    local _, class, classID = UnitClass("player")
     local _, _, raceID = UnitRace("player")
-    return { class = class, level = UnitLevel("player") or 1, faction = UnitFactionGroup("player"),
+    return { class = class, classID = classID, level = UnitLevel("player") or 1, faction = UnitFactionGroup("player"),
         raceBit = GP.Sources.RaceBit(raceID) }
 end
 
@@ -196,6 +196,8 @@ local function initialize()
     saved.minChance = chances[saved.minChance] and saved.minChance or 0.02
     saved.page = pages[saved.page] and saved.page or "upgrades"
     if saved.tooltip == nil then saved.tooltip = true end
+    if saved.tooltipSpecs == nil then saved.tooltipSpecs = true end
+    if saved.tooltipReasons == nil then saved.tooltipReasons = true end
     if saved.autoProfile == nil then saved.autoProfile = true end
     if saved.rewardHelp == nil then saved.rewardHelp = true end
     if saved.rollHelp == nil then saved.rollHelp = true end
@@ -375,7 +377,7 @@ function GP.ActiveProfile()
     local s = GP.settings
     if s.autoProfile then
         local player = GP.Player()
-        return P.Profile(P.SpecProfile(player.class, GP.Specialization()))
+        return GP.Profiles.Active(player) or P.Profile(P.SpecProfile(player.class, GP.Specialization()))
     end
     return P.Profile(s.profile)
 end
@@ -383,15 +385,23 @@ end
 local events = CreateFrame("Frame")
 for _, event in ipairs({
     "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "PLAYER_EQUIPMENT_CHANGED",
-    "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "ITEM_DATA_LOAD_RESULT", "PLAYER_TALENT_UPDATE", "SKILL_LINES_CHANGED",
+    "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "ITEM_DATA_LOAD_RESULT", "SKILL_LINES_CHANGED",
     "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "UPDATE_INSTANCE_INFO",
 }) do
     events:RegisterEvent(event)
 end
+local talentEvents={ ACTIVE_TALENT_GROUP_CHANGED=true, PLAYER_SPECIALIZATION_CHANGED=true,
+    TRAIT_CONFIG_UPDATED=true, TRAIT_CONFIG_LIST_UPDATED=true, PLAYER_TALENT_UPDATE=true }
+for event in pairs(talentEvents) do
+    pcall(events.RegisterEvent, events, event)
+end
 events:SetScript("OnEvent", function(_, event, arg, success)
-    if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_LEVEL_UP" or event == "PLAYER_TALENT_UPDATE"
+    if event == "PLAYER_EQUIPMENT_CHANGED" or event == "PLAYER_LEVEL_UP" or talentEvents[event]
         or event == "SKILL_LINES_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
         GP.GearChanged()
+    end
+    if event=="PLAYER_LEVEL_UP" or event=="PLAYER_ENTERING_WORLD" or talentEvents[event] then
+        GP.Profiles.Clear()
     end
     if event == "ADDON_LOADED" then
         if arg ~= addonName then return end

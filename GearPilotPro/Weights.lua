@@ -3,7 +3,7 @@ local _, GP = ...
 local P, L, S, St = GP.Planner, GP.L, GP.Style, GP.Stats
 local C = S.palette
 local KEYS = { "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "HEAL", "MP5", "CRIT", "SCRIT", "HIT",
-    "SHIT", "DEF", "DODGE", "PARRY", "BLOCK", "BLOCKVAL", "ARMOR", "DPS", "RDPS", "WAND", "SCHOOL",
+    "SHIT", "DEF", "DODGE", "PARRY", "BLOCK", "BLOCKVAL", "ARMOR", "DPS", "RDPS", "WAND", "HASTE", "HP5", "SCHOOL",
     "SCHOOL_FIRE", "SCHOOL_FROST", "SCHOOL_SHADOW", "SCHOOL_ARCANE", "SCHOOL_NATURE", "SCHOOL_HOLY" }
 
 local dialog

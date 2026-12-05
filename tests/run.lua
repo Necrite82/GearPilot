@@ -559,5 +559,6 @@ do
 end
 
 assert(loadfile("tests/review_172.lua"))(GP)
+assert(loadfile("tests/spec_tooltips.lua"))(GP)
 assert(loadfile("tests/window_180.lua"))()
 print("GearPilot checks passed")
