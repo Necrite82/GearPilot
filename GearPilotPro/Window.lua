@@ -976,6 +976,8 @@ local function step(i)
     f.badge = S.Text(f, "GameFontHighlightSmall", 0, 13, 100, "", "RIGHT")
     f.badge:ClearAllPoints()
     f.badge:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -13)
+    f.waypoint = S.Button(f, 80, 20, L("Waypoint"), nil)
+    f.waypoint:SetPoint("RIGHT", f, "RIGHT", -5, 0)
     f.quest = GP.QuestInfo.Hotspot(f, f.icon)
     U.steps[i] = f
     return f
@@ -994,7 +996,10 @@ end
 GP.chainOpen = {}
 U.chainToggle = S.Button(U.detail, 220, 22, "", nil)
 U.chainToggle:Hide()
-local function chainSteps(chain, targetID)
+U.chainMap = S.Button(U.detail, 76, 22, L("Map"), nil)
+U.chainMap:Hide()
+local function chainSteps(chain, targetID, upgradeStatus)
+    if #chain == 0 then return end
     local done, nextIndex = P.ChainStatus(chain)
     local playerLevel = GP.Player().level
     local width = (U.detail:GetWidth() or 300) - 24
@@ -1002,9 +1007,18 @@ local function chainSteps(chain, targetID)
     for _, st in ipairs(chain) do ids[#ids + 1] = st.id end
     GP.QuestXP.Request(ids)
     -- Experience still open in this chain.
-    local open = {}
+    local open, zones, seenZones = {}, {}, {}
+    local hasMap, hasRoute, activeIndex
     for _, st in ipairs(chain) do
         if not st.done and not st.skipped then open[#open + 1] = { id = st.id, level = st.level } end
+        if upgradeStatus and st.uiMap and st.x and st.y then
+            hasMap = true
+            if not st.done and not st.skipped and not st.active then hasRoute = true end
+        end
+        if upgradeStatus and not st.done and not st.skipped and st.zone and not seenZones[st.zone] then
+            seenZones[st.zone] = true
+            zones[#zones + 1] = st.zone
+        end
     end
     local xp, _, unknown = GP.QuestXP.Sum(open)
     local xpText = (#open > 0 and xp > 0) and ("  ·  " .. (L("%s still open"):format(GP.QuestXP.Text(xp)))
@@ -1021,9 +1035,46 @@ local function chainSteps(chain, targetID)
     U.progress.fill:SetShown(done > 0)
     detailY = detailY + 12
     local expanded = GP.chainOpen[targetID] or #chain <= 2
+    local canToggle = #chain > 2
+    if canToggle then
+        U.chainToggle:SetText(expanded and L("Show fewer steps") or (L("Show all %d steps"):format(#chain)))
+        U.chainToggle:SetScript("OnClick", function()
+            GP.chainOpen[targetID] = not GP.chainOpen[targetID]
+            GP.Render()
+        end)
+        U.chainToggle:ClearAllPoints()
+        U.chainToggle:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY)
+        U.chainToggle:SetWidth(math.min(220, width - (hasMap and 84 or 0)))
+        U.chainToggle:Show()
+    end
+    if hasMap then
+        U.chainMap:ClearAllPoints()
+        if canToggle then U.chainMap:SetPoint("LEFT", U.chainToggle, "RIGHT", 8, 0)
+        else U.chainMap:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY) end
+        U.chainMap:SetScript("OnClick", function() GP.Map.Chain(targetID) end)
+        U.chainMap:Show()
+    end
+    if canToggle or hasMap then detailY = detailY + 28 end
+    if upgradeStatus then
+        detailLine("GameFontHighlightSmall", (L("%d steps remaining")):format(#open), C.text)
+        if #zones > 0 then
+            local shownZones = table.concat(zones, " → ", 1, math.min(3, #zones))
+            if #zones > 3 then shownZones = shownZones .. " " .. (L("(+%d more areas)")):format(#zones - 3) end
+            detailLine("GameFontHighlightSmall", (L("Quest giver areas · %s")):format(shownZones), C.muted)
+        end
+        detailLine("GameFontHighlightSmall", upgradeStatus, C.muted)
+        if expanded and hasRoute then
+            actions({ L("Waypoints for open steps"), function() GP.Route.ToChain(targetID) end, math.min(200, width) })
+        end
+        for i, st in ipairs(chain) do
+            if st.active and not st.done then activeIndex = i; break end
+        end
+    end
+
+    local previewIndex = activeIndex or nextIndex or (upgradeStatus and #chain)
     local shown = 0
     for i, st in ipairs(chain) do
-        if expanded or i == 1 or i == nextIndex then
+        if expanded or (upgradeStatus and i == previewIndex) or (not upgradeStatus and (i == 1 or i == nextIndex)) then
             shown = shown + 1
             local f = step(shown)
             local isNext = i == nextIndex
@@ -1041,8 +1092,11 @@ local function chainSteps(chain, targetID)
             f.line:SetPoint("TOP", f.icon, "BOTTOM", 0, -2)
             f.line:SetHeight(18)
             f.line:SetShown(expanded and i < #chain)
-            f.title:SetWidth(width - 160)
-            f.sub:SetWidth(width - 160)
+            local canNavigate = upgradeStatus and not finished and st.uiMap and st.x and st.y
+            local narrow = canNavigate and width < 360
+            local right = narrow and 6 or canNavigate and 183 or 110
+            f.title:SetWidth(math.max(40, width - 40 - right))
+            f.sub:SetWidth(math.max(40, width - 40 - right))
             f.title:SetText(("%d. %s"):format(i, st.title))
             local grey = not finished and P.IsGrey(st.level, playerLevel)
             -- 1.7.0: steps you cannot take yet (level) are greyed out with their level.
@@ -1051,7 +1105,8 @@ local function chainSteps(chain, targetID)
                 or (isNext or st.active) and C.text or C.muted
             f.title:SetTextColor(c[1], c[2], c[3])
             local value = GP.QuestXP.Get(st.id, st.level)
-            f.sub:SetText((st.giver or "?") .. (st.zone and (", " .. st.zone) or "")
+            f.sub:SetText((upgradeStatus and st.zone and (st.zone .. (st.giver and (" · " .. st.giver) or ""))
+                or ((st.giver or (upgradeStatus and L("Quest giver unknown") or "?")) .. (st.zone and (", " .. st.zone) or "")))
                 .. ((not finished and value.xp and value.xp > 0) and (" · " .. GP.QuestXP.Text(value.xp)) or ""))
             local badge, bc = "", C.muted
             if st.done then badge, bc = L("done"), C.green
@@ -1061,22 +1116,26 @@ local function chainSteps(chain, targetID)
             if grey then badge = (badge ~= "" and (badge .. " · ") or "") .. L("grey") end
             if tooLow then badge = (badge ~= "" and (badge .. " · ") or "") .. (L("from level %d"):format(st.minLevel)) end
             if st.id == targetID and not st.done then badge = (badge ~= "" and (badge .. " · ") or "") .. L("reward") end
+            f.badge:ClearAllPoints()
+            f.badge:SetWidth(narrow and math.max(40, width - 130) or 100)
+            f.badge:SetJustifyH(narrow and "LEFT" or "RIGHT")
+            if narrow then
+                f.badge:SetPoint("TOPLEFT", f, "TOPLEFT", 36, -39)
+            else
+                f.badge:SetPoint("TOPRIGHT", f, "TOPRIGHT", canNavigate and -91 or -10, -13)
+            end
+            f:SetHeight(narrow and 58 or 40)
             f.badge:SetText(badge)
             f.badge:SetTextColor(bc[1], bc[2], bc[3])
+            f.waypoint:SetShown(not not canNavigate)
+            if canNavigate then
+                f.waypoint:ClearAllPoints()
+                f.waypoint:SetPoint("RIGHT", f, "RIGHT", -5, narrow and -16 or 0)
+                f.waypoint:SetScript("OnClick", function() GP.Route.ToGiver(st.id) end)
+            end
             f:Show()
-            detailY = detailY + 42
+            detailY = detailY + (narrow and 60 or 42)
         end
-    end
-    if #chain > 2 then
-        U.chainToggle:SetText(expanded and L("Show fewer steps") or (L("Show all %d steps"):format(#chain)))
-        U.chainToggle:SetScript("OnClick", function()
-            GP.chainOpen[targetID] = not GP.chainOpen[targetID]
-            GP.Render()
-        end)
-        U.chainToggle:ClearAllPoints()
-        U.chainToggle:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY)
-        U.chainToggle:Show()
-        detailY = detailY + 30
     end
 end
 
@@ -1090,6 +1149,7 @@ local function resetDetail()
     U.action3:Hide()
     for _, b in ipairs(U.tools) do b:Hide() end
     U.chainToggle:Hide()
+    U.chainMap:Hide()
     U.wishButton:Hide()
     U.togoButton:Hide()
     U.orderUp:Hide()
@@ -1244,6 +1304,10 @@ local function percentText(gain, base)
 end
 
 local function questBlock(row)
+    local status, step, chain = GP.Route.QuestAccess(row.sourceID)
+    if #chain > 1 then
+        chainSteps(chain, row.sourceID, status)
+    end
     detailLine("GameFontHighlight", GP.Sources.QuestTitle(row.sourceID, row.name))
     detailLine("GameFontHighlightSmall", (L("Quest level %d"):format(row.level))
         .. (row.minLevel and row.minLevel > 0 and (" · " .. L("from level %d"):format(row.minLevel)) or ""))
@@ -1263,16 +1327,12 @@ local function questBlock(row)
     if row.choiceGroup then
         detailLine("GameFontDisableSmall", L("Choice reward: you get one item of this quest. GearPilot shows the best one for you."), C.muted)
     end
-    local status, step, chain = GP.Route.QuestAccess(row.sourceID)
+    if #chain > 1 then return end
     detailLine("GameFontHighlightSmall", status)
     local buttons = {}
     if step then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(step.id) end, 115 } end
-    if #chain > 1 then
-        buttons[#buttons + 1] = { (L("Whole chain (%d)")):format(#chain), function() GP.Route.ToChain(row.sourceID) end, 130 }
-    end
     buttons[#buttons + 1] = { L("Map"), function() GP.Map.Chain(row.sourceID) end, 90 }
     actions(unpack(buttons))
-    if #chain > 1 then chainSteps(chain, row.sourceID) end
 end
 
 local function vendorBlock(row, item)
@@ -3213,6 +3273,10 @@ function GP.Render()
     end
 
     -- Detail
+    local detailKey = found and (found.key or (found.entry and found.entry.key))
+    local detailOffset = U.detailContext == selectKey and U.detailKey == detailKey
+        and (U.detailScroll:GetVerticalScroll() or 0) or 0
+    U.detailContext, U.detailKey = selectKey, detailKey
     U.detail:SetWidth(math.max(200, frame:GetWidth() - 36 - listW - 10 - 32))
     resetDetail()
     if not found then
@@ -3249,6 +3313,9 @@ function GP.Render()
         showUpgrade(found, profile)
     end
     U.detail:SetHeight(detailY + 16)
+    local detailMax = math.max(0, detailY + 16 - (U.detailScroll:GetHeight() or 0))
+    detailOffset = math.min(detailOffset, detailMax)
+    if U.detailScroll:GetVerticalScroll() ~= detailOffset then U.detailScroll:SetVerticalScroll(detailOffset) end
 end
 
 local scheduled = false

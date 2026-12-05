@@ -23,6 +23,7 @@ function methods:GetFrameLevel() return 1 end
 function methods:GetStringHeight() return 15 end
 function methods:GetStringWidth() return #self.text * 6 end
 function methods:SetText(value) self.text = value end
+function methods:SetPoint(...) self.anchor = { ... } end
 function methods:SetFontString(font) self.font = font end
 function methods:GetFontString() return self.font end
 function methods:SetShown(on) self.hidden = not on end
@@ -153,4 +154,68 @@ for _, frame in ipairs(frames) do
     end
 end
 assert(rowHover == 1 and detailHover == 1, "row and detail icon must both pass the item link to GameTooltip")
+
+do
+    ForeverDB.qg,ForeverDB.spm,ForeverDB.qrw={},{},{}
+    local zones={"First zone","Second zone","Third zone","Fourth zone"}
+    for i=1,13 do
+        local id=100+i
+        local ref="c"..id
+        local zone=math.ceil(i/4)
+        ForeverDB.quest[id]={"Chain quest "..i,30,26}
+        ForeverDB.qx[id]=i>1 and {[4]={id-1}} or {}
+        ForeverDB.qg[id]={ref}
+        ForeverDB.qrw[id]={0,100}
+        if i~=8 then ForeverDB.spm[ref]={[zone]={350,450}} end
+    end
+    C_QuestLog.IsQuestFlaggedCompleted=function(id) return id==101 or id==102 end
+    C_QuestLog.IsOnQuest=function(id) return id==103 end
+    C_Map={GetMapInfo=function(id) return {name=zones[id]} end}
+    GP.Sources.twins=nil
+    local savedCandidates=GP.ReadCandidates
+    GP.ReadCandidates=function(source)
+        if source~="Quests" then return savedCandidates(source) end
+        return { {key="quest:113",source=source,level=30,item=item,
+            row={sourceID=113,name="Chain quest 13",level=30,minLevel=26}} }, false, "ready"
+    end
+    GP.selected.upgradesupgrade="quest:113"
+    GP.Render()
+    local expand=assert(button("Show all 13 steps"))
+    local detailScroll=expand.parent.parent
+    assert(hasText("11 steps remaining"))
+    assert(hasText("Quest giver areas · First zone → Second zone → Third zone (+1 more areas)"))
+    assert(hasText("3. Chain quest 3") and not hasText("8. Chain quest 8"))
+    local mapPoints
+    GP.Map.Show=function(_,points) mapPoints=points end
+    click("Map")
+    assert(#mapPoints==12 and mapPoints[1].questID==101 and mapPoints[12].questID==113)
+    click("Show all 13 steps")
+    assert(button("Show fewer steps") and expand.anchor[5]==button("Show fewer steps").anchor[5])
+    assert(hasText("1. Chain quest 1") and hasText("8. Chain quest 8") and hasText("13. Chain quest 13"))
+    local function stepWaypoint(title)
+        for _, label in ipairs(frames) do
+            if label.text==title and visible(label) then
+                for _, action in ipairs(frames) do
+                    if action.parent==label.parent and action.text=="Waypoint" and visible(action) then return action end
+                end
+            end
+        end
+    end
+    assert(not stepWaypoint("1. Chain quest 1") and not stepWaypoint("8. Chain quest 8"))
+    local marked={}
+    TomTom={AddWaypoint=function(_,map,x,y,options) marked[#marked+1]={map=map,x=x,y=y,title=options.title} end}
+    assert(stepWaypoint("9. Chain quest 9")):Click()
+    assert(#marked==1 and marked[1].map==3 and marked[1].x==.35 and marked[1].title:find("Chain quest 9",1,true))
+    click("Waypoints for open steps")
+    assert(#marked==10,"The route skips completed, accepted, and unmapped steps")
+
+    detailScroll:SetVerticalScroll(180)
+    GP.selected.upgradesupgrade="bag:42"
+    GP.Render()
+    assert(detailScroll:GetVerticalScroll()==0 and not button("Show fewer steps"))
+    GP.selected.upgradesupgrade="quest:113"
+    GP.Render()
+    click("Show fewer steps")
+    assert(button("Show all 13 steps") and not hasText("13. Chain quest 13"))
+end
 print("PASS: 1.8.0 TOC, route picker, route options and item tooltips")
