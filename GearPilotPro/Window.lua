@@ -2277,8 +2277,14 @@ local function renderSettings()
     y = y + 40
 
     text("GameFontNormal", L("Item tooltip"), C.gold)
-    text("GameFontHighlightSmall", L("Shows in every item tooltip how much better or worse the item is than what you wear."))
+    text("GameFontHighlightSmall", L("Compares the slot score for your active profile and optionally your other talent trees."))
     toggle("tooltip", "tooltip")
+    if s.tooltip then
+        text("GameFontHighlightSmall", L("Show comparisons for the other talent trees"))
+        toggle("tooltipSpecs", "tooltipSpecs")
+        text("GameFontHighlightSmall", L("Show the biggest stat differences"))
+        toggle("tooltipReasons", "tooltipReasons")
+    end
     text("GameFontNormal", L("Quest rewards"), C.gold)
     text("GameFontHighlightSmall", L("Marks the best reward in the quest window. Without an upgrade, the reward with the highest vendor price."))
     toggle("reward", "rewardHelp")

@@ -189,6 +189,7 @@ end
 function Planner.Weight(profile, key)
     local weight = profile and profile[key]
     if weight == nil and profile and key:sub(1, 7) == "SCHOOL_" then weight = profile.SCHOOL end
+    if weight == nil and profile and key == "SPELL_DAMAGE" and not profile.HEAL then weight = profile.SP end
     return type(weight) == "number" and weight or nil
 end
 
@@ -320,17 +321,44 @@ function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     local best, worn
     for _, slot in ipairs(slots) do
         local score = Planner.SlotScore(item, profile, slot)
-        local base, current = baseline(slot, item, equipped, profile)
+        local base, current, other = baseline(slot, item, equipped, profile)
         if (not targetSlot or slot == targetSlot) and current and current.link and current.link == item.link then
             worn = { usable = true, worn = true, slot = slot, score = score }
         elseif (not targetSlot or slot == targetSlot) and base and fitsPair(item, equipped[pairedSlot(slot)]) and (not best or score - base > best.gain) then
-            best = { usable = true, slot = slot, gain = score - base, base = base, score = score, current = current }
+            best = { usable = true, slot = slot, gain = score - base, base = base, score = score, current = current, other = other }
         end
     end
     -- A matching link in the first ring slot does not rule out a useful second copy in the other slot.
     if worn and (not best or best.gain <= 0) then return worn end
     if best and best.base > 0 then best.percent = best.gain / best.base * 100 end
     return best
+end
+
+function Planner.ComparisonReasons(item, result, profile)
+    if not result.gain then return {} end
+    local stats, contributions, reasons = {}, {}, {}
+    local function add(piece, slot, sign)
+        if not (piece and piece.stats) then return end
+        for key, value in pairs(piece.stats) do
+            local weight = Planner.Weight(profile,key)
+            if weight and weight~=0 then
+                stats[key]=(stats[key] or 0)+sign*value
+                local factor=key=="DPS" and slot==17 and piece.classID==2 and Planner.OFFHAND_DPS or 1
+                contributions[key]=(contributions[key] or 0)+sign*value*weight*factor
+            end
+        end
+    end
+    add(item,result.slot,1)
+    add(result.current,result.slot,-1)
+    add(result.other,17,-1)
+    for key, impact in pairs(contributions) do
+        if math.abs(impact)>1e-6 then reasons[#reasons+1]={key=key,delta=stats[key],impact=impact} end
+    end
+    table.sort(reasons,function(a,b)
+        if math.abs(a.impact)==math.abs(b.impact) then return a.key<b.key end
+        return math.abs(a.impact)>math.abs(b.impact)
+    end)
+    return reasons
 end
 
 -- Weapon setups: the best two-hand weapon against the best main hand + off hand (second weapon for dual

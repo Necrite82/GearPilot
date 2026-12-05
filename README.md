@@ -39,7 +39,7 @@ A map window in GearPilot's look opens with "Map": quest givers of a chain (numb
 
 ## Helpers outside the window
 
-- **Item tooltip:** how much better or worse an item is than what you wear, with a green or red arrow, plus a weapon skill note.
+- **Item tooltip:** compares the slot score for the active profile and optionally the other talent trees of your class. Each row has a colored arrow and up to two stat differences. A saved secondary build uses its own supported talents. Other builds are marked as estimates. The comparison uses the gear you are currently wearing.
 - **Quest rewards:** the best reward is marked in the quest window; without an upgrade, the one with the highest vendor price.
 - **Need and greed:** a chat line per roll saying whether the item is an upgrade for you.
 - **Weapon skills:** a note when a weapon type is not learned yet or its skill is low.
@@ -53,7 +53,7 @@ The details show the value differences as bars, as in CraftPilot: their length i
 
 Each item gets a score from its values and the weights of the chosen profile (melee strength, melee agility, ranged, caster, healer, tank). The game's item stats miss most caster, healer and hunter values on Forever (spell damage and healing, mana per 5 sec., crit and hit chance are "Equip:" lines), so GearPilot also reads the tooltip in English and German. Weapon DPS counts; ranged weapons and wands are scored separately. Proficiencies are strict: mail for hunters and shamans and plate for warriors and paladins only from level 40, judged at the level you can actually wear the item. Two-hand weapons are compared against main and off hand together, quest choice rewards only list the best item of a quest, and class proficiencies (armor, shields, weapons, dual wield) are respected.
 
-The weights are provisional. Random proc effects and set bonuses are not scored.
+Automatic scoring uses presets for every Forever class and talent tree, including a separate Feral tank comparison. It reads committed talent ranks and models unconditional stat multipliers and direct conversions it recognizes, such as Careful Aim. The weights and percentages are estimates of slot value. Ability-specific rotations, temporary effects and set bonuses are outside the calculation. Manual presets and imported weights are still available.
 
 ## Data
 
