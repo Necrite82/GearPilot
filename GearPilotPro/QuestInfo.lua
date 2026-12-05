@@ -85,15 +85,19 @@ function QI.Link(questID, fallback)
 end
 
 -- What a quest asks for, by ForeverDB (when the game's quest link stays empty): items, creatures, objects.
-function QI.Targets(questID)
+function QI.Targets(questID, splitItems)
     local db = type(ForeverDB) == "table" and ForeverDB or nil
     local detail = db and db.qx and db.qx[questID]
-    local out = {}
-    if type(detail) ~= "table" then return out end
+    local out, items = {}, {}
+    if type(detail) ~= "table" then return out, items end
     for _, itemID in ipairs(type(detail[10]) == "table" and detail[10] or {}) do
         local item = GP.ItemData and GP.ItemData(itemID)
         local name = item and item.name or (db.item and db.item[itemID] and db.item[itemID][1])
-        if name then out[#out + 1] = name end
+        if splitItems then
+            items[#items + 1] = item and item.name and item or { id = itemID, name = name, loading = true }
+        elseif name then
+            out[#out + 1] = name
+        end
     end
     for _, npcID in ipairs(type(detail[8]) == "table" and detail[8] or {}) do
         local name = (GP.Names and GP.Names.Get(npcID)) or (db.npc and db.npc[npcID] and db.npc[npcID][1])
@@ -103,7 +107,7 @@ function QI.Targets(questID)
         local name = db.obj and db.obj[objectID] and db.obj[objectID][1]
         if name then out[#out + 1] = name end
     end
-    return out
+    return out, items
 end
 
 -- Long story texts are cut after a few sentences, the tooltip should not cover the screen.

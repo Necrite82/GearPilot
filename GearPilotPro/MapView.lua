@@ -6,6 +6,7 @@
 --   label = "1", title, sub, questID, spot } }
 local _, GP = ...
 local L, S = GP.L, GP.Style
+local I = GP.ItemLinks
 local C = S.palette
 local Map = {}
 GP.Map = Map
@@ -47,6 +48,7 @@ header:SetScript("OnDragStart", function() frame:StartMoving() end)
 header:SetScript("OnDragStop", function() frame:StopMovingOrSizing(); save() end)
 local title = S.Text(header, "GameFontNormal", 14, 13, W - 200)
 title:SetWordWrap(false)
+local itemTitle = I.Hotspot(header, title)
 -- 1.3.4: the buttons of the top row are children of the drag strip, otherwise the strip lies over them and
 -- takes their clicks (world map, zoom and whole map did nothing). Close button in the same style as CraftPilot.
 local close = S.Button(header, 26, 24, "x", function() frame:Hide() end)
@@ -378,7 +380,7 @@ function Map.Refresh()
     Map.Layout()
 end
 
-function Map.Show(heading, points)
+function Map.Show(heading, points, item)
     state.points = points or {}
     local counts, order = {}, {}
     for _, point in ipairs(state.points) do
@@ -400,6 +402,7 @@ function Map.Show(heading, points)
     state.map = state.maps[1] and state.maps[1].map or nil
     state.zoom, state.offsetX, state.offsetY = 1, 0, 0
     title:SetText(heading or L("Map"))
+    I.Set(itemTitle, item)
     local saved = GP.settings and GP.settings.mapWindow
     if saved and saved.point and not frame.placed then
         frame:ClearAllPoints()
@@ -411,7 +414,10 @@ function Map.Show(heading, points)
     frame:Raise()
     Map.Refresh()
 end
-frame:SetScript("OnSizeChanged", function() Map.Layout() end)
+frame:SetScript("OnSizeChanged", function()
+    title:SetWidth(math.max(40, frame:GetWidth() - 200))
+    Map.Layout()
+end)
 
 -- Points from quests: every step of a chain (numbered), or quests to collect.
 local function questPoint(step, label)
@@ -436,14 +442,14 @@ function Map.Chain(questID)
     Map.Show(last and last.title or L("Quest chain"), points)
 end
 -- One place: a vendor, a mob (ForeverDB reference "c123") or any spot.
-function Map.Place(heading, title, sub, ref, spot)
+function Map.Place(heading, title, sub, ref, spot, item)
     spot = spot or (ref and ForeverDB and GP.Sources.Spot(ForeverDB, ref))
     local uiMap, x, y = GP.Sources.MapPoint(spot)
     local points = {}
     if uiMap and x then
         points[1] = { uiMap = uiMap, x = x, y = y, kind = ref and "quest" or "entrance", title = title, sub = sub }
     end
-    Map.Show(heading, points)
+    Map.Show(heading, points, item)
 end
 function Map.Quests(heading, questIDs, entrances)
     local points = {}

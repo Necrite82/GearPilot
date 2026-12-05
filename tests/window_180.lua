@@ -21,8 +21,12 @@ function methods:GetWidth() return self.width end
 function methods:GetHeight() return self.height end
 function methods:GetFrameLevel() return 1 end
 function methods:GetStringHeight() return 15 end
-function methods:GetStringWidth() return #self.text * 6 end
+function methods:GetStringWidth()
+    local text = self.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    return #text * 6
+end
 function methods:SetText(value) self.text = value end
+function methods:SetPoint(...) self.anchor = { ... } end
 function methods:SetFontString(font) self.font = font end
 function methods:GetFontString() return self.font end
 function methods:SetShown(on) self.hidden = not on end
@@ -33,11 +37,23 @@ function methods:IsEnabled() return self.enabled ~= false end
 function methods:SetEnabled(on) self.enabled = on end
 function methods:GetVerticalScroll() return self.offset or 0 end
 function methods:SetVerticalScroll(offset) self.offset = offset end
-function methods:Click() self.scripts.OnClick(self, "LeftButton") end
+function methods:Click(button) self.scripts.OnClick(self, button or "LeftButton") end
 function CreateFont() return setmetatable({}, frameAPI) end
 
-local tipLink
-GameTooltip = { SetOwner = noop, Show = noop, Hide = noop, SetHyperlink = function(_, link) tipLink = link end }
+local tipLink, tipOwner, itemRef, chatLink, openedChat, chatOpen, shift
+GameTooltip = {
+    SetOwner = function(_, owner) tipOwner = owner end,
+    IsOwned = function(_, owner) return tipOwner == owner end,
+    Show = noop,
+    Hide = function() tipOwner = nil end,
+    SetHyperlink = function(_, link) tipLink = link end,
+}
+SetItemRef = function(payload, link) itemRef = { payload, link } end
+IsShiftKeyDown = function() return shift end
+ChatFrameUtil = {
+    InsertLink = function(link) if chatOpen then chatLink = link; return true end end,
+    OpenChat = function(link) openedChat = link end,
+}
 UIParent = CreateFrame("Frame")
 Minimap = CreateFrame("Frame")
 UISpecialFrames, SlashCmdList = {}, {}
@@ -89,16 +105,18 @@ local second = { zone = 2, name = "My destination", quests = {}, xp = 0 }
 ForeverDB = { quest = {}, qx = {}, area = {} }
 GP.Sources.state = "ready"
 local QR = GP.QuestRoute
+local taskKind, objectiveID = "turnin", nil
 QR.Current = function()
     local chosen = GP.settings.routeZone
     local zone = chosen == second.zone and second or first
-    local tasks = zone == first and { { kind = "turnin", quest = quest } } or {}
+    local tasks = zone == first and { { kind = taskKind, item = objectiveID, label = "Quest supplies", quest = quest } } or {}
     return { zone = zone, zones = { first, second }, chosenZone = chosen, recommended = first,
         quests = zone.quests, xp = zone.xp, tasks = tasks }
 end
 local point
 QR.MapPoint = function() return 7, .35, .45 end
 GP.Route.ToSpot = function(spot) point = spot end
+local refreshTracker = GP.Tracker.Refresh
 GP.Tracker.Refresh = noop
 local bagItem
 GP.ReadGear = function() return {} end
@@ -133,7 +151,7 @@ click("Choose zone")
 GP.Open("upgrades")
 assert(not button("Quest in this zone"), "picker closes when leaving the route")
 
-local item = { id = 42, name = "Bag upgrade", link = "item:42", quality = 2, minLevel = 20,
+local item = { id = 42, name = "Bag upgrade", link = "|cff1eff00|Hitem:42:17|h[Bag upgrade]|h|r", quality = 2, minLevel = 20,
     equip = "INVTYPE_CHEST", classID = 4, subclass = 2, stats = { AGI = 7 } }
 GP.ReadGear = function()
     return { [5] = { id = 12, name = "Old vest", equip = "INVTYPE_CHEST", stats = { AGI = 4 } } }
@@ -142,15 +160,164 @@ bagItem = item
 GP.ItemData = function() return item end
 GP.Render()
 assert(hasText("Replaces") and hasText("Old vest"), "the new detail shows the replaced item")
-local rowHover, detailHover = 0, 0
+local hovered, linkTarget = 0, nil
 for _, frame in ipairs(frames) do
     if visible(frame) and frame.scripts.OnEnter then
         tipLink = nil
         frame.scripts.OnEnter(frame)
         if tipLink == item.link then
-            if frame.link then rowHover = rowHover + 1 else detailHover = detailHover + 1 end
+            hovered = hovered + 1
+            if frame.gpItem == item and frame.scripts.OnClick then linkTarget = frame end
         end
     end
 end
-assert(rowHover == 1 and detailHover == 1, "row and detail icon must both pass the item link to GameTooltip")
-print("PASS: 1.8.0 TOC, route picker, route options and item tooltips")
+assert(hovered == 5 and linkTarget, "item row, list name/icon and detail name/icon use the original item link")
+linkTarget:Click()
+assert(itemRef[1] == "item:42:17" and itemRef[2] == item.link, "normal click opens the native item window")
+itemRef, shift, chatOpen = nil, true, true
+linkTarget:Click()
+assert(chatLink == item.link and not openedChat and not itemRef, "Shift-click inserts the original link into the chat")
+chatOpen = false
+linkTarget:Click()
+assert(openedChat == item.link and not itemRef, "Shift-click opens a draft when the chat line is closed")
+shift, openedChat = false, nil
+
+local function targetsFor(id)
+    local out = {}
+    for _, frame in ipairs(frames) do
+        if visible(frame) and GP.ItemLinks.Reference(frame.gpItem) == "item:" .. id then
+            out[#out + 1] = frame
+        end
+    end
+    return out
+end
+
+do
+    local supplies = { id = 71, name = "Quest supplies", link = "item:71" }
+    local reward = { id = 72, name = "Route reward", link = "item:72" }
+    GP.ItemData = function(ref)
+        if ref == 71 or ref == supplies.link then return supplies end
+        if ref == 72 or ref == reward.link then return reward end
+        return item
+    end
+    quest.reward, quest.gain = reward, 5
+    GP.Open("route")
+    local rewardTargets = targetsFor(72)
+    assert(#rewardTargets == 2, "quest reward has both a list link and a detail link")
+    for _, target in ipairs(rewardTargets) do
+        target:Click()
+        assert(itemRef[1] == "item:72")
+    end
+    taskKind, objectiveID = "objective", 71
+    C_QuestLog.IsComplete = function() return false end
+    GP.Render()
+    assert(#targetsFor(72) == 1, "the recycled route row clears its old reward link")
+    local objectiveTargets = targetsFor(71)
+    assert(#objectiveTargets == 3, "the quest objective is clickable in the list, detail heading and item row")
+    shift = true
+    for _, target in ipairs(objectiveTargets) do
+        openedChat = nil
+        target:Click()
+        assert(openedChat and openedChat:find("|Hitem:71|h[Quest supplies]|h", 1, true))
+    end
+    shift = false
+    GP.Tracker.Refresh = refreshTracker
+    GP.Tracker.Show()
+    local trackerTargets = targetsFor(71)
+    assert(#trackerTargets == 4, "the route tracker also links the objective item")
+    local trackerItem
+    for _, target in ipairs(trackerTargets) do
+        if target.parent.parent == GearPilotProTracker then trackerItem = target end
+    end
+    itemRef = nil
+    assert(trackerItem):Click()
+    assert(itemRef and itemRef[1] == "item:71")
+    GP.Tracker.Hide()
+    GP.Tracker.Refresh = noop
+    point = nil
+    click("Set waypoint")
+    assert(point and point.map == 7, "the item link does not replace the quest waypoint")
+    taskKind, objectiveID, quest.reward, quest.gain = "turnin", nil, nil, nil
+    C_QuestLog.IsComplete = function() return true end
+    GP.Open("upgrades")
+    assert(#targetsFor(71) == 0 and #targetsFor(72) == 0, "quest item controls do not leak into upgrades")
+    GP.Map.Show(supplies.name, {}, supplies)
+    local mapItem = targetsFor(71)
+    assert(#mapItem == 1, "an item shown as a source map title is linked")
+    itemRef = nil
+    mapItem[1]:Click()
+    assert(itemRef and itemRef[1] == "item:71")
+    GP.Map.Show("Quest map", {})
+    assert(#targetsFor(71) == 0, "the map clears its item link when reused for a quest")
+    GearPilotProMap:Hide()
+    ForeverDB.qx[11] = { [10] = { 71, 72 } }
+    local titles = GP.QuestInfo.Targets(11)
+    local targets, items = GP.QuestInfo.Targets(11, true)
+    assert(#titles == 2 and titles[1] == supplies.name, "plain quest tooltips still list objective names")
+    assert(#targets == 0 and items[1].id == 71 and items[2].id == 72, "quest details receive separate item references")
+end
+
+do
+    ForeverDB.qg,ForeverDB.spm,ForeverDB.qrw={},{},{}
+    local zones={"First zone","Second zone","Third zone","Fourth zone"}
+    for i=1,13 do
+        local id=100+i
+        local ref="c"..id
+        local zone=math.ceil(i/4)
+        ForeverDB.quest[id]={"Chain quest "..i,30,26}
+        ForeverDB.qx[id]=i>1 and {[4]={id-1}} or {}
+        ForeverDB.qg[id]={ref}
+        ForeverDB.qrw[id]={0,100}
+        if i~=8 then ForeverDB.spm[ref]={[zone]={350,450}} end
+    end
+    C_QuestLog.IsQuestFlaggedCompleted=function(id) return id==101 or id==102 end
+    C_QuestLog.IsOnQuest=function(id) return id==103 end
+    C_Map={GetMapInfo=function(id) return {name=zones[id]} end}
+    GP.Sources.twins=nil
+    local savedCandidates=GP.ReadCandidates
+    GP.ReadCandidates=function(source)
+        if source~="Quests" then return savedCandidates(source) end
+        return { {key="quest:113",source=source,level=30,item=item,
+            row={sourceID=113,name="Chain quest 13",level=30,minLevel=26}} }, false, "ready"
+    end
+    GP.selected.upgradesupgrade="quest:113"
+    GP.Render()
+    local expand=assert(button("Show all 13 steps"))
+    local detailScroll=expand.parent.parent
+    assert(hasText("11 steps remaining"))
+    assert(hasText("Quest giver areas · First zone → Second zone → Third zone (+1 more areas)"))
+    assert(hasText("3. Chain quest 3") and not hasText("8. Chain quest 8"))
+    local mapPoints
+    GP.Map.Show=function(_,points) mapPoints=points end
+    click("Map")
+    assert(#mapPoints==12 and mapPoints[1].questID==101 and mapPoints[12].questID==113)
+    click("Show all 13 steps")
+    assert(button("Show fewer steps") and expand.anchor[5]==button("Show fewer steps").anchor[5])
+    assert(hasText("1. Chain quest 1") and hasText("8. Chain quest 8") and hasText("13. Chain quest 13"))
+    local function stepWaypoint(title)
+        for _, label in ipairs(frames) do
+            if label.text==title and visible(label) then
+                for _, action in ipairs(frames) do
+                    if action.parent==label.parent and action.text=="Waypoint" and visible(action) then return action end
+                end
+            end
+        end
+    end
+    assert(not stepWaypoint("1. Chain quest 1") and not stepWaypoint("8. Chain quest 8"))
+    local marked={}
+    TomTom={AddWaypoint=function(_,map,x,y,options) marked[#marked+1]={map=map,x=x,y=y,title=options.title} end}
+    assert(stepWaypoint("9. Chain quest 9")):Click()
+    assert(#marked==1 and marked[1].map==3 and marked[1].x==.35 and marked[1].title:find("Chain quest 9",1,true))
+    click("Waypoints for open steps")
+    assert(#marked==10,"The route skips completed, accepted, and unmapped steps")
+
+    detailScroll:SetVerticalScroll(180)
+    GP.selected.upgradesupgrade="bag:42"
+    GP.Render()
+    assert(detailScroll:GetVerticalScroll()==0 and not button("Show fewer steps"))
+    GP.selected.upgradesupgrade="quest:113"
+    GP.Render()
+    click("Show fewer steps")
+    assert(button("Show all 13 steps") and not hasText("13. Chain quest 13"))
+end
+print("PASS: TOC, route picker, quest chains, native item links and chat linking")

@@ -1,5 +1,6 @@
 local _, GP = ...
 local de = {
+    ["Click to inspect · Shift-click to link"]="Klick öffnet das Item · Umschalt-Klick verlinkt es im Chat",
     ["This week's targets"]="Wochenziele", ["Barrow Deeps"]="Tiefengrabhügel",
     ["Hyjal Summit"]="Hyjalgipfel", ["Onyxia's Lair"]="Onyxias Hort",
     ["opens %s"]="öffnet %s", ["Opens %s local time. You can do the access quests already."]="Öffnet am %s Ortszeit. Zugangsquests sind bereits möglich.",
@@ -120,6 +121,9 @@ local de = {
     ["Dungeon quest"] = "Dungeon-Quest", ["Dungeon quest: "] = "Dungeon-Quest: ", ["%d yd"] = "%d m",
     ["Waypoint to quest giver"] = "Wegpunkt zum Questgeber", ["Whole chain (%d)"] = "Ganze Reihe (%d)",
     ["Quest chain"] = "Questreihe", ["Waypoint: "] = "Wegpunkt: ",
+    ["%d steps remaining"] = "%d Schritte offen", ["(+%d more areas)"] = "(+%d weitere Gebiete)",
+    ["Quest giver areas · %s"] = "Gebiete der Questgeber · %s", ["Quest giver unknown"] = "Questgeber unbekannt",
+    ["Waypoints for open steps"] = "Wegpunkte für offene Schritte",
     ["No position known for this quest giver."] = "Für diesen Questgeber ist keine Position bekannt.",
     ["Every quest of this chain is done or already in your quest log."] = "Alle Quests dieser Reihe sind erledigt oder schon im Questlog.",
     ["%d waypoints set (TomTom)."] = "%d Wegpunkte gesetzt (TomTom).", ["Quest chain finished."] = "Questreihe abgeschlossen.",
