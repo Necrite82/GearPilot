@@ -407,6 +407,8 @@ segmentPill({ "dungeons" }, "View", 110, { { "items", "Items" }, { "overview", "
 segmentPill({ "raids" }, "Show", 155, { { "forever", "WoW Forever" }, { "weekly", "This week's targets" }, { "all", "All raids" } }, "raidShow", "forever")
 local dungeonShow = segmentPill({ "dungeons" }, "Show", 120, { { "all", "All dungeons" }, { "range", "Only in range" } }, "dungeonShow", "all")
 dungeonShow.when = function() return (GP.settings.views.dungeons or "items") == "overview" end
+local dungeonLoot = segmentPill({ "dungeons" }, "Boss loot", 76, { { "all", "All" }, { "relevant", "For me" } }, "dungeonLoot", "all")
+dungeonLoot.when = function() return (GP.settings.views.dungeons or "items") ~= "items" end
 local function togoDungeons()
     local _, byName = GP.Catalog()
     local list = {}
@@ -1974,27 +1976,29 @@ local function showDungeon(dungeon, profile, equipped)
         if result.item and result.item.id then upgrades[result.item.id] = result end
     end
     local wishes = GP.Wish.List()
+    local weekly = row.raid and GP.settings.raidShow == "weekly"
+    local forMe = not row.raid and GP.settings.dungeonLoot == "relevant"
+    local shownLoot = false
     if d and #d.bosses > 0 then
         for _, boss in ipairs(d.bosses) do
             local killed = GP.RaidPrep.BossState(dungeon.lockout,boss)
-            local weekly = row.raid and GP.settings.raidShow=="weekly"
-            local relevant=false
-            for _,id in ipairs(boss.items) do
-                if upgrades[id] or (wishes[id] and not wishes[id].got) then relevant=true;break end
-            end
-            if #boss.items > 0 and (not weekly or (killed~=true and relevant)) then
-                local suffix = killed==true and (" · "..L("Defeated this week"))
-                    or (weekly and killed==nil and (" · "..L("Lockout status unknown"))) or ""
-                section((boss.name or L("Unknown"))..suffix)
+            if not weekly or killed ~= true then
+                local shownBoss = false
                 for _, id in ipairs(boss.items) do
-                    local item = GP.ItemData(id)
                     local result = upgrades[id]
                     local wish = wishes[id]
-                    local parts = {}
-                    if item.equip then parts[#parts + 1] = slotText(item, P.targetSlots[item.equip] and P.targetSlots[item.equip][1]) end
-                    if wish then parts[#parts + 1] = "|cffe0b050" .. (wish.got and L("received") or L("on wishlist")) .. "|r" end
-                    if result then parts[#parts + 1] = L("Drop chance") .. " " .. (GP.Sources.ChanceText(result.entry.row) or L("unknown")) end
-                    if not weekly or result or (wish and not wish.got) then
+                    if not (weekly or forMe) or result or (wish and not wish.got) then
+                        if not shownBoss then
+                            local suffix = killed==true and (" · "..L("Defeated this week"))
+                                or (weekly and killed==nil and (" · "..L("Lockout status unknown"))) or ""
+                            section((boss.name or L("Unknown"))..suffix)
+                            shownBoss, shownLoot = true, true
+                        end
+                        local item = GP.ItemData(id)
+                        local parts = {}
+                        if item.equip then parts[#parts + 1] = slotText(item, P.targetSlots[item.equip] and P.targetSlots[item.equip][1]) end
+                        if wish then parts[#parts + 1] = "|cffe0b050" .. (wish.got and L("received") or L("on wishlist")) .. "|r" end
+                        if result then parts[#parts + 1] = L("Drop chance") .. " " .. (GP.Sources.ChanceText(result.entry.row) or L("unknown")) end
                         local f = itemLine(item, table.concat(parts, " · "),
                             result and signed(result.gain) or "")
                         f:SetAlpha(killed and .45 or (result or wish) and 1 or .5)
@@ -2005,7 +2009,6 @@ local function showDungeon(dungeon, profile, equipped)
     elseif #dungeon.results > 0 then
         -- Use boss names from the individual drops when the instance has no curated loot list.
         local bosses, order = {}, {}
-        local weekly = row.raid and GP.settings.raidShow == "weekly"
         for _, result in ipairs(dungeon.results) do
             local name = result.entry.row.boss
             local killed = name and GP.RaidPrep.BossState(dungeon.lockout, { name = name })
@@ -2029,6 +2032,9 @@ local function showDungeon(dungeon, profile, equipped)
                 if group.killed then line:SetAlpha(.45) end
             end
         end
+    end
+    if forMe and not shownLoot and d and #d.bosses > 0 then
+        detailLine("GameFontDisableSmall", L("No known upgrades or open wishlist items in this dungeon."), C.muted)
     end
 end
 
