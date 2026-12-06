@@ -320,4 +320,39 @@ do
     click("Show fewer steps")
     assert(button("Show all 13 steps") and not hasText("13. Chain quest 13"))
 end
-print("PASS: TOC, route picker, quest chains, native item links and chat linking")
+do
+    local dungeon = { name = "Fixture dungeon", low = 26, high = 32, bosses = {
+        { name = "Relevant boss", items = { 42, 43, 44 } },
+        { name = "Unwanted boss", items = { 45 } },
+    } }
+    local drop = { id = 42, name = "Dungeon upgrade", link = "item:42", quality = 2, minLevel = 20,
+        equip = "INVTYPE_CHEST", classID = 4, subclass = 2, stats = { AGI = 7 } }
+    local byID = {
+        [42] = drop,
+        [43] = { id = 43, name = "Open wish", link = "item:43" },
+        [44] = { id = 44, name = "Received wish", link = "item:44" },
+        [45] = { id = 45, name = "No upgrade", link = "item:45" },
+    }
+    local wishes = { [43] = { got = false }, [44] = { got = true } }
+    local drops = { { key = "drop:42", source = "Dungeons", item = drop, level = 30,
+        row = { name = dungeon.name, level = 30, chance = .5 } } }
+    GP.Catalog = function() return { dungeon }, { [dungeon.name] = dungeon } end
+    GP.Wish.List = function() return wishes end
+    GP.ItemData = function(ref) return byID[ref] end
+    GP.ReadCandidates = function(source) return source == "Dungeons" and drops or {}, false, "ready" end
+    GP.Open("dungeons")
+    assert(not button("For me"), "The item view already lists only upgrades")
+    click("Per dungeon")
+    assert(hasText("Relevant boss") and hasText("Unwanted boss") and #targetsFor(45) > 0)
+    click("For me")
+    assert(GP.settings.dungeonLoot == "relevant" and hasText("Relevant boss") and not hasText("Unwanted boss"))
+    assert(#targetsFor(42) > 0 and #targetsFor(43) == 1 and #targetsFor(44) == 0 and #targetsFor(45) == 0)
+    targetsFor(43)[1]:Click()
+    assert(itemRef[1] == "item:43", "Filtered wishlist loot keeps the native item link")
+    drops, wishes = {}, {}
+    GP.Render()
+    assert(hasText("No known upgrades or open wishlist items in this dungeon."))
+    click("All")
+    assert(hasText("Unwanted boss") and #targetsFor(45) > 0)
+end
+print("PASS: TOC, route picker, dungeon loot filter, quest chains, native item links and chat linking")
