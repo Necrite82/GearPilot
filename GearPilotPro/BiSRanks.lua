@@ -38,8 +38,5 @@ function BiS.Label(row, includeClass)
         local localized = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[row.class]
         label = (localized or L(classNames[row.class])) .. " · " .. label
     end
-    local parts = {label, slot}
-    if row.pre > 0 then parts[#parts + 1] = L("Pre-Raid #%d"):format(row.pre) end
-    if row.raid > 0 then parts[#parts + 1] = L("Raid preview #%d"):format(row.raid) end
-    return table.concat(parts, " · ")
+    return label, slot
 end
