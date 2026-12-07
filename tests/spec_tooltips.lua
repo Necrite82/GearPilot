@@ -46,9 +46,10 @@ do
     local sameTree=profiles.ForPlayer(player)
     assert(#sameTree==4 and sameTree[2].secondary and sameTree[2].profile.name=="Beast Mastery")
     secondTree=3; profiles.Clear()
+    names[1]="Hunter"
 
     local equipment={ [1]={id=1,link="item:1",equip="INVTYPE_HEAD",stats={INT=20,RAP=4}} }
-    local item={id=2,name="New hood",link="item:2",equip="INVTYPE_HEAD",classID=4,subclassID=1,stats={AGI=10}}
+    local item={id=2,name="New hood",link="item:2",equip="INVTYPE_HEAD",classID=4,subclassID=1,minLevel=56,stats={AGI=10}}
     GP.Player=function() return player end
     GP.ActiveProfile=function() return profiles.Active(player) end
     GP.ReadGear=function() return equipment end
@@ -62,78 +63,48 @@ do
         Horde={[2]={{3,1,2,0}}},
     }
     assert(loadfile("GearPilotPro/BiSRanks.lua"))("GearPilotPro", GP)
-    local annotate, clear
+    local annotate
     Enum={TooltipDataType={Item=1}}
     TooltipDataProcessor={AddTooltipPostCall=function(_, callback) annotate=callback end}
-    local native, panel, insertions={},nil,0
-    local previousCreateFrame=CreateFrame
-    CreateFrame=function(_,_,owner)
-        assert(owner==GameTooltip or owner==ItemRefTooltip)
+    local function tooltip()
         return {
-            CreateFontString=function()
-                return {
-                    SetWordWrap=function() end, ClearAllPoints=function() end, SetTextColor=function() end,
-                    SetPoint=function(self,_,_,_,x,y) self.x,self.y=x,y end,
-                    SetWidth=function(self,width) self.width=width end,
-                    SetText=function(self,text) self.text=text end,
-                    SetJustifyH=function(self,value) self.align=value end,
-                    Show=function(self) self.shown=true end,
-                    Hide=function(self) self.shown=false end,
-                    GetStringHeight=function(self) return 14*math.max(1,math.ceil(#self.text*6/self.width)) end,
-                }
+            rendered={},
+            AddLine=function(self,text,_,_,_,wrap) self.rendered[#self.rendered+1]={left=text,wrap=wrap} end,
+            AddDoubleLine=function(self,left,right,_,_,_,r,g,b)
+                self.rendered[#self.rendered+1]={left=left,right=right,color={r,g,b}}
             end,
-            SetWidth=function(self,width) self.width=width end,
-            SetHeight=function(self,height) self.height=height end,
-            Hide=function(self) self.shown=false end,
+            HookScript=function(self,script,fn) if script=="OnTooltipCleared" then self.clear=fn end end,
+            Show=function() end,
         }
     end
-    GameTooltip_InsertFrame=function(_,frame)
-        insertions=insertions+1
-        panel=frame
-        frame.shown=true
-    end
-    GameTooltip={
-        AddLine=function(_,line) native[#native+1]=line end,
-        AddDoubleLine=function(_,left,right) native[#native+1]={left,right} end,
-        NumLines=function() return #native end,
-        GetMinimumWidth=function() return 0 end,
-        GetLeftLine=function() end,
-        GetCustomLineSpacing=function() end,
-        HookScript=function(_, script, fn) if script=="OnTooltipCleared" then clear=fn end end,
-        Show=function() end,
-    }
+    GameTooltip,ItemRefTooltip=tooltip(),tooltip()
     assert(loadfile("GearPilotPro/Tooltip.lua"))("GearPilotPro", GP)
     local entry=GP.TooltipLine(item.link)
     assert(#entry.rows==3 and entry.rows[1].label=="Beast Mastery" and entry.rows[1].status=="Active profile")
-    assert(entry.rows[1].text:find("Arrow%-Down") and entry.rows[1].reason:find("Careful Aim",1,true))
+    assert(entry.rows[1].text:find("^%-") and entry.rows[1].reason:find("Careful Aim",1,true))
     assert(entry.rows[2].label=="Marksmanship" and entry.rows[2].status=="Base estimate")
-    assert(entry.rows[3].text:find("Arrow%-Up") and entry.rows[3].status=="Saved talents")
+    assert(entry.rows[3].text:find("^%+") and entry.rows[3].status=="Saved talents")
     assert(entry.ranks.own[1].pre==3 and entry.ranks.alternate[1].pre==1 and entry.ranks.others[1].raid==2)
     GameTooltip:AddLine("Original item name")
     annotate(GameTooltip,{hyperlink=item.link})
-    local cells=panel.labels
-    assert(native[1]=="Original item name" and #native==2, "Native tooltip lines are untouched")
-    assert(cells[1].text=="BiS for my spec · Level 60" and cells[2].text=="Beast Mastery")
-    assert(cells[3].text=="Rank 3" and cells[4].text=="Pre-Raid · Head")
-    assert(cells[5].text=="GearPilot · Slot score" and cells[6].text=="Beast Mastery")
-    assert(cells[7].text:find("Arrow%-Down") and cells[9].text:find("Careful Aim",1,true))
-    assert(cells[3].align=="CENTER" and cells[7].align=="CENTER")
-    assert(cells[3].x+cells[3].width/2==panel.width/2 and cells[3].x==cells[7].x)
-    assert(cells[9].align=="LEFT" and cells[9].x==0)
-    assert(cells[#cells-3].text=="BiS for other classes · Level 60")
-    assert(cells[#cells-2].text=="Druid · Feral Combat" and cells[#cells-1].text=="Rank 2")
-    assert(cells[#cells].text=="Raid preview · Head")
-    local previous
-    for _, cell in ipairs(cells) do
-        if previous and previous.y==cell.y then assert(previous.x+previous.width < cell.x) end
-        assert(-cell.y+cell:GetStringHeight() <= panel.height)
-        previous=cell
-    end
-    assert(cells[9].y <= cells[7].y-cells[7]:GetStringHeight(), "Reasons start after the wrapped comparison row")
+    local drawn=GameTooltip.rendered
+    assert(drawn[1].left=="Original item name", "Original item lines are preserved")
+    assert(drawn[3].left=="GearPilot" and drawn[3].right=="Equipment comparison")
+    assert(drawn[4].left:find("^Beast Mastery") and drawn[4].left:find("Active profile",1,true))
+    assert(drawn[4].right==entry.rows[1].text and drawn[4].color[1]>drawn[4].color[2])
+    assert(drawn[5].wrap and drawn[5].left:find("Careful Aim",1,true))
+    assert(drawn[8].right==entry.rows[3].text and drawn[8].color[1]<drawn[8].color[2])
+    assert(drawn[#drawn-7].left=="BiS for my spec")
+    assert(drawn[#drawn-6].right:find("Rank 3",1,true))
+    assert(drawn[#drawn-1].left=="BiS for other classes")
+    assert(drawn[#drawn].left:find("^Druid · Feral Combat") and drawn[#drawn].left:find("Head",1,true))
+    assert(drawn[#drawn].right:find("Raid preview",1,true) and drawn[#drawn].right:find("Rank 2",1,true))
+    local count=#drawn
     annotate(GameTooltip,{hyperlink=item.link})
-    assert(insertions==1, "A repeated callback does not append another panel")
-    clear(GameTooltip)
-    assert(not panel.shown)
+    assert(#drawn==count, "A repeated callback does not append duplicate rows")
+    annotate(ItemRefTooltip,{hyperlink=item.link})
+    assert(ItemRefTooltip.rendered[3].right==entry.rows[1].text, "Chat item links use the same presentation")
+    GameTooltip:clear()
     local horde = GP.BiS.Find(2, {class="DRUID",faction="Horde"}, "Feral Combat")
     assert(#horde.own==1 and horde.own[1].pre==2 and #horde.others==0)
     assert(not GP.BiS.Find(50000, player, "Beast Mastery"))
@@ -143,17 +114,14 @@ do
     assert(unusable.text=="not usable for your class" and #unusable.ranks.others==1)
     item.subclassID=1
     GP.settings.tooltipBiSOtherClasses=false
+    player.level=52
     GP.TooltipChanged()
-    native={"Another item"}
+    GameTooltip.rendered={}
     annotate(GameTooltip,{hyperlink=item.link})
-    for _, cell in ipairs(panel.labels) do assert(not cell.shown or cell.text~="BiS for other classes · Level 60") end
-    clear(GameTooltip)
-    local insert=GameTooltip_InsertFrame
-    GameTooltip_InsertFrame=nil
-    native={"Fallback item"}
-    annotate(GameTooltip,{hyperlink=item.link})
-    assert(native[4][1]=="Beast Mastery" and native[4][2]=="Rank 3")
-    GameTooltip_InsertFrame=insert
+    assert(GameTooltip.rendered[2].right=="From level 56")
+    for _, row in ipairs(GameTooltip.rendered) do assert(row.left~="BiS for other classes") end
+    GameTooltip:clear()
+    player.level=60
     GP.settings.tooltipSpecs, GP.settings.tooltipReasons=false,false
     GP.settings.tooltipBiS=false
     equipment[1].stats={HP5=4}
@@ -187,13 +155,12 @@ do
     assert(math.abs(total-comparison.gain)<1e-8,"Reasons account for both weapons and off-hand damage")
 
     C_SpecializationInfo, C_Spell, C_Traits=nil,nil,nil
-    Enum,TooltipDataProcessor,GameTooltip,GameTooltip_InsertFrame=nil,nil,nil,nil
-    CreateFrame=previousCreateFrame
+    Enum,TooltipDataProcessor,GameTooltip,ItemRefTooltip=nil,nil,nil,nil
     for _, class in ipairs({"WARRIOR","PALADIN","HUNTER","ROGUE","PRIEST","SHAMAN","MAGE","WARLOCK","DRUID"}) do
         GP.Specialization=function() return 1 end
         local variants,active=profiles.ForPlayer({class=class})
         assert(#variants==(class=="DRUID" and 4 or 3) and active==variants[1])
         for _, row in ipairs(variants) do assert(row.profile.key:find("^"..class..":")) end
     end
-    print("PASS: talent profiles, aligned tooltip columns, wrapped reasons and native fallback")
+    print("PASS: talent profiles, native tooltip columns, wrapped reasons, BiS and level requirements")
 end

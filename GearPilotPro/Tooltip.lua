@@ -1,10 +1,8 @@
 -- Compare the item against the same equipped gear under each available profile.
 local _, GP = ...
 local P, L = GP.Planner, GP.L
-local UP = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:2:0:0:0:0:0:0:102:224:153|t"
-local DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-2:0:0:0:0:0:0:255:111:100|t"
-local neutral, better, worse = {.66,.69,.74}, {.52,.84,.63}, {.95,.43,.39}
-local title, accent = {.88,.69,.31}, {.53,.83,.80}
+local neutral, better, worse = {.66,.71,.77}, {.40,.90,.63}, {1,.48,.43}
+local title, accent, textColor = {1,.79,.43}, {.49,.85,.82}, {.93,.94,.96}
 
 local function decimal(text)
     if GetLocale and GetLocale()=="deDE" then return (text:gsub("%.",",")) end
@@ -15,16 +13,16 @@ local function format(result)
     if result.worn then return L("worn"), neutral end
     local gain=result.gain
     if math.abs(gain)<.00001 then return L("about equal"), neutral end
-    local arrow,color=gain>0 and UP or DOWN,gain>0 and better or worse
+    local color=gain>0 and better or worse
     if result.percent then
         local value=math.abs(result.percent)>=.05 and ("%+.1f %%"):format(result.percent)
             or L(gain>0 and "< +0.1 %" or "> -0.1 %")
-        return arrow.." "..decimal(value),color
+        return decimal(value),color
     end
     if not result.current and not result.other then
-        return arrow.." "..decimal(L("%+.1f points"):format(gain)),color,L("free slot")
+        return decimal(L("%+.1f points"):format(gain)),color,L("free slot")
     end
-    return arrow.." "..decimal(L("%+.1f points"):format(gain)),color
+    return decimal(L("%+.1f points"):format(gain)),color
 end
 
 local function explain(item,result,profile)
@@ -95,14 +93,15 @@ function GP.TooltipLine(link)
                 else suffix=L("Base estimate") end
                 if row.primary and row.profile.talentsKnown==false then suffix=suffix.." · "..L("Base estimate") end
                 local text,color,detail=format(evaluation)
-                rows[#rows+1]={label=L(row.profile.name),status=detail and suffix.." · "..detail or suffix,
+                rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
                     text=text,color=color,primary=row.primary,
                     reason=GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
         end
         local first=rows[1]
-        entry = { left = L("GearPilot · Slot score"), rows=rows,
+        entry = { left = "GearPilot", rows=rows,
             text=first.text,r=first.color[1],g=first.color[2],b=first.color[3],
+            requiredLevel = item.minLevel and item.minLevel > player.level and item.minLevel or nil,
             note = not result.worn and GP.Skills.Note(item) or nil }
     end
     entry.id = item.id
@@ -111,90 +110,30 @@ function GP.TooltipLine(link)
     return entry
 end
 
-local panels = {}
-local panelWidth, columnWidth, columnGap = 360, 112, 12
-
-local function beginLayout(tooltip)
-    local minimum = tooltip.GetMinimumWidth and tooltip:GetMinimumWidth()
-    if not (GameTooltip_InsertFrame and CreateFrame and tooltip.HookScript and tooltip.GetLeftLine
-        and tooltip.GetCustomLineSpacing and tooltip.NumLines and tooltip:NumLines() > 0
-        and not (issecretvalue and issecretvalue(minimum)) and minimum) then
-        return {
-            gap = function() tooltip:AddLine(" ") end,
-            line = function(text, color) tooltip:AddLine(text, color[1], color[2], color[3], true) end,
-            row = function(label, text, status, color, valueColor)
-                tooltip:AddDoubleLine(label, text, color[1], color[2], color[3], valueColor[1], valueColor[2], valueColor[3])
-                if status then tooltip:AddLine(status, neutral[1], neutral[2], neutral[3], true) end
-            end,
-            finish = function() tooltip:Show() end,
-        }
-    end
-
-    -- Reserve native tooltip space for our own font strings instead of changing Blizzard's line widths.
-    local panel = panels[tooltip]
-    if not panel then
-        panel = CreateFrame("Frame", nil, tooltip)
-        panel.labels = {}
-        panel:SetWidth(panelWidth)
-        panel:Hide()
-        panels[tooltip] = panel
-        tooltip:HookScript("OnTooltipCleared", function()
-            panel.active = false
-            panel:Hide()
-        end)
-    end
-    if panel.active then return end
-    local used, y = 0, 0
-    local function cell(text, color, x, width, align)
-        used = used + 1
-        local label = panel.labels[used]
-        if not label then
-            label = panel:CreateFontString(nil, "OVERLAY", "GameTooltipText")
-            panel.labels[used] = label
-            label:SetWordWrap(true)
-            if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end
-        end
-        label:ClearAllPoints()
-        label:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
-        label:SetWidth(width)
-        label:SetJustifyH(align)
-        label:SetTextColor(color[1], color[2], color[3])
-        label:SetText(text)
-        label:Show()
-        return math.max(14, label:GetStringHeight())
-    end
-    return {
-        gap = function() y = y + 6 end,
-        line = function(text, color)
-            y = y + cell(text, color, 0, panelWidth, "LEFT") + 2
-        end,
-        row = function(label, text, status, color, valueColor)
-            local left = cell(label, color, 0, columnWidth, "LEFT")
-            local middle = cell(text, valueColor, columnWidth + columnGap, columnWidth, "CENTER")
-            local right = status and cell(status, neutral, 2 * (columnWidth + columnGap), columnWidth, "LEFT") or 0
-            y = y + math.max(left, middle, right) + 2
-        end,
-        finish = function()
-            if used == 0 then return end
-            for i = used + 1, #panel.labels do panel.labels[i]:Hide() end
-            panel:SetHeight(y)
-            if tooltip:NumLines() == 1 then tooltip:AddLine(" ") end
-            panel.active = true
-            GameTooltip_InsertFrame(tooltip, panel)
-            tooltip:Show()
-        end,
-    }
+local function line(tooltip, text, color)
+    tooltip:AddLine(text, color[1], color[2], color[3], true)
 end
 
-local function showRanks(layout, rows, header, includeClass, color)
+local function pair(tooltip, left, right, color, valueColor)
+    -- Let the native tooltip align the columns with the item and vendor lines above.
+    tooltip:AddDoubleLine(left, right, color[1], color[2], color[3], valueColor[1], valueColor[2], valueColor[3])
+end
+
+local function secondary(text)
+    return "  |cffa8b2bf· " .. text .. "|r"
+end
+
+local function showRanks(tooltip, rows, header, includeClass, color)
     if #rows == 0 then return end
-    layout.gap()
-    layout.line(L(header), color)
+    tooltip:AddLine(" ")
+    pair(tooltip, L(header), L("Level %d"):format(60), color, neutral)
     for _, row in ipairs(rows) do
         local label, slot = GP.BiS.Label(row, includeClass)
+        local left = label .. secondary(slot)
         local function rank(place, phase)
             if place > 0 then
-                layout.row(label, L("Rank %d"):format(place), L(phase).." · "..slot, neutral, place == 1 and title or accent)
+                local right = "|cffa8b2bf" .. L(phase) .. "|r  " .. L("Rank %d"):format(place)
+                pair(tooltip, left, right, textColor, place == 1 and title or accent)
             end
         end
         rank(row.pre, "Pre-Raid")
@@ -202,43 +141,49 @@ local function showRanks(layout, rows, header, includeClass, color)
     end
 end
 
+local lastLink = {}
+local function clearAnnotation(tooltip) lastLink[tooltip] = nil end
+
 local function annotate(tooltip, link)
-    if not (GP.settings and GP.settings.tooltip ~= false and link) then return end
+    if not (GP.settings and GP.settings.tooltip ~= false and link) or lastLink[tooltip] == link then return end
     local entry = GP.TooltipLine(link)
     if not entry or entry.none then return end
-    local layout = beginLayout(tooltip)
-    if not layout then return end
     local ranks = entry.ranks
-    if ranks and #ranks.own > 0 then
-        local best = false
-        for _, row in ipairs(ranks.own) do best = best or row.pre == 1 or row.raid == 1 end
-        showRanks(layout, ranks.own, best and "My BiS · Level 60" or "BiS for my spec · Level 60", false, title)
-    end
     if entry.rows then
-        layout.gap()
-        layout.line(entry.left, title)
+        tooltip:AddLine(" ")
+        if entry.requiredLevel then
+            pair(tooltip, entry.left .. " · " .. L("Equipment comparison"), L("From level %d"):format(entry.requiredLevel), title, title)
+        else
+            pair(tooltip, entry.left, L("Equipment comparison"), title, neutral)
+        end
         for _, row in ipairs(entry.rows) do
-            layout.row(row.label, row.text, row.status, row.primary and title or neutral, row.color)
-            if row.reason then layout.line(row.reason, neutral) end
+            pair(tooltip, row.label .. secondary(row.status), row.text, row.primary and title or textColor, row.color)
+            if row.reason then line(tooltip, "  " .. row.reason, neutral) end
         end
     elseif entry.left then
-        layout.gap()
-        layout.line(entry.left .. " · " .. entry.text, neutral)
+        tooltip:AddLine(" ")
+        pair(tooltip, entry.left, entry.text, title, neutral)
     end
-    if entry.note then layout.line(entry.note, title) end
+    if entry.note then line(tooltip, entry.note, neutral) end
     if GP.Wish and GP.Wish.Has(link) then
         local wish = GP.Wish.List()[entry.id]
-        layout.line(L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
+        line(tooltip, L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
     end
     if ranks then
-        showRanks(layout, ranks.alternate, "BiS for other specs · Level 60", false, accent)
+        local best = false
+        for _, row in ipairs(ranks.own) do best = best or row.pre == 1 or row.raid == 1 end
+        showRanks(tooltip, ranks.own, best and "My BiS" or "BiS for my spec", false, title)
+        showRanks(tooltip, ranks.alternate, "BiS for other specs", false, accent)
         if GP.settings.tooltipBiSOtherClasses~=false then
-            showRanks(layout, ranks.others, "BiS for other classes · Level 60", true, accent)
+            showRanks(tooltip, ranks.others, "BiS for other classes", true, accent)
         end
     end
-    layout.finish()
+    lastLink[tooltip] = link
+    tooltip:Show()
 end
 
+if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipCleared", clearAnnotation) end
+if ItemRefTooltip and ItemRefTooltip.HookScript then ItemRefTooltip:HookScript("OnTooltipCleared", clearAnnotation) end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
