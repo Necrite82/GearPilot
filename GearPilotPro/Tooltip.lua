@@ -22,7 +22,7 @@ local function format(result)
         return arrow.." "..decimal(value),color
     end
     if not result.current and not result.other then
-        return arrow.." "..L("free slot").." · "..decimal(L("%+.1f points"):format(gain)),color
+        return arrow.." "..decimal(L("%+.1f points"):format(gain)),color,L("free slot")
     end
     return arrow.." "..decimal(L("%+.1f points"):format(gain)),color
 end
@@ -94,8 +94,9 @@ function GP.TooltipLine(link)
                 elseif row.saved then suffix=L("Saved talents")
                 else suffix=L("Base estimate") end
                 if row.primary and row.profile.talentsKnown==false then suffix=suffix.." · "..L("Base estimate") end
-                local text,color=format(evaluation)
-                rows[#rows+1]={label=L(row.profile.name).." · "..suffix,text=text,color=color,primary=row.primary,
+                local text,color,detail=format(evaluation)
+                rows[#rows+1]={label=L(row.profile.name),status=detail and suffix.." · "..detail or suffix,
+                    text=text,color=color,primary=row.primary,
                     reason=GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
         end
@@ -110,52 +111,94 @@ function GP.TooltipLine(link)
     return entry
 end
 
-local centered = {}
-local function restoreAlignment(tooltip)
-    for line, saved in pairs(centered[tooltip] or {}) do
-        line:SetJustifyH(saved.justify)
-        if saved.width then line:SetWidth(saved.width) end
+local panels = {}
+local panelWidth, columnWidth, columnGap = 360, 112, 12
+
+local function beginLayout(tooltip)
+    local minimum = tooltip.GetMinimumWidth and tooltip:GetMinimumWidth()
+    if not (GameTooltip_InsertFrame and CreateFrame and tooltip.HookScript and tooltip.GetLeftLine
+        and tooltip.GetCustomLineSpacing and tooltip.NumLines and tooltip:NumLines() > 0
+        and not (issecretvalue and issecretvalue(minimum)) and minimum) then
+        return {
+            gap = function() tooltip:AddLine(" ") end,
+            line = function(text, color) tooltip:AddLine(text, color[1], color[2], color[3], true) end,
+            row = function(label, text, status, color, valueColor)
+                tooltip:AddDoubleLine(label, text, color[1], color[2], color[3], valueColor[1], valueColor[2], valueColor[3])
+                if status then tooltip:AddLine(status, neutral[1], neutral[2], neutral[3], true) end
+            end,
+            finish = function() tooltip:Show() end,
+        }
     end
-    centered[tooltip] = nil
+
+    -- Reserve native tooltip space for our own font strings instead of changing Blizzard's line widths.
+    local panel = panels[tooltip]
+    if not panel then
+        panel = CreateFrame("Frame", nil, tooltip)
+        panel.labels = {}
+        panel:SetWidth(panelWidth)
+        panel:Hide()
+        panels[tooltip] = panel
+        tooltip:HookScript("OnTooltipCleared", function()
+            panel.active = false
+            panel:Hide()
+        end)
+    end
+    if panel.active then return end
+    local used, y = 0, 0
+    local function cell(text, color, x, width, align)
+        used = used + 1
+        local label = panel.labels[used]
+        if not label then
+            label = panel:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+            panel.labels[used] = label
+            label:SetWordWrap(true)
+            if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end
+        end
+        label:ClearAllPoints()
+        label:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
+        label:SetWidth(width)
+        label:SetJustifyH(align)
+        label:SetTextColor(color[1], color[2], color[3])
+        label:SetText(text)
+        label:Show()
+        return math.max(14, label:GetStringHeight())
+    end
+    return {
+        gap = function() y = y + 6 end,
+        line = function(text, color)
+            y = y + cell(text, color, 0, panelWidth, "LEFT") + 2
+        end,
+        row = function(label, text, status, color, valueColor)
+            local left = cell(label, color, 0, columnWidth, "LEFT")
+            local middle = cell(text, valueColor, columnWidth + columnGap, columnWidth, "CENTER")
+            local right = status and cell(status, neutral, 2 * (columnWidth + columnGap), columnWidth, "LEFT") or 0
+            y = y + math.max(left, middle, right) + 2
+        end,
+        finish = function()
+            if used == 0 then return end
+            for i = used + 1, #panel.labels do panel.labels[i]:Hide() end
+            panel:SetHeight(y)
+            if tooltip:NumLines() == 1 then tooltip:AddLine(" ") end
+            panel.active = true
+            GameTooltip_InsertFrame(tooltip, panel)
+            tooltip:Show()
+        end,
+    }
 end
 
-local function addLine(tooltip, text, color)
-    tooltip:AddLine(text, color[1], color[2], color[3], true)
-    local name = tooltip.GetName and tooltip:GetName()
-    local line = name and tooltip.NumLines and _G[name .. "TextLeft" .. tooltip:NumLines()]
-    if line and line.GetJustifyH and line.SetJustifyH then
-        if not centered[tooltip] then centered[tooltip] = {} end
-        centered[tooltip][line] = centered[tooltip][line] or {justify = line:GetJustifyH()}
-        line:SetJustifyH("CENTER")
-    end
-end
-
-local function alignToTooltip(tooltip)
-    local rows = centered[tooltip]
-    if not (rows and tooltip.GetLeft and tooltip.GetWidth) then return end
-    local left, width = tooltip:GetLeft(), tooltip:GetWidth()
-    if issecretvalue and (issecretvalue(left) or issecretvalue(width)) then return end
-    if not left or not width then return end
-    for line, saved in pairs(rows) do
-        if line.GetLeft and line.GetWidth and line.SetWidth then
-            local x, oldWidth = line:GetLeft(), line:GetWidth()
-            if not (issecretvalue and (issecretvalue(x) or issecretvalue(oldWidth))) and x and oldWidth then
-                local room = width - 2 * math.max(0, x - left)
-                if room > oldWidth then
-                    saved.width = saved.width or oldWidth
-                    line:SetWidth(room)
-                end
+local function showRanks(layout, rows, header, includeClass, color)
+    if #rows == 0 then return end
+    layout.gap()
+    layout.line(L(header), color)
+    for _, row in ipairs(rows) do
+        local label, slot = GP.BiS.Label(row, includeClass)
+        local function rank(place, phase)
+            if place > 0 then
+                layout.row(label, L("Rank %d"):format(place), L(phase).." · "..slot, neutral, place == 1 and title or accent)
             end
         end
-    end
-end
-
-local function showRanks(tooltip, rows, header, includeClass, color)
-    if #rows == 0 then return end
-    tooltip:AddLine(" ")
-    addLine(tooltip, L(header), color)
-    for _, row in ipairs(rows) do
-        addLine(tooltip, GP.BiS.Label(row, includeClass), color == title and accent or neutral)
+        rank(row.pre, "Pre-Raid")
+        rank(row.raid, "Raid preview")
     end
 end
 
@@ -163,43 +206,39 @@ local function annotate(tooltip, link)
     if not (GP.settings and GP.settings.tooltip ~= false and link) then return end
     local entry = GP.TooltipLine(link)
     if not entry or entry.none then return end
+    local layout = beginLayout(tooltip)
+    if not layout then return end
     local ranks = entry.ranks
     if ranks and #ranks.own > 0 then
         local best = false
         for _, row in ipairs(ranks.own) do best = best or row.pre == 1 or row.raid == 1 end
-        showRanks(tooltip, ranks.own, best and "My BiS · Level 60" or "BiS for my spec · Level 60", false, title)
+        showRanks(layout, ranks.own, best and "My BiS · Level 60" or "BiS for my spec · Level 60", false, title)
     end
     if entry.rows then
-        tooltip:AddLine(" ")
-        addLine(tooltip, entry.left, title)
+        layout.gap()
+        layout.line(entry.left, title)
         for _, row in ipairs(entry.rows) do
-            local color=row.color
-            local valueColor=("|cff%02x%02x%02x"):format(
-                math.floor(color[1]*255), math.floor(color[2]*255), math.floor(color[3]*255))
-            addLine(tooltip, row.label .. "  " .. valueColor .. row.text .. "|r", row.primary and title or neutral)
-            if row.reason then addLine(tooltip, row.reason, neutral) end
+            layout.row(row.label, row.text, row.status, row.primary and title or neutral, row.color)
+            if row.reason then layout.line(row.reason, neutral) end
         end
     elseif entry.left then
-        tooltip:AddLine(" ")
-        addLine(tooltip, entry.left .. " · " .. entry.text, neutral)
+        layout.gap()
+        layout.line(entry.left .. " · " .. entry.text, neutral)
     end
-    if entry.note then addLine(tooltip, entry.note, title) end
+    if entry.note then layout.line(entry.note, title) end
     if GP.Wish and GP.Wish.Has(link) then
         local wish = GP.Wish.List()[entry.id]
-        addLine(tooltip, L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
+        layout.line(L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
     end
     if ranks then
-        showRanks(tooltip, ranks.alternate, "BiS for other specs · Level 60", false, accent)
+        showRanks(layout, ranks.alternate, "BiS for other specs · Level 60", false, accent)
         if GP.settings.tooltipBiSOtherClasses~=false then
-            showRanks(tooltip, ranks.others, "BiS for other classes · Level 60", true, accent)
+            showRanks(layout, ranks.others, "BiS for other classes · Level 60", true, accent)
         end
     end
-    tooltip:Show()
-    alignToTooltip(tooltip)
+    layout.finish()
 end
 
-if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipCleared", restoreAlignment) end
-if ItemRefTooltip and ItemRefTooltip.HookScript then ItemRefTooltip:HookScript("OnTooltipCleared", restoreAlignment) end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end

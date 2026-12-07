@@ -48,7 +48,7 @@ local de = {
     ["BiS for my spec · Level 60"]="BiS für meine Skillung · Stufe 60",
     ["BiS for other specs · Level 60"]="BiS für andere Skillungen · Stufe 60",
     ["BiS for other classes · Level 60"]="BiS für andere Klassen · Stufe 60",
-    ["Pre-Raid #%d"]="Pre-Raid Platz %d", ["Raid preview #%d"]="Raid-Vorschau Platz %d",
+    ["Rank %d"]="Platz %d", ["Raid preview"]="Raid-Vorschau",
     ["Ring"]="Ring", ["Trinket"]="Schmuckstück", ["Two-handed weapon"]="Zweihandwaffe",
     ["Druid"]="Druide", ["Hunter"]="Jäger", ["Mage"]="Magier", ["Paladin"]="Paladin", ["Priest"]="Priester",
     ["Rogue"]="Schurke", ["Shaman"]="Schamane", ["Warlock"]="Hexenmeister", ["Warrior"]="Krieger",
