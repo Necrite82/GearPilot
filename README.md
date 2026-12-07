@@ -58,6 +58,8 @@ Automatic scoring uses presets for every Forever class and talent tree, includin
 
 ## Data
 
+Item tooltips show **level-60 BiS ranks 1–3** for the active specialization, other builds and other classes on the character's faction. The last group and all tooltip ranks can be switched off separately. The [rank snapshot and refresh workflow](docs/BIS_DATA.md) use WoWSims Forever item data and GearPilot's own reference weights.
+
 Quest rewards (`rew`, `qrw`), quest details (`quest`, `qx`, `qg`) and drops (`drop`, `npc`, `spw`, `ind`, `dng`) come from ForeverDB, which merges QuestieDB (Forever), VMaNGOS, cMaNGOS, pfQuest, AllTheThings and in-game recordings and is published under GPL-3.0. GearPilot loads it on demand the first time the window opens. Item values come from the game client.
 
 Dungeon bosses and their loot for the new Forever dungeons (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace, City of Dalaran and others) come from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) and are shipped in `GearPilotPro/Data/Dungeons.lua`. They tell GearPilot which boss stands in which dungeon when ForeverDB has no spawn data yet, add boss loot without recorded drops and give dungeon entrances. `tools/dungeons/fetch_att.py` downloads ATT's Forever dungeon files, `tools/dungeons/build.lua` builds the data file; the workflow `.github/workflows/dungeons.yml` does both every Monday (or by hand) and opens a pull request `data/dungeons` when bosses or loot changed. For pull requests from that workflow, allow "GitHub Actions to create and approve pull requests" in the repository settings (Actions → General).
@@ -75,4 +77,4 @@ The CurseForge project description is `docs/CURSEFORGE_DESCRIPTION.md`.
 
 ## License
 
-GPL-3.0. `Data/Dungeons.lua` contains data from AllTheThings, MIT License (`Data/LICENSE-AllTheThings.txt`).
+GPL-3.0. `Data/Dungeons.lua` contains data from AllTheThings, MIT License (`Data/LICENSE-AllTheThings.txt`). The ranks use item data from WoWSims Forever under the MIT License (`Data/LICENSE-WoWSims.txt`).

@@ -2376,6 +2376,12 @@ local function renderSettings()
         toggle("tooltipSpecs", "tooltipSpecs")
         text("GameFontHighlightSmall", L("Show the biggest stat differences"))
         toggle("tooltipReasons", "tooltipReasons")
+        text("GameFontHighlightSmall", L("Show level 60 BiS ranks"))
+        toggle("tooltipBiS", "tooltipBiS")
+        if s.tooltipBiS then
+            text("GameFontHighlightSmall", L("Show BiS ranks for other classes"))
+            toggle("tooltipBiSOtherClasses", "tooltipBiSOtherClasses")
+        end
     end
     text("GameFontNormal", L("Quest rewards"), C.gold)
     text("GameFontHighlightSmall", L("Marks the best reward in the quest window. Without an upgrade, the reward with the highest vendor price."))
@@ -2399,6 +2405,10 @@ local function renderSettings()
     text("GameFontHighlightSmall", "TomTom: " .. ((type(TomTom) == "table") and L("arrows for every waypoint") or L("not installed (the game's map waypoint is used)")))
 
     text("GameFontNormal", L("Data sources"), C.gold)
+    text("GameFontHighlightSmall", L("BiS ranks · WoWSims Forever item data · %s"):format(GP.BiSData.date))
+    if GP.BiSData.raidDrops == 0 then
+        text("GameFontHighlightSmall", L("Raid loot for tooltip ranks is still missing."))
+    end
     text("GameFontHighlightSmall", L("Quest rewards and dungeon drops come from ForeverDB (GPL-3.0, github.com/foreverfraddons/forever-db)."))
     text("GameFontHighlightSmall", L("Bosses and loot of the new Forever dungeons come from AllTheThings (MIT, github.com/ATTWoWAddon/AllTheThings)."))
     U.pageContent:SetHeight(y + 16)
