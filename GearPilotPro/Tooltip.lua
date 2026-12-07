@@ -4,6 +4,7 @@ local P, L = GP.Planner, GP.L
 local UP = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:2:0:0:0:0:0:0:102:224:153|t"
 local DOWN = "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-2:0:0:0:0:0:0:255:111:100|t"
 local neutral, better, worse = {.66,.69,.74}, {.52,.84,.63}, {.95,.43,.39}
+local title, accent = {.88,.69,.31}, {.53,.83,.80}
 
 local function decimal(text)
     if GetLocale and GetLocale()=="deDE" then return (text:gsub("%.",",")) end
@@ -65,9 +66,16 @@ function GP.TooltipLine(link)
     local profile = GP.ActiveProfile()
     local equipped=GP.ReadGear()
     local result = P.Compare(item, equipped, profile, player.class, player.level)
-    if not result then return nil end
+    local ranks
+    if GP.BiS and GP.settings.tooltipBiS~=false then
+        local specialization = GP.Profiles.Active(player)
+        ranks = GP.BiS.Find(item.id, player, specialization and specialization.bisSpec)
+    end
+    if not result and not ranks then return nil end
     local entry
-    if result.usable == false then
+    if not result then
+        entry = {}
+    elseif result.usable == false then
         entry = { left = "GearPilot", text = L("not usable for your class"), r = .62, g = .64, b = .68 }
     else
         local candidates={{profile=profile,result=result,primary=true}}
@@ -97,33 +105,101 @@ function GP.TooltipLine(link)
             note = not result.worn and GP.Skills.Note(item) or nil }
     end
     entry.id = item.id
+    entry.ranks = ranks
     lines[link] = entry
     return entry
 end
+
+local centered = {}
+local function restoreAlignment(tooltip)
+    for line, saved in pairs(centered[tooltip] or {}) do
+        line:SetJustifyH(saved.justify)
+        if saved.width then line:SetWidth(saved.width) end
+    end
+    centered[tooltip] = nil
+end
+
+local function addLine(tooltip, text, color)
+    tooltip:AddLine(text, color[1], color[2], color[3], true)
+    local name = tooltip.GetName and tooltip:GetName()
+    local line = name and tooltip.NumLines and _G[name .. "TextLeft" .. tooltip:NumLines()]
+    if line and line.GetJustifyH and line.SetJustifyH then
+        if not centered[tooltip] then centered[tooltip] = {} end
+        centered[tooltip][line] = centered[tooltip][line] or {justify = line:GetJustifyH()}
+        line:SetJustifyH("CENTER")
+    end
+end
+
+local function alignToTooltip(tooltip)
+    local rows = centered[tooltip]
+    if not (rows and tooltip.GetLeft and tooltip.GetWidth) then return end
+    local left, width = tooltip:GetLeft(), tooltip:GetWidth()
+    if issecretvalue and (issecretvalue(left) or issecretvalue(width)) then return end
+    if not left or not width then return end
+    for line, saved in pairs(rows) do
+        if line.GetLeft and line.GetWidth and line.SetWidth then
+            local x, oldWidth = line:GetLeft(), line:GetWidth()
+            if not (issecretvalue and (issecretvalue(x) or issecretvalue(oldWidth))) and x and oldWidth then
+                local room = width - 2 * math.max(0, x - left)
+                if room > oldWidth then
+                    saved.width = saved.width or oldWidth
+                    line:SetWidth(room)
+                end
+            end
+        end
+    end
+end
+
+local function showRanks(tooltip, rows, header, includeClass, color)
+    if #rows == 0 then return end
+    tooltip:AddLine(" ")
+    addLine(tooltip, L(header), color)
+    for _, row in ipairs(rows) do
+        addLine(tooltip, GP.BiS.Label(row, includeClass), color == title and accent or neutral)
+    end
+end
+
 local function annotate(tooltip, link)
     if not (GP.settings and GP.settings.tooltip ~= false and link) then return end
     local entry = GP.TooltipLine(link)
     if not entry or entry.none then return end
+    local ranks = entry.ranks
+    if ranks and #ranks.own > 0 then
+        local best = false
+        for _, row in ipairs(ranks.own) do best = best or row.pre == 1 or row.raid == 1 end
+        showRanks(tooltip, ranks.own, best and "My BiS · Level 60" or "BiS for my spec · Level 60", false, title)
+    end
     if entry.rows then
         tooltip:AddLine(" ")
-        tooltip:AddLine(entry.left, .88, .69, .31)
+        addLine(tooltip, entry.left, title)
         for _, row in ipairs(entry.rows) do
-            local shade=row.primary and 1 or .79
             local color=row.color
-            tooltip:AddDoubleLine("  "..row.label,row.text,shade,shade,shade,color[1],color[2],color[3])
-            if row.reason then tooltip:AddLine("     "..row.reason,.66,.70,.76,true) end
+            local valueColor=("|cff%02x%02x%02x"):format(
+                math.floor(color[1]*255), math.floor(color[2]*255), math.floor(color[3]*255))
+            addLine(tooltip, row.label .. "  " .. valueColor .. row.text .. "|r", row.primary and title or neutral)
+            if row.reason then addLine(tooltip, row.reason, neutral) end
         end
-    else
-        tooltip:AddDoubleLine(entry.left, entry.text, .88, .69, .31, entry.r, entry.g, entry.b)
+    elseif entry.left then
+        tooltip:AddLine(" ")
+        addLine(tooltip, entry.left .. " · " .. entry.text, neutral)
     end
-    if entry.note then tooltip:AddLine(entry.note, .92, .66, .35, true) end
+    if entry.note then addLine(tooltip, entry.note, title) end
     if GP.Wish and GP.Wish.Has(link) then
         local wish = GP.Wish.List()[entry.id]
-        tooltip:AddLine(L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), .88, .69, .31)
+        addLine(tooltip, L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
+    end
+    if ranks then
+        showRanks(tooltip, ranks.alternate, "BiS for other specs · Level 60", false, accent)
+        if GP.settings.tooltipBiSOtherClasses~=false then
+            showRanks(tooltip, ranks.others, "BiS for other classes · Level 60", true, accent)
+        end
     end
     tooltip:Show()
+    alignToTooltip(tooltip)
 end
 
+if GameTooltip and GameTooltip.HookScript then GameTooltip:HookScript("OnTooltipCleared", restoreAlignment) end
+if ItemRefTooltip and ItemRefTooltip.HookScript then ItemRefTooltip:HookScript("OnTooltipCleared", restoreAlignment) end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end

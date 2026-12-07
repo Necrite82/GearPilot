@@ -96,7 +96,7 @@ local function readTalents(configID)
 end
 
 function Profiles.Build(definition, key, name, learned)
-    local profile={ key=key, name=name, talentsKnown=learned~=nil }
+    local profile={ key=key, name=name, bisSpec=definition[1], talentsKnown=learned~=nil }
     for stat,weight in pairs(P.Profile(definition[2])) do
         if type(weight)=="number" then profile[stat]=weight end
     end
@@ -215,4 +215,20 @@ end
 function Profiles.Active(player)
     local _, active = Profiles.ForPlayer(player)
     return active and active.profile
+end
+
+function Profiles.Reference()
+    local classes = {}
+    for class in pairs(trees) do classes[#classes + 1] = class end
+    table.sort(classes)
+    local rows = {}
+    for _, class in ipairs(classes) do
+        local function add(definition)
+            local name = definition[1]
+            rows[#rows + 1] = { class = class, profile = Profiles.Build(definition, nil, name) }
+        end
+        for _, definition in ipairs(trees[class]) do add(definition) end
+        if class == "DRUID" then add(guardian) end
+    end
+    return rows
 end

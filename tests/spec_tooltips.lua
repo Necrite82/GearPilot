@@ -34,7 +34,7 @@ do
                 or "Increases your total Agility by 15%."
         end,
     }
-    local player={class="HUNTER",classID=3,level=60}
+    local player={class="HUNTER",classID=3,level=60,faction="Alliance"}
     local rows,current=profiles.ForPlayer(player)
     assert(#rows==3 and current==rows[1])
     assert(math.abs(current.profile.INT-.54)<1e-8 and current.profile.talentNames.INT=="Careful Aim")
@@ -56,13 +56,35 @@ do
     GP.L=function(s) return s end
     GP.Skills.Note=function() return nil end
     GP.settings={tooltip=true,tooltipReasons=true,tooltipSpecs=true}
-    local annotate
+    GP.BiSData = {
+        profiles={{"HUNTER","Beast Mastery"},{"HUNTER","Survival"},{"DRUID","Feral Combat"}},
+        Alliance={[2]={{1,1,3,0},{2,1,1,0},{3,1,0,2}}},
+        Horde={[2]={{3,1,2,0}}},
+    }
+    assert(loadfile("GearPilotPro/BiSRanks.lua"))("GearPilotPro", GP)
+    local annotate, clear
     Enum={TooltipDataType={Item=1}}
     TooltipDataProcessor={AddTooltipPostCall=function(_, callback) annotate=callback end}
-    local drawn={}
+    local drawn, alignment, widths={},{},{}
     GameTooltip={
-        AddLine=function(_,line) drawn[#drawn+1]=line end,
-        AddDoubleLine=function(_,label,value) drawn[#drawn+1]=label.." "..value end,
+        AddLine=function(_,line)
+            drawn[#drawn+1]=line
+            local i=#drawn
+            alignment[i]="LEFT"
+            widths[i]=100
+            _G["GearPilotTestTooltipTextLeft" .. i]={
+                GetJustifyH=function() return alignment[i] end,
+                SetJustifyH=function(_, value) alignment[i]=value end,
+                GetLeft=function() return 30 end,
+                GetWidth=function() return widths[i] end,
+                SetWidth=function(_, value) widths[i]=value end,
+            }
+        end,
+        GetName=function() return "GearPilotTestTooltip" end,
+        NumLines=function() return #drawn end,
+        GetLeft=function() return 20 end,
+        GetWidth=function() return 250 end,
+        HookScript=function(_, script, fn) if script=="OnTooltipCleared" then clear=fn end end,
         Show=function() end,
     }
     assert(loadfile("GearPilotPro/Tooltip.lua"))("GearPilotPro", GP)
@@ -71,14 +93,39 @@ do
     assert(entry.rows[1].text:find("Arrow%-Down") and entry.rows[1].reason:find("Careful Aim",1,true))
     assert(entry.rows[2].label=="Marksmanship · Base estimate")
     assert(entry.rows[3].text:find("Arrow%-Up") and entry.rows[3].label=="Survival · Saved talents")
+    assert(entry.ranks.own[1].pre==3 and entry.ranks.alternate[1].pre==1 and entry.ranks.others[1].raid==2)
+    GameTooltip:AddLine("Original item name")
     annotate(GameTooltip,{hyperlink=item.link})
-    assert(drawn[2]=="GearPilot · Slot score" and drawn[3]:find("^  Beast Mastery"))
-    assert(drawn[4]:find("^     "))
+    assert(drawn[3]=="BiS for my spec · Level 60" and drawn[4]=="Beast Mastery · Head · Pre-Raid #3")
+    assert(drawn[6]=="GearPilot · Slot score" and drawn[7]:find("^Beast Mastery"))
+    assert(drawn[8]:find("Careful Aim",1,true))
+    assert(drawn[#drawn-1]=="BiS for other classes · Level 60")
+    assert(drawn[#drawn]=="Druid · Feral Combat · Head · Raid preview #2")
+    assert(alignment[1]=="LEFT" and alignment[3]=="CENTER" and alignment[#drawn]=="CENTER")
+    assert(widths[1]==100 and widths[3]==230, "Only GearPilot's lines span the tooltip")
+    clear(GameTooltip)
+    assert(alignment[3]=="LEFT" and widths[3]==100 and alignment[#drawn]=="LEFT")
+    local horde = GP.BiS.Find(2, {class="DRUID",faction="Horde"}, "Feral Combat")
+    assert(#horde.own==1 and horde.own[1].pre==2 and #horde.others==0)
+    assert(not GP.BiS.Find(50000, player, "Beast Mastery"))
+    item.classID,item.subclassID=4,4
+    GP.TooltipChanged()
+    local unusable=GP.TooltipLine(item.link)
+    assert(unusable.text=="not usable for your class" and #unusable.ranks.others==1)
+    item.subclassID=1
+    GP.settings.tooltipBiSOtherClasses=false
+    GP.TooltipChanged()
+    drawn={}
+    annotate(GameTooltip,{hyperlink=item.link})
+    for _, line in ipairs(drawn) do assert(line~="BiS for other classes · Level 60") end
+    clear(GameTooltip)
     GP.settings.tooltipSpecs, GP.settings.tooltipReasons=false,false
+    GP.settings.tooltipBiS=false
     equipment[1].stats={HP5=4}
     GP.TooltipChanged()
     local zero=GP.TooltipLine(item.link)
     assert(#zero.rows==1 and not zero.rows[1].reason)
+    assert(not zero.ranks, "BiS ranks can be switched off independently of slot scores")
     assert(zero.text:find("points",1,true) and not zero.text:find("free slot",1,true))
     equipment[1]=nil
     GP.TooltipChanged()
@@ -112,5 +159,5 @@ do
         assert(#variants==(class=="DRUID" and 4 or 3) and active==variants[1])
         for _, row in ipairs(variants) do assert(row.profile.key:find("^"..class..":")) end
     end
-    print("PASS: talent ranks, saved and estimated profiles across every class, tooltip rows and explanations")
+    print("PASS: talent profiles, tooltip ranks, centred layout and original line alignment")
 end

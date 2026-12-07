@@ -198,6 +198,8 @@ local function initialize()
     if saved.tooltip == nil then saved.tooltip = true end
     if saved.tooltipSpecs == nil then saved.tooltipSpecs = true end
     if saved.tooltipReasons == nil then saved.tooltipReasons = true end
+    if saved.tooltipBiS == nil then saved.tooltipBiS = true end
+    if saved.tooltipBiSOtherClasses == nil then saved.tooltipBiSOtherClasses = true end
     if saved.autoProfile == nil then saved.autoProfile = true end
     if saved.rewardHelp == nil then saved.rewardHelp = true end
     if saved.rollHelp == nil then saved.rollHelp = true end

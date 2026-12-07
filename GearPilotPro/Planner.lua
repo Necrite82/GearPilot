@@ -157,6 +157,7 @@ local weapons = {
 local function dualWield(class, level)
     return (class == "ROGUE" and level >= 10) or ((class == "WARRIOR" or class == "HUNTER") and level >= 20)
 end
+Planner.CanDualWield = dualWield
 
 Planner.HEAVY_ARMOR_LEVEL = 40
 function Planner.HeavyArmor(item, class)
