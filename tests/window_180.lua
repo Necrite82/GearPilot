@@ -27,6 +27,8 @@ function methods:GetStringWidth()
 end
 function methods:SetText(value) self.text = value end
 function methods:SetPoint(...) self.anchor = { ... } end
+function methods:GetPoint() return (table.unpack or unpack)(self.anchor or {}) end
+function methods:SetScale(value) self.scale = value end
 function methods:SetFontString(font) self.font = font end
 function methods:GetFontString() return self.font end
 function methods:SetShown(on) self.hidden = not on end
@@ -321,7 +323,7 @@ do
     assert(button("Show all 13 steps") and not hasText("13. Chain quest 13"))
 end
 do
-    local dungeon = { name = "Fixture dungeon", low = 26, high = 32, bosses = {
+    local dungeon = { name = "Fixture dungeon", low = 26, high = 32, quests = {113}, bosses = {
         { name = "Relevant boss", items = { 42, 43, 44 } },
         { name = "Unwanted boss", items = { 45 } },
     } }
@@ -354,5 +356,87 @@ do
     assert(hasText("No known upgrades or open wishlist items in this dungeon."))
     click("All")
     assert(hasText("Unwanted boss") and #targetsFor(45) > 0)
+
+    -- Same 13-step chain that is available from the upgrade and the dungeon.
+    ForeverDB.item = {}
+    ForeverDB.qe = { [103] = {"c900"} }
+    ForeverDB.spm.c900 = { [4] = {200, 700} }
+    ForeverDB.npc = { [900] = {"Different turn-in NPC"} }
+    local finished, ready, accepted = 2, false, nil
+    C_QuestLog.IsQuestFlaggedCompleted = function(id) return id >= 101 and id <= 100 + finished end
+    C_QuestLog.IsOnQuest = function(id) return id == accepted end
+    C_QuestLog.IsComplete = function(id) return id == accepted and ready end
+    GP.Render()
+    click("Chain (13)")
+    click("Track chain")
+    local tracker, T = GearPilotProChainTracker, GP.ChainTracker
+    assert(tracker:IsShown() and T.Selection().questID == 113)
+    GearPilotProWindow:Hide()
+    assert(tracker:IsShown() and hasText("2 of 13 done") and hasText("Chain quest 3"))
+    click("Waypoint")
+    assert(point.map == 1 and point.x == .35)
+
+    local events
+    for _, f in ipairs(frames) do
+        if f.events.QUEST_REMOVED and f.events.QUEST_DATA_LOAD_RESULT then events = f; break end
+    end
+    assert(events, "Tracker registers objective and quest changes")
+    local callback, oldTimer = nil, C_Timer.After
+    C_Timer.After = function(_, fn) assert(not callback); callback = fn end
+    local function update(event)
+        events.scripts.OnEvent(events, event)
+        local work = assert(callback)
+        callback = nil
+        work()
+    end
+    local goal = { text = "Collect the key 0/1", finished = false }
+    C_QuestLog.GetQuestObjectives = function() return {goal} end
+    accepted = 103
+    update("QUEST_ACCEPTED")
+    assert(hasText("Complete objectives") and hasText("Collect the key 0/1\nNo waypoint for this step."))
+    assert(not button("Waypoint"):IsEnabled())
+    ForeverDB.qx[103][8] = {1500}
+    ForeverDB.spw = { c1500 = {{0, 110, 220}} }
+    ForeverDB.npc[1500] = {"Crypt keeper"}
+    goal.text = "Crypt keeper slain 0/1"
+    update("QUEST_LOG_UPDATE")
+    click("Waypoint")
+    assert(point.map == 7 and point.x == .35 and hasText(goal.text))
+    ready = true
+    update("QUEST_LOG_UPDATE")
+    assert(T.Current().action == "Turn in" and T.Current().giver == "Different turn-in NPC")
+    click("Waypoint")
+    assert(point.map == 4 and point.x == .2 and point.y == .7)
+    finished, accepted = 3, nil
+    ForeverDB.quest[104][3] = 40
+    update("QUEST_TURNED_IN")
+    assert(hasText("3 of 13 done") and hasText("Chain quest 4") and hasText("Next step from level 40."))
+    assert(not button("Waypoint"):IsEnabled())
+    ForeverDB.quest[104][3] = 26
+
+    click("+")
+    assert(tracker.scale == 1.1 and T.Selection().scale == 110)
+    tracker:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 25, -60)
+    tracker.scripts.OnDragStop(tracker)
+    assert(T.Selection().point == "TOPLEFT" and T.Selection().x == 25)
+    click("x")
+    assert(not tracker:IsShown() and T.Selection().questID == 113 and not T.Selection().shown)
+    GP.UpdateMinimapButton()
+    shift = true
+    GearPilotProMinimapButton:Click()
+    shift = false
+    assert(tracker:IsShown() and not GearPilotProWindow:IsShown() and hasText("Chain quest 4"))
+    tracker:Hide()
+    tracker.placed = nil
+    update("PLAYER_ENTERING_WORLD")
+    assert(tracker:IsShown() and tracker.scale == 1.1 and tracker.anchor[4] == 25)
+
+    finished = 13
+    update("QUEST_TURNED_IN")
+    assert(hasText("Quest chain finished.") and not button("Waypoint"):IsEnabled())
+    finished = 3
+    T.Follow(110, "Fixture dungeon", "Chain quest 10")
+    assert(T.Selection().questID == 110 and hasText("3 of 10 done"))
+    C_Timer.After = oldTimer
 end
-print("PASS: TOC, route picker, dungeon loot filter, quest chains, native item links and chat linking")
+print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker and native item links")

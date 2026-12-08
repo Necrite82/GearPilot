@@ -15,11 +15,13 @@ local function onQuest(id)
 end
 
 -- One step of a chain: quest, giver name, giver spot.
-function Route.Step(questID)
+function Route.Step(questID, turnIn)
     local db = ForeverDB
     if not db then return nil end
     local quest = db.quest and db.quest[questID]
-    local ref = db.qg and db.qg[questID] and db.qg[questID][1]
+    local givers = db.qg
+    if turnIn then givers = db.qe end
+    local ref = givers and givers[questID] and givers[questID][1]
     local spot = S.Spot(db, ref)
     local uiMap, x, y = S.MapPoint(spot)
     return {
