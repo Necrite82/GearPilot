@@ -7,6 +7,7 @@ local function tooltip(owner)
     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
     GameTooltip:SetText("GearPilot")
     GameTooltip:AddLine(L("Click: open or close"), 1, 1, 1)
+    if GP.ChainTracker.Selection() then GameTooltip:AddLine(L("Shift-click to toggle the dungeon quest tracker"), 1, 1, 1, true) end
     GameTooltip:AddLine(L("Drag: move around the minimap"), 1, 1, 1)
     GameTooltip:Show()
 end
@@ -40,7 +41,9 @@ local function create()
     border:SetPoint("TOPLEFT")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
     button:SetScript("OnClick", function(_, mouse)
-        if mouse == "RightButton" then GP.Open("settings") else GP.Toggle() end
+        if mouse == "RightButton" then GP.Open("settings")
+        elseif IsShiftKeyDown and IsShiftKeyDown() and GP.ChainTracker.Selection() then GP.ChainTracker.Toggle()
+        else GP.Toggle() end
     end)
     button:SetScript("OnEnter", tooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)

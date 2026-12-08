@@ -409,6 +409,10 @@ local dungeonShow = segmentPill({ "dungeons" }, "Show", 120, { { "all", "All dun
 dungeonShow.when = function() return (GP.settings.views.dungeons or "items") == "overview" end
 local dungeonLoot = segmentPill({ "dungeons" }, "Boss loot", 76, { { "all", "All" }, { "relevant", "For me" } }, "dungeonLoot", "all")
 dungeonLoot.when = function() return (GP.settings.views.dungeons or "items") ~= "items" end
+local chainTracker = actionPill({ "dungeons", "raids" }, "Quest chain", 100, {
+    { "Tracker", function() GP.ChainTracker.Toggle() end },
+})
+chainTracker.when = function() return GP.ChainTracker.Selection() ~= nil end
 local function togoDungeons()
     local _, byName = GP.Catalog()
     local list = {}
@@ -829,6 +833,13 @@ local function sourceLine2(kind, title, sub, buttonText, callback, mapCallback, 
     if mapCallback then f.map:SetScript("OnClick", mapCallback) end
     f:Show()
     detailY = detailY + 42
+end
+
+local function chainTrackerAction(questID, dungeonName, questTitle)
+    local selected = GP.ChainTracker.Selection()
+    local shown = selected and selected.questID == questID and GP.ChainTracker.IsShown()
+    sourceLine2("questactive", L("Dungeon quest tracker"), L("Keep this chain visible while you play."),
+        L(shown and "Hide tracker" or "Track chain"), function() GP.ChainTracker.Follow(questID, dungeonName, questTitle) end)
 end
 U.priceBox = CreateFrame("EditBox", nil, U.detail, "InputBoxTemplate")
 U.priceBox:SetSize(60, 20)
@@ -1892,6 +1903,7 @@ local function showDungeon(dungeon, profile, equipped)
             buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(a.id) end, 110 }
             buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(a) end, 130 }
             tools(buttons)
+            chainTrackerAction(a.id, name, L(a.entry.label))
             chainSteps(a.chain, "access:" .. a.id)
         end
     end
@@ -1947,6 +1959,7 @@ local function showDungeon(dungeon, profile, equipped)
             local reward = rewards[info.id]
             if reward then itemLine(reward.item, L("reward of this quest"), signed(reward.gain), nil, 12) end
             if expanded then
+                chainTrackerAction(info.id, name, info.title)
                 local _, nextIndex = P.ChainStatus(chain)
                 for i, st in ipairs(chain) do
                     local finished = st.done or st.skipped
