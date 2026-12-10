@@ -1,6 +1,6 @@
 -- One pinned dungeon quest chain, independent of the quest route and the main window.
 local _, GP = ...
-local S, L, P = GP.Style, GP.L, GP.Planner
+local S, L = GP.Style, GP.L
 local C = S.palette
 local T = {}
 GP.ChainTracker = T
@@ -17,62 +17,25 @@ function T.Selection()
     if saved and type(saved.questID) == "number" and saved.questID > 0 then return saved end
 end
 
-local function complete(id)
-    return C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(id)
-end
-
-local function objectivePoint(step)
-    local QR = GP.QuestRoute
-    local position = QR.Position()
-    local closest, distance
-    for _, o in ipairs(QR.Objectives(ForeverDB, step.id, position)) do
-        local task = {kind = "objective", quest = step, p = o.p, label = o.label, item = o.item, npc = o.npc, buy = o.buy}
-        if QR.ObjectiveState(task) == false and not QR.TaskDone(task) then
-            local map, x, y = QR.MapPoint(task)
-            local d = position and QR.Distance(position, o.p) or 0
-            if map and x and y and (not closest or d < distance) then
-                closest, distance = {world = false, map = map, x = x, y = y}, d
-            end
-        end
-    end
-    return closest
-end
-
 function T.Current()
     local selected = T.Selection()
     local db = selected and GP.Sources.Database()
     if not (db and db.quest and db.quest[selected.questID]) then return nil end
     local steps = GP.Route.Chain(selected.questID)
     if #steps == 0 then return nil end
-    local done, nextIndex = P.ChainStatus(steps)
+    local index, done = GP.Route.NextNeeded(steps)
     local state = {total = #steps, done = done, title = steps[#steps].title}
-    if done == #steps then return state end
-
-    local active, ready
-    for i, step in ipairs(steps) do
-        if step.active and not step.done then
-            active = active or i
-            if not ready and complete(step.id) then ready = i end
-        end
-    end
-    local index = ready or active or nextIndex
+    if not index then return state end
     local step = steps[index]
     state.step, state.index = step, index
-    if ready then
-        local destination = GP.Route.Step(step.id, true)
-        state.action = L("Turn in")
-        state.place = destination.uiMap and destination.x and destination.y and destination.spot
-        state.giver, state.zone = destination.giver, destination.zone
-    elseif active then
-        state.action = L("Complete objectives")
-        state.objectives = GP.QuestInfo.Objectives(step.id)
-        state.place = objectivePoint(step)
-    elseif (step.minLevel or 0) > GP.Player().level then
+    if not step.active and (step.minLevel or 0) > GP.Player().level then
         state.action, state.locked = L("Next step from level %d."):format(step.minLevel), true
     else
-        state.action = L("Accept")
-        state.place = step.uiMap and step.x and step.y and step.spot
-        state.giver, state.zone = step.giver, step.zone
+        local place, action, giver, zone=GP.Route.QuestDestination(step)
+        local map, x, y=GP.Sources.MapPoint(place)
+        state.place, state.action=map and x and y and place, L(action)
+        state.giver, state.zone=giver, zone
+        if action=="Complete objectives" then state.objectives=GP.QuestInfo.Objectives(step.id) end
     end
     return state
 end

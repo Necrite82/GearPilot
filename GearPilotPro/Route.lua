@@ -44,6 +44,50 @@ function Route.Chain(questID)
     return steps
 end
 
+local function complete(id)
+    return C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(id)
+end
+
+function Route.NextNeeded(chain)
+    local done, nextIndex = GP.Planner.ChainStatus(chain)
+    if done == #chain then return nil, done end
+    local active
+    for i, step in ipairs(chain) do
+        if step.active and not step.done then
+            if complete(step.id) then return i, done end
+            active = active or i
+        end
+    end
+    return active or nextIndex, done
+end
+
+-- Use the turn-in NPC for complete quests and a known open objective for active quests.
+function Route.QuestDestination(step)
+    if not step.active or step.done then
+        return step.spot, "Accept", step.giver, step.zone
+    end
+    if complete(step.id) then
+        local target = Route.Step(step.id, true)
+        if not target then return nil, "Turn in" end
+        return target.spot, "Turn in", target.giver, target.zone
+    end
+    local qr = GP.QuestRoute
+    local position = qr.Position()
+    local closest, distance
+    for _, objective in ipairs(qr.Objectives(ForeverDB, step.id, position)) do
+        local task = { kind = "objective", quest = step, p = objective.p, label = objective.label,
+            item = objective.item, npc = objective.npc, buy = objective.buy }
+        if qr.ObjectiveState(task) == false and not qr.TaskDone(task) then
+            local map, x, y = qr.MapPoint(task)
+            local d = position and qr.Distance(position, objective.p) or 0
+            if map and x and y and (not closest or d < distance) then
+                closest, distance = { world = false, map = map, x = x, y = y }, d
+            end
+        end
+    end
+    return closest, "Complete objectives", nil, closest and S.MapName(closest.map)
+end
+
 -- Availability from the quest log and known requirements, independent of route filters.
 function Route.QuestAccess(questID)
     local chain = Route.Chain(questID)

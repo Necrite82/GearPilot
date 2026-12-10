@@ -858,28 +858,39 @@ local function sourceLine2(kind, title, sub, buttonText, callback, mapCallback, 
     local width = (U.detail:GetWidth() or 300) - 24 - indent
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12 + indent, -detailY)
-    f:SetSize(width, 38)
     f:SetBackdropColor(.122, .141, .172, 1)
     f.icon:SetTexture(SOURCE_ICONS[kind] or SOURCE_ICONS.world)
     -- The quest hover only where a line is a quest (fewer frames for long loot lists).
     if questID and not rawget(f, "quest") then f.quest = GP.QuestInfo.Hotspot(f, f.icon) end
     GP.QuestInfo.Set(rawget(f, "quest"), questID, questTitle)
-    local reserved = 160 + (mapCallback and 66 or 0)
-    f.title:SetWidth(width - reserved)
-    f.sub:SetWidth(width - reserved)
+    local wrap=GP.settings.page=="bis"
+    f.icon:ClearAllPoints()
+    f.icon:SetPoint(wrap and "TOPLEFT" or "LEFT",f,wrap and "TOPLEFT" or "LEFT",8,wrap and -8 or 0)
+    local reserved=wrap and 46 or (46+(callback and 116 or 0)+(mapCallback and 66 or 0))
+    f.title:SetWidth(math.max(55,width-reserved))
+    f.sub:SetWidth(math.max(55,width-reserved))
+    f.title:SetWordWrap(wrap);f.sub:SetWordWrap(wrap)
     f.title:SetText(title or "")
     f.sub:SetText(sub or "")
+    f.sub:ClearAllPoints()
+    local subTop=wrap and 9+math.max(12,f.title:GetStringHeight() or 0) or 21
+    f.sub:SetPoint("TOPLEFT",f,"TOPLEFT",36,-subTop)
+    local height=wrap and math.max(38,subTop+math.max(13,f.sub:GetStringHeight() or 0)+((callback or mapCallback) and 34 or 7)) or 38
+    f:SetSize(width,height)
     f.button:SetShown(callback ~= nil)
+    f.button:ClearAllPoints()
+    f.button:SetPoint(wrap and "BOTTOMRIGHT" or "RIGHT",f,wrap and "BOTTOMRIGHT" or "RIGHT",-6,wrap and 6 or 0)
     if callback then
         f.button:SetText(buttonText)
         f.button:SetScript("OnClick", callback)
     end
     f.map:SetShown(mapCallback ~= nil)
     f.map:ClearAllPoints()
-    if callback then f.map:SetPoint("RIGHT", f.button, "LEFT", -6, 0) else f.map:SetPoint("RIGHT", f, "RIGHT", -6, 0) end
+    if callback then f.map:SetPoint("RIGHT", f.button, "LEFT", -6, 0)
+    else f.map:SetPoint(wrap and "BOTTOMRIGHT" or "RIGHT", f, wrap and "BOTTOMRIGHT" or "RIGHT", -6, wrap and 6 or 0) end
     if mapCallback then f.map:SetScript("OnClick", mapCallback) end
     f:Show()
-    detailY = detailY + 42
+    detailY = detailY + height + 4
 end
 
 local function chainTrackerAction(questID, dungeonName, questTitle)
@@ -1059,7 +1070,7 @@ U.chainToggle = S.Button(U.detail, 220, 22, "", nil)
 U.chainToggle:Hide()
 U.chainMap = S.Button(U.detail, 76, 22, L("Map"), nil)
 U.chainMap:Hide()
-local function chainSteps(chain, targetID, upgradeStatus)
+local function chainSteps(chain, targetID, upgradeStatus, embedded)
     if #chain == 0 then return end
     local done, nextIndex = P.ChainStatus(chain)
     local playerLevel = GP.Player().level
@@ -1072,7 +1083,7 @@ local function chainSteps(chain, targetID, upgradeStatus)
     local hasMap, hasRoute, activeIndex
     for _, st in ipairs(chain) do
         if not st.done and not st.skipped then open[#open + 1] = { id = st.id, level = st.level } end
-        if upgradeStatus and st.uiMap and st.x and st.y then
+        if upgradeStatus and not embedded and st.uiMap and st.x and st.y then
             hasMap = true
             if not st.done and not st.skipped and not st.active then hasRoute = true end
         end
@@ -1095,8 +1106,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
     U.progress.track:Show()
     U.progress.fill:SetShown(done > 0)
     detailY = detailY + 12
-    local expanded = GP.chainOpen[targetID] or #chain <= 2
-    local canToggle = #chain > 2
+    local expanded = embedded or GP.chainOpen[targetID] or #chain <= 2
+    local canToggle = not embedded and #chain > 2
     if canToggle then
         U.chainToggle:SetText(expanded and L("Show fewer steps") or (L("Show all %d steps"):format(#chain)))
         U.chainToggle:SetScript("OnClick", function()
@@ -1153,7 +1164,9 @@ local function chainSteps(chain, targetID, upgradeStatus)
             f.line:SetPoint("TOP", f.icon, "BOTTOM", 0, -2)
             f.line:SetHeight(18)
             f.line:SetShown(expanded and i < #chain)
-            local canNavigate = upgradeStatus and not finished and st.uiMap and st.x and st.y
+            local place, action, giver, zone
+            if embedded and not finished then place,action,giver,zone=GP.Route.QuestDestination(st) end
+            local canNavigate = embedded and place or (not embedded and upgradeStatus and not finished and st.uiMap and st.x and st.y)
             local narrow = canNavigate and width < 360
             local right = narrow and 6 or canNavigate and 183 or 110
             f.title:SetWidth(math.max(40, width - 40 - right))
@@ -1166,7 +1179,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
                 or (isNext or st.active) and C.text or C.muted
             f.title:SetTextColor(c[1], c[2], c[3])
             local value = GP.QuestXP.Get(st.id, st.level)
-            f.sub:SetText((upgradeStatus and st.zone and (st.zone .. (st.giver and (" · " .. st.giver) or ""))
+            f.sub:SetText(embedded and action and (L(action)..(giver and (" · "..giver) or "")..(zone and (" · "..zone) or ""))
+                or (upgradeStatus and st.zone and (st.zone .. (st.giver and (" · " .. st.giver) or ""))
                 or ((st.giver or (upgradeStatus and L("Quest giver unknown") or "?")) .. (st.zone and (", " .. st.zone) or "")))
                 .. ((not finished and value.xp and value.xp > 0) and (" · " .. GP.QuestXP.Text(value.xp)) or ""))
             local badge, bc = "", C.muted
@@ -1192,7 +1206,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
             if canNavigate then
                 f.waypoint:ClearAllPoints()
                 f.waypoint:SetPoint("RIGHT", f, "RIGHT", -5, narrow and -16 or 0)
-                f.waypoint:SetScript("OnClick", function() GP.Route.ToGiver(st.id) end)
+                f.waypoint:SetScript("OnClick", embedded and function() GP.Route.ToSpot(place,st.title,L(action)) end
+                    or function() GP.Route.ToGiver(st.id) end)
             end
             f:Show()
             detailY = detailY + (narrow and 60 or 42)
@@ -1202,6 +1217,7 @@ end
 
 local function resetDetail()
     closeDetailTooltip(U.detailIconHover)
+    U.detailIconHover.gpItemNotes = nil
     I.ClearText(U.detail)
     I.Set(U.detailItemName, nil)
     U.detailKicker:Hide()
@@ -1358,10 +1374,11 @@ local function showHead(icon, name, sub, link, kicker)
     U.detailSub:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 60, -(14 + inset + titleHeight))
     detailY = math.max(58 + inset, 22 + inset + titleHeight + (U.detailSub:GetStringHeight() or 14))
 end
-local function showItemHead(item, sub)
+local function showItemHead(item, sub, notes)
     showHead(item and item.icon, item and (S.QualityColor(item.quality) .. (item.name or "?") .. "|r") or L("No item equipped"),
         sub, I.Reference(item))
-    I.Set(U.detailItemName, item)
+    I.Set(U.detailItemName, item, notes)
+    U.detailIconHover.gpItemNotes = notes
 end
 local function percentText(gain, base)
     if not base or base <= 0 then return "" end
@@ -1606,31 +1623,91 @@ end
 local function chanceLabel(src)
     return L("Drop chance") .. " " .. (GP.Sources.ChanceText(src) or L("unknown"))
 end
-local function showSources(id, item)
+function U.BisSourceNotes(item)
+    if not item.id then return end
+    local lines, sources={},GP.Wish.Sources(item.id,true)
+    for i=1,math.min(3,#sources) do
+        local src=sources[i]
+        if src.kind=="quest" then
+            local status,_,chain=GP.Route.QuestAccess(src.questID)
+            local title=GP.Sources.QuestTitle(src.questID,src.name)
+            local prefix=#chain>1 and (L("Quest chain").." · "..(L("%d steps")):format(#chain)) or L("Quest reward")
+            lines[#lines+1]=prefix.." · "..title.." · "..status
+        elseif src.kind=="dungeon" then
+            lines[#lines+1]=(src.boss and (src.boss.." · ") or "")..GP.Sources.DungeonName(src).." · "..chanceLabel(src)
+        elseif src.kind=="vendor" or src.kind=="mob" then
+            local spot=ForeverDB and GP.Sources.Spot(ForeverDB,src.npcRef)
+            local zone=GP.Sources.MapName(GP.Sources.MapPoint(spot))
+            lines[#lines+1]=L(src.kind=="vendor" and "Vendor" or "Mob").." · "..src.name..(zone and (" · "..zone) or "")
+        elseif src.kind=="craft" then
+            lines[#lines+1]=L(professionNames[src.profession] or src.profession or "Recipe").." · "..(src.name or item.name)
+        elseif src.kind=="world" then
+            lines[#lines+1]=L("World drop")
+        end
+    end
+    if #sources>3 then lines[#lines+1]=(L("+%d more sources in the item details")):format(#sources-3) end
+    if #lines==0 then lines[1]=GP.Sources.Database() and L("No known source yet.") or L("ForeverDB missing") end
+    return lines
+end
+
+local function showSources(id, item, bis)
     section(L("Where to get it"))
-    local sources = GP.Wish.Sources(id)
+    local sources = GP.Wish.Sources(id, bis)
     local cp = GP.CraftPilot()
     local db = ForeverDB
     for _, src in ipairs(sources) do
         if src.kind == "quest" then
             local status, step, chain = GP.Route.QuestAccess(src.questID)
             local title = GP.Sources.QuestTitle(src.questID, src.name)
-            sourceLine2("quest", title, L("Quest") .. " · " .. (L("Level %d")):format(src.level or 0)
-                .. (src.giver and (" · " .. src.giver) or "") .. (src.zone and (", " .. src.zone) or "") .. " · " .. status,
-                step and L("Next step") or nil,
-                step and function() GP.Route.ToGiver(step.id) end or nil,
-                function() if #chain > 1 then GP.Map.Chain(src.questID) else GP.Map.Quests(title, { src.questID }) end end,
-                nil, src.questID, src.name)
+            local sub=L("Quest") .. " · " .. (L("Level %d")):format(src.level or 0)
+                .. (src.giver and (" · " .. src.giver) or "") .. (src.zone and (", " .. src.zone) or "") .. " · " .. status
+            local button, go, map
+            if bis then
+                local index,done=GP.Route.NextNeeded(chain)
+                local nextStep=index and chain[index]
+                local spot,action
+                if nextStep then spot,action=GP.Route.QuestDestination(nextStep) end
+                if nextStep and action then sub=sub.."\n"..L(action).." · "..nextStep.title end
+                if #chain>1 then
+                    local questKey=id..":"..src.questID
+                    local open=U.bisSourceChain==questKey
+                    sub=sub.." · "..(L("%d of %d done")):format(done,#chain)
+                    button=L(open and "Hide quest chain" or "Show quest chain")
+                    go=function() U.bisSourceChain=not open and questKey or nil;GP.Render() end
+                elseif GP.Sources.MapPoint(spot) then
+                    button=L("Waypoint")
+                    go=function() GP.Route.ToSpot(spot,nextStep.title,L(action)) end
+                end
+                map=function() GP.Map.Chain(src.questID,item) end
+            else
+                button=step and L("Next step") or nil
+                go=step and function() GP.Route.ToGiver(step.id) end or nil
+                map=function() if #chain>1 then GP.Map.Chain(src.questID) else GP.Map.Quests(title,{src.questID}) end end
+            end
+            sourceLine2("quest",title,sub,button,go,map,nil,src.questID,src.name)
+            if bis and #chain>1 and U.bisSourceChain==id..":"..src.questID then
+                chainSteps(chain,src.questID,nil,true)
+            end
         elseif src.kind == "dungeon" then
             local entrance = db and GP.Sources.Entrance(db, src.name)
             local dungeonName = GP.Sources.DungeonName(src)
             sourceLine2("dungeon", dungeonName .. (src.raid and (" (" .. L("raid") .. ")") or ""),
                 (src.boss or "?") .. " · " .. chanceLabel(src), entrance and L("Entrance") or nil,
                 entrance and function() GP.Route.ToSpot(entrance, dungeonName, src.boss) end or nil,
-                entrance and function() GP.Map.Place(dungeonName, dungeonName, L("Entrance"), nil, entrance) end or nil)
-        elseif src.kind == "vendor" then
-            sourceLine2("vendor", src.name, L("Vendor"), L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Vendor"), src.npcRef, nil, item) end)
+                entrance and function() GP.Map.Place(dungeonName, dungeonName, L("Entrance"), nil, entrance, item) end or nil)
+        elseif src.kind == "vendor" or src.kind == "mob" then
+            local spot=bis and db and GP.Sources.Spot(db,src.npcRef)
+            local map=GP.Sources.MapPoint(spot)
+            local canNavigate=not bis or map
+            local zone=GP.Sources.MapName(map)
+            local category=L(src.kind=="vendor" and "Vendor" or "Mob")
+            local sub=category..(zone and (" · "..zone) or "")
+            if src.kind=="mob" then
+                sub=sub..(src.level and (" · "..(L("Level %d")):format(src.level)) or "").." · "..chanceLabel(src)
+            end
+            sourceLine2(src.kind,src.name,sub,
+                canNavigate and L("Waypoint") or nil, canNavigate and function() GP.Route.ToNPC(src.npcRef,item and item.name or src.name) end or nil,
+                canNavigate and function() GP.Map.Place(item and item.name or src.name,src.name,category,src.npcRef,spot or nil,item,src.kind) end or nil)
         elseif src.kind == "craft" then
             local known = GP.Professions()[src.profession]
             sourceLine2("craft", src.name, L(professionNames[src.profession] or src.profession)
@@ -1644,10 +1721,6 @@ local function showSources(id, item)
                 sourceLine2("craft", L("Production project"), L("Reserve materials and build the shopping list in CraftPilot."),
                     L("Plan"), function() GP.PlanCraftedUpgrade(src.profession, src.recipeID, id) end, nil, 24)
             end
-        elseif src.kind == "mob" then
-            sourceLine2("mob", src.name, L("Mob") .. (src.level and (" · " .. (L("Level %d")):format(src.level)) or "") .. " · " .. chanceLabel(src),
-                L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Mob"), src.npcRef, nil, item) end)
         elseif src.kind == "world" then
             sourceLine2("world", L("World drop"), (L("from level %d")):format(src.level or 1))
         end
@@ -1758,7 +1831,7 @@ function U.ShowBis(data)
     local view=Bis.View(data.group)
     if item and item.name then
         local stamp=data.rank and (L("Rank %d")):format(data.rank) or data.status and L(data.status)
-        showItemHead(item,label..(stamp and (" · "..stamp) or ""))
+        showItemHead(item,label..(stamp and (" · "..stamp) or ""),U.BisSourceNotes)
     else
         showHead("Interface\\Icons\\INV_Helmet_06",label,
             item and L("Loading item data …") or data.twoHand and L("Two-hand weapon planned") or L("No computed target"))
@@ -1802,7 +1875,7 @@ function U.ShowBis(data)
         detailLine("GameFontHighlightSmall",(L("%s points behind rank 1")):format(number(data.gap)),C.muted)
     end
     if item and item.name and item.id then
-        showSources(item.id,item)
+        showSources(item.id,item,true)
         if data.result and data.result.current then
             section(L("Values compared"))
             statLines(P.Diff(item,data.result.current),data.profile)
@@ -2624,7 +2697,7 @@ local titles = {
 local function sourceShort(row)
     if not row then return "" end
     if row.source == "Quests" then return L("Quest") .. " " .. (row.name or "") end
-    if row.source == "Dungeons" then return GP.Sources.DungeonName(row) end
+    if row.source == "Dungeons" then return (row.boss and (row.boss.." · ") or "")..GP.Sources.DungeonName(row) end
     if row.source == "Vendors" then return L("Vendor: ") .. (row.name or "") end
     if row.source == "Crafted" then return L(professionNames[row.profession] or row.profession or "") end
     return ""
@@ -3128,15 +3201,15 @@ function fillRow(r, kind, data, width, list)
         r.value:SetText("")
     elseif kind=="bisplan" then
         if data.bisHeader then
-            iconItem,nameItem=nil,nil
+            nameItem=nil
             local reached=data.status=="BIS equipped" or data.status=="Target equipped"
-            r.icon:SetTexture(reached and "Interface\\RaidFrame\\ReadyCheck-Ready" or
+            r.icon:SetTexture(item and item.icon or reached and "Interface\\RaidFrame\\ReadyCheck-Ready" or
                 (data.open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up"))
             r.icon:SetAlpha(reached and .63 or .87)
-            r.name:SetText(L(P.slotNames[data.slot]))
+            r.name:SetText((data.open and "−  " or "+  ")..L(P.slotNames[data.slot]))
             color(r.name,reached and C.muted or C.text)
             color(r.sub,reached and C.muted or C.text)
-            if item then I.Text(r,r.sub,{{item=item,text=item.name or L("Loading item data …")}})
+            if item then I.Text(r,r.sub,{{item=item,text=item.name or L("Loading item data …"),notes=U.BisSourceNotes}})
             else r.sub:SetText(data.twoHand and L("Two-hand weapon planned") or L("No computed target")) end
             r.value:SetText(data.status and L(data.status) or data.gain>0 and signed(data.gain) or "")
             color(r.value,reached and C.muted or data.status and C.gold or C.green)
@@ -3351,8 +3424,9 @@ function fillRow(r, kind, data, width, list)
     end
     if r.gpItem ~= iconItem then I.Hide(r) end
     r.gpItem = iconItem
-    I.Set(r.itemIcon, iconItem)
-    I.Set(r.itemName, nameItem)
+    r.gpItemNotes = kind=="bisplan" and U.BisSourceNotes or nil
+    I.Set(r.itemIcon, iconItem, r.gpItemNotes)
+    I.Set(r.itemName, nameItem, r.gpItemNotes)
 end
 
 function GP.Render()
@@ -3599,6 +3673,7 @@ frame:SetScript("OnHide", function()
     U.profileMenu:Hide(); U.slotMenu:Hide(); GP.chainOpen = {}
     U.routeHeader:HideAll()
     if U.bisEdit then U.bisEdit:Hide() end
+    U.bisSourceChain=nil
     local at = (GetTime and GetTime()) or 0
     closedAt = at
     if C_Timer then

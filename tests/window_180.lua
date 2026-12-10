@@ -43,13 +43,14 @@ function methods:SetVerticalScroll(offset) self.offset = offset end
 function methods:Click(button) self.scripts.OnClick(self, button or "LeftButton") end
 function CreateFont() return setmetatable({}, frameAPI) end
 
-local tipLink, tipOwner, itemRef, chatLink, openedChat, chatOpen, shift
+local tipLink, tipOwner, itemRef, chatLink, openedChat, chatOpen, shift, tipLines
 GameTooltip = {
-    SetOwner = function(_, owner) tipOwner = owner end,
+    SetOwner = function(_, owner) tipOwner = owner;tipLines={} end,
     IsOwned = function(_, owner) return tipOwner == owner end,
     Show = noop,
     Hide = function() tipOwner = nil end,
     SetHyperlink = function(_, link) tipLink = link end,
+    AddLine = function(_, line) tipLines[#tipLines+1]=line end,
 }
 SetItemRef = function(payload, link) itemRef = { payload, link } end
 IsShiftKeyDown = function() return shift end
@@ -290,10 +291,11 @@ do
     assert(hasText("11 steps remaining"))
     assert(hasText("Quest giver areas · First zone → Second zone → Third zone (+1 more areas)"))
     assert(hasText("3. Chain quest 3") and not hasText("8. Chain quest 8"))
-    local mapPoints
+    local mapPoints, originalShow= nil, GP.Map.Show
     GP.Map.Show=function(_,points) mapPoints=points end
     click("Map")
     assert(#mapPoints==12 and mapPoints[1].questID==101 and mapPoints[12].questID==113)
+    GP.Map.Show=originalShow
     click("Show all 13 steps")
     assert(button("Show fewer steps") and expand.anchor[5]==button("Show fewer steps").anchor[5])
     assert(hasText("1. Chain quest 1") and hasText("8. Chain quest 8") and hasText("13. Chain quest 13"))
@@ -465,7 +467,22 @@ do
         return byID[id] or {id=id,loading=false}
     end
     GP.Sources.Rows=function() return rows end
-    GP.Wish.Sources=function() return {} end
+    ForeverDB.rew={[704]={113}}
+    ForeverDB.drop={[706]={17001,225,17002,180}}
+    ForeverDB.vend={[707]={17003}}
+    ForeverDB.npc[17001]={"Keep boss one"}
+    ForeverDB.npc[17002]={"Keep boss two"}
+    ForeverDB.npc[17003]={"Recipe merchant"}
+    ForeverDB.ind={c17001={9009},c17002={9009}}
+    ForeverDB.dng={[9009]={"Fixture Keep",nil,{9,270,480}}}
+    ForeverDB.spm.c17003={[9]={310,530}}
+    ForeverDB.qe[103]={"c900"}
+    C_QuestLog.IsQuestFlaggedCompleted=function(id) return id==101 or id==102 end
+    C_QuestLog.IsOnQuest=function(id) return id==103 end
+    C_QuestLog.IsComplete=function(id) return id==103 end
+    C_Map.GetBestMapForUnit=function() return 1 end
+    C_Map.GetMapArtLayers=function() return {{layerWidth=256,layerHeight=256,tileWidth=256,tileHeight=256}} end
+    C_Map.GetMapArtLayerTextures=function() return {12345} end
     GP.ReadGear=function() return {[1]=byID[706]} end
     GetInventoryItemLink=function(_,slot) if slot==1 then return active==1 and "item:706" or "item:701" end end
     local function row(name)
@@ -483,7 +500,47 @@ do
     assert(hasText("BIS equipped") and not row("706"),"Satisfied slots start collapsed")
     assert(row("slot:1")):Click()
     assert(row("706") and not row("701"),"Only five ranked options appear")
+    local bossRow=assert(row("706"))
+    bossRow.scripts.OnEnter(bossRow)
+    local tooltip=table.concat(tipLines,"\n")
+    assert(tipLink=="item:706" and tooltip:find("Keep boss one · Fixture Keep",1,true)
+        and tooltip:find("Keep boss two · Fixture Keep",1,true),"Hover retains the native tooltip and lists distinct bosses")
+    bossRow:Click()
+    assert(hasText("Fixture Keep") and button("Entrance") and button("Map"))
+    local function sourceMap(title)
+        for _,label in ipairs(frames) do
+            if label.text==title and visible(label) then
+                for _,b in ipairs(frames) do
+                    if b.parent==label.parent and b.text=="Map" and b.scripts.OnClick and visible(b) then
+                        b:Click();return
+                    end
+                end
+            end
+        end
+        error("Missing source map: "..title)
+    end
+    sourceMap("Fixture Keep")
+    local function mapPin(match)
+        for _,f in ipairs(frames) do
+            if f.point and f.scripts.OnClick and visible(f) and match(f.point) then return f end
+        end
+    end
+    local entrancePin=assert(mapPin(function(p) return p.kind=="entrance" and p.uiMap==9 end))
+    entrancePin:Click()
+    assert(point.map==9 and point.x==.27 and point.y==.48)
+    GearPilotProMap:Hide()
     assert(row("704")):Click()
+    local questRow=assert(row("704"))
+    questRow.scripts.OnEnter(questRow)
+    assert(tipLink=="item:704" and table.concat(tipLines," "):find("13 steps · Chain quest 13",1,true))
+    assert(button("Show quest chain") and not hasText("8. Chain quest 8"))
+    click("Show quest chain")
+    assert(hasText("8. Chain quest 8") and button("Set as target") and button("Own item …"))
+    sourceMap("Chain quest 13")
+    local ready=assert(mapPin(function(p) return p.questID==103 end))
+    ready:Click()
+    assert(point.map==4 and point.x==.2 and point.y==.7,"Quest map opens on the turn-in NPC for a ready quest")
+    GearPilotProMap:Hide()
     click("Set as target")
     assert(B.Plan(1).goals[1]=="item:704" and not GP.Wish.Has(704))
     click("Build 2")
@@ -500,6 +557,16 @@ do
     edit:SetText("|cff1eff00|Hitem:707|h[Helm 7]|h|r")
     edit.scripts.OnEnterPressed()
     assert(B.Plan(2).goals[1]=="item:707" and B.Plan(1).goals[1]=="item:704")
+    local ownRow=assert(row("slot:1"))
+    ownRow.scripts.OnEnter(ownRow)
+    assert(tipLink=="item:707" and table.concat(tipLines," "):find("Recipe merchant",1,true))
+    assert(ownRow.bisSlot);ownRow:Click()
+    assert(hasText("Recipe merchant") and button("Map"),"An item entered by hand has the same source buttons")
+    C_Map.GetMapArtLayers=nil
+    sourceMap("Recipe merchant")
+    click("Waypoint · Recipe merchant")
+    assert(point.map==9 and point.x==.31 and point.y==.53,"The mini map offers the vendor waypoint when art is unavailable")
+    GearPilotProMap:Hide()
     assert(not B.SetTarget(2,2,707,GP.Player()),"Manual items are validated against the slot and class")
     click("All slots")
     click("Head")
