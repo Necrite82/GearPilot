@@ -496,7 +496,7 @@ do
     local nav
     for _,f in ipairs(frames) do if f.key=="bis" and f.scripts.OnClick then nav=f;break end end
     assert(nav):Click()
-    assert(GP.settings.page=="bis" and hasText("Fixture agility · Worn now · GearPilot sources"))
+    assert(GP.settings.page=="bis" and hasText("Fixture agility · Worn now · GearPilot weights"))
     assert(hasText("BIS equipped") and not row("706"),"Satisfied slots start collapsed")
     assert(row("slot:1")):Click()
     assert(row("706") and not row("701"),"Only five ranked options appear")
@@ -544,7 +544,7 @@ do
     click("Set as target")
     assert(B.Plan(1).goals[1]=="item:704" and not GP.Wish.Has(704))
     click("Build 2")
-    assert(hasText("Fixture stamina · Outfit not recorded · GearPilot sources") and not hasText("BIS equipped"))
+    assert(hasText("Fixture stamina · Outfit not recorded · GearPilot weights") and not hasText("BIS equipped"))
     assert(row("slot:1")):Click()
     assert(row("701") and not row("706"),"The second build reverses the order")
     click("Own item …")
@@ -612,26 +612,15 @@ do
     assert(B.Targets(1,ranks,{},{AGI=1})[12].item.id==731,"Pinning the second ring in slot one frees the strongest ring for slot two")
     assert(not B.SetTarget(1,12,732,player),"A unique ring cannot be planned twice")
 
-    -- WoWSims ranks: the packaged index decides the order, the build only scores the gap.
-    local packaged=GP.BiSData
-    GP.BiSData={revision="fixture",profiles={{"WARRIOR","Arms"}},Alliance={
-        [731]={{1,11,2,0}},[732]={{1,11,1,0}},[720]={{1,19,1,1}},[721]={{1,16,2,0}},[722]={{1,17,1,0}}}}
-    GP.settings.bisSource="wowsims"
-    B.ClearCache()
-    local arms={bisSpec="Arms",AGI=1}
-    local simPlayer={class="WARRIOR",level=60,faction="Alliance"}
-    local sim=B.Rankings(1,arms,simPlayer,60)
-    assert(sim[11][1].item.id==732 and sim[11][2].item.id==731 and sim[12][1].item.id==732,"Rings share one category")
-    assert(sim[16][1].item.id==720 and sim[16][2].item.id==721 and sim[16][2].rank==2,"Two-hand ranks join the main hand")
-    assert(sim[17][1].item.id==722 and sim[16][2].value==40)
-    local phase=B.Plan(1).phase
-    B.Plan(1).phase="raid"
-    sim=B.Rankings(1,arms,simPlayer,60)
-    assert(#sim[16]==1 and sim[16][1].item.id==720 and sim[11][1].item.id==732,"Slots without raid ranks keep the Pre-Raid order")
-    assert(not next((B.Rankings(1,{bisSpec="Fury",AGI=1},simPlayer,60))),"A build without packaged ranks stays empty")
-    B.Plan(1).phase=phase
-    GP.settings.bisSource="gearpilot"
-    GP.BiSData=packaged
-    B.ClearCache()
+    -- The scoring switch on the BiS page applies to every score and rebuilds what depends on it.
+    local cleared=0
+    local clearProfiles=GP.Profiles.Clear
+    GP.Profiles.Clear=function() cleared=cleared+1 end
+    click("WoWSims")
+    assert(GP.settings.scoring=="wowsims" and cleared==1)
+    assert(hasText("Fixture agility · Last outfit in this build · GearPilot weights · no WoWSims preset"))
+    click("GearPilot")
+    assert(GP.settings.scoring=="gearpilot" and cleared==2)
+    GP.Profiles.Clear=clearProfiles
 end
 print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker, native item links and dual-spec BiS")

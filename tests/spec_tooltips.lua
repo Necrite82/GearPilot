@@ -242,3 +242,35 @@ do
     assert(profiles==28 and hunters==3 and healers==5)
     print("PASS: class weapon suitability across 28 talent profiles, Auto Shot and level-60 healer off-hands")
 end
+
+do
+    -- Scoring: WoWSims weights replace GearPilot's for every tree with a preset, in profiles and BiS ranks.
+    assert(loadfile("GearPilotPro/Data/SimWeights.lua"))("GearPilotPro", GP)
+    local profiles, savedSettings, savedData = GP.Profiles, GP.settings, GP.BiSData
+    GP.settings = {scoring="wowsims"}
+    local count = 0
+    for _, row in ipairs(profiles.Reference("wowsims")) do
+        local weights = profiles.SimWeights(row.class, row.profile.bisSpec)
+        if weights then
+            count = count + 1
+            assert(row.profile.scoring == "wowsims" and row.profile.preset == weights.preset and not row.profile.SCHOOL)
+            for key, value in pairs(weights) do
+                if type(value) == "number" then assert(row.profile[key] == value) end
+            end
+            assert(profiles.ScoringLabel(row.profile):find(weights.preset, 1, true))
+            assert((row.profile.STR or 0) <= 1 and (row.profile.AGI or 0) <= 1, "Weights are scaled to the strongest main stat")
+        else
+            assert(row.profile.scoring == nil and profiles.ScoringLabel(row.profile) == "GearPilot weights · no WoWSims preset")
+        end
+    end
+    assert(count == 18, "WoWSims Forever has presets for 18 of the 28 trees")
+    assert(not profiles.SimWeights("WARRIOR", "Arms").SHIT, "Melee builds ignore spell hit lines")
+    GP.BiSData = {profiles={{"WARRIOR", "Arms"}}, Alliance={[1]={{1, 1, 1, 0}}}, sims={Alliance={[2]={{1, 1, 1, 0}}}}}
+    local player = {class="WARRIOR", faction="Alliance"}
+    assert(GP.BiS.Find(2, player, "Arms") and not GP.BiS.Find(1, player, "Arms"), "Tooltip ranks follow WoWSims scoring")
+    GP.settings.scoring = "gearpilot"
+    assert(GP.BiS.Find(1, player, "Arms") and not GP.BiS.Find(2, player, "Arms"))
+    assert(profiles.ScoringLabel(profiles.Reference()[1].profile) == "GearPilot weights")
+    GP.settings, GP.BiSData = savedSettings, savedData
+    print("PASS: WoWSims scoring for 18 talent trees, GearPilot fallback and matching BiS ranks")
+end

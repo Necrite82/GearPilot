@@ -46,6 +46,12 @@ function GP.GearChanged()
     gearCache = nil
     if GP.TooltipChanged then GP.TooltipChanged() end
 end
+-- Profiles, tooltip lines and BiS ranks all depend on the scoring.
+function GP.ScoringChanged()
+    GP.Profiles.Clear()
+    GP.GearChanged()
+    if GP.BisPlans then GP.BisPlans.ClearCache() end
+end
 
 function GP.Player()
     local _, class, classID = UnitClass("player")
@@ -226,7 +232,10 @@ local function initialize()
     if saved.wishAlerts == nil then saved.wishAlerts = true end
     saved.bisTarget = (saved.bisTarget == "preraid" or saved.bisTarget == "raid") and saved.bisTarget or "now"
     if saved.bisGroup~=1 and saved.bisGroup~=2 then saved.bisGroup=nil end
-    saved.bisSource = saved.bisSource == "wowsims" and "wowsims" or "gearpilot"
+    -- 2.0.1 offered WoWSims only on the BiS page. 2.1 applies the choice to every score.
+    if saved.scoring == nil and saved.bisSource == "wowsims" then saved.scoring = "wowsims" end
+    saved.bisSource = nil
+    saved.scoring = saved.scoring == "wowsims" and "wowsims" or "gearpilot"
     if saved.minimap == nil then saved.minimap = true end
     if type(saved.custom) == "table" then P.SetCustom(saved.custom) end
     saved.questSort = (saved.questSort == "distance" or saved.questSort == "zone") and saved.questSort or "gain"

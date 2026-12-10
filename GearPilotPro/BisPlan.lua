@@ -58,84 +58,8 @@ end
 
 function Bis.ClearCache() cache={} end
 
--- "gearpilot": ForeverDB sources scored with the build's own weights, for any level range.
--- "wowsims": the packaged level-60 ranks from WoWSims Forever (reference weights per talent tree).
-function Bis.Source()
-    return GP.settings.bisSource=="wowsims" and "wowsims" or "gearpilot"
-end
-
--- The index keeps rings, trinkets and two-hand weapons in one category each.
-local indexSlots={[11]={11,12},[13]={13,14},[19]={16}}
-
-local function sourceEntries(player)
-    local rows=GP.Sources.Database() and GP.Sources.Rows(player.class,player.faction,GP.settings.minChance,player.raceBit)
-    local found=cache.entries
-    if found and found.rows==rows then return found.byID end
-    local byID={}
-    for _,row in ipairs(rows or {}) do
-        local id=row.itemID
-        if id and not byID[id] then byID[id]={source=row.source,row=row,choiceGroup=row.choiceGroup} end
-    end
-    cache.entries={rows=rows,byID=byID}
-    return byID
-end
-
-local function wowsimsRanks(group,profile,player)
-    local data=GP.BiSData
-    local faction=data and data[player.faction]
-    local index
-    for i,row in ipairs(data and data.profiles or {}) do
-        if row[1]==player.class and row[2]==profile.bisSpec then index=i;break end
-    end
-    if not (faction and index) then return {},{},false end
-    local raid=Bis.Plan(group).phase=="raid"
-    local key=table.concat({"wowsims",data.revision,index,tostring(raid),P.Signature(profile)},":")
-    local found=cache[group]
-    if found and not found.loading and found.key==key then return found.ranks,found.items,false end
-    local entries=sourceEntries(player)
-    local pre,withRaid,byID,loading={},{},{},false
-    for id,rows in pairs(faction) do
-        for _,row in ipairs(rows) do
-            if row[1]==index then
-                local item=GP.ItemData(id)
-                if item.name and item.stats then
-                    byID[id]=byID[id] or {item=item,key=id,entry=entries[id]}
-                    for column,into in pairs({[3]=pre,[4]=withRaid}) do
-                        local place=row[column]
-                        if place>0 then
-                            for _,slot in ipairs(indexSlots[row[2]] or {row[2]}) do
-                                local score=P.SlotScore(item,profile,slot) or 0
-                                into[slot]=into[slot] or {}
-                                table.insert(into[slot],{slot=slot,item=item,entry=byID[id].entry,score=score,value=score,place=place})
-                            end
-                        end
-                    end
-                elseif item.loading then loading=true end
-            end
-        end
-    end
-    -- Raid ranks only exist where raid loot changes the top three: other slots keep their Pre-Raid ranks.
-    local ranks={}
-    for _,spec in ipairs(P.slots) do
-        local slot=spec[1]
-        local list=raid and withRaid[slot] or pre[slot]
-        if list then
-            table.sort(list,function(a,b)
-                if a.place~=b.place then return a.place<b.place end
-                if a.score~=b.score then return a.score>b.score end
-                return a.item.id<b.item.id
-            end)
-            for n,row in ipairs(list) do row.rank=n end
-            ranks[slot]=list
-        end
-    end
-    cache[group]={key=key,ranks=ranks,items=byID,loading=loading}
-    return ranks,byID,loading
-end
-
 function Bis.Rankings(group,profile,player,high)
     if not profile then return {},{},false end
-    if Bis.Source()=="wowsims" then return wowsimsRanks(group,profile,player) end
     local db=GP.Sources.Database()
     if not db then return {},{},false end
     local target=Bis.Plan(group).phase or "now"

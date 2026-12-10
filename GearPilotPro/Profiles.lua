@@ -96,8 +96,34 @@ local function readTalents(configID)
     return learned
 end
 
-function Profiles.Build(definition, key, name, learned)
+-- "gearpilot": GearPilot's role weights plus the bonuses of learned talents. "wowsims": the weights WoWSims Forever
+-- measured for the tree's preset build. A tree without a WoWSims preset keeps GearPilot's weights.
+function Profiles.Scoring()
+    return GP.settings and GP.settings.scoring=="wowsims" and "wowsims" or "gearpilot"
+end
+
+function Profiles.SimWeights(class, spec)
+    local row=GP.SimWeights and class and spec and GP.SimWeights[class..":"..spec]
+    return type(row)=="table" and row or nil
+end
+
+-- Where a profile's weights come from, for the page headers and item details.
+function Profiles.ScoringLabel(profile)
+    if profile and profile.scoring=="wowsims" then return GP.L("WoWSims weights · %s"):format(profile.preset or "") end
+    if Profiles.Scoring()=="wowsims" then return GP.L("GearPilot weights · no WoWSims preset") end
+    return GP.L("GearPilot weights")
+end
+
+function Profiles.Build(definition, key, name, learned, sim)
     local profile={ key=key, name=name, bisSpec=definition[1], archetype=definition[2], talentsKnown=learned~=nil }
+    -- The WoWSims weights already include the talents of the preset build.
+    if sim then
+        for stat,weight in pairs(sim) do
+            if type(weight)=="number" then profile[stat]=weight end
+        end
+        profile.scoring,profile.preset,profile.talentNames="wowsims",sim.preset,{}
+        return profile
+    end
     for stat,weight in pairs(P.Profile(definition[2])) do
         if type(weight)=="number" then profile[stat]=weight end
     end
@@ -138,7 +164,10 @@ function Profiles.ForPlayer(player)
     local list=trees[player.class]
     if not list then return {} end
     local activeGroup=Profiles.ActiveGroup()
-    if cache and cache.class==player.class and cache.activeGroup==activeGroup then return cache.rows,cache.active end
+    local scoring=Profiles.Scoring()
+    if cache and cache.class==player.class and cache.activeGroup==activeGroup and cache.scoring==scoring then
+        return cache.rows,cache.active
+    end
     local api=C_SpecializationInfo or {}
     local fourDruidTrees=player.class=="DRUID" and player.classID
         and call(api.GetNumSpecializationsForClassID,player.classID)==4
@@ -174,7 +203,8 @@ function Profiles.ForPlayer(player)
         local _, name=call(api.GetSpecializationInfo,index)
         if name=="" then name=nil end
         local display=label or name or definition[1]
-        local profile=Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned)
+        local sim=scoring=="wowsims" and Profiles.SimWeights(player.class,definition[1]) or nil
+        local profile=Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned,sim)
         return { profile=profile, active=active, saved=build and build.learned~=nil }
     end
     local rows, activeRow={},nil
@@ -227,7 +257,7 @@ function Profiles.ForPlayer(player)
     end
     planProfile(activeGroup,current)
     planProfile(otherGroup,other)
-    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup}
+    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup,scoring=scoring}
     return rows, activeRow
 end
 
@@ -241,7 +271,7 @@ function Profiles.Active(player)
     return active and active.profile
 end
 
-function Profiles.Reference()
+function Profiles.Reference(scoring)
     local classes = {}
     for class in pairs(trees) do classes[#classes + 1] = class end
     table.sort(classes)
@@ -249,7 +279,8 @@ function Profiles.Reference()
     for _, class in ipairs(classes) do
         local function add(definition)
             local name = definition[1]
-            rows[#rows + 1] = { class = class, profile = Profiles.Build(definition, nil, name) }
+            local sim = scoring == "wowsims" and Profiles.SimWeights(class, name) or nil
+            rows[#rows + 1] = { class = class, profile = Profiles.Build(definition, nil, name, nil, sim) }
         end
         for _, definition in ipairs(trees[class]) do add(definition) end
         if class == "DRUID" then add(guardian) end

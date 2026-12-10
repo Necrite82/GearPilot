@@ -23,7 +23,7 @@ The internal name is `GearPilotPro` (folder, saved settings, window names) so it
 - **BiS plans.** Switch between your two talent groups and compare up to five ranked items per slot for your level range, level 60 pre-raid or level 60 with raids. Expand the slots you want, filter several slots at once, and sort by upgrade or an individual slot's source. Pick a ranked item or enter an item link or ID to set your own target. GearPilot remembers each group's targets and last equipped gear. Rankings use supported talent weights and known sources.
 - **Bags:** upgrades, or gear that **can go** (not usable for your class or worse than what you wear); items CraftPilot reserves are never listed.
 - **Equipped gear:** every slot with its score and the values that count for your profile. **Weapon setup** compares your best two-hand weapon with your best main hand + off hand (a second weapon for dual wielders, shield or held item otherwise), from what you wear and carry or from every source; an off-hand weapon's DPS counts half.
-- **Settings:** level range, stat profile (automatic from your talents, six built-in profiles or your own, Pawn / WoWSims import), sources, minimum drop chance and the helpers below.
+- **Settings:** level range, stat profile (automatic from your talents, six built-in profiles or your own, Pawn / WoWSims import), scoring with GearPilot or WoWSims Forever weights, sources, minimum drop chance and the helpers below.
 
 ## Quest route
 
@@ -60,7 +60,7 @@ Automatic scoring uses presets for every Forever class and talent tree, includin
 
 ## Data
 
-Item tooltips show **level-60 BiS ranks 1–3** for the active specialization, other builds and other classes on the character's faction. The last group and all tooltip ranks can be switched off separately. The [rank snapshot and refresh workflow](docs/BIS_DATA.md) use WoWSims Forever item data and GearPilot's own reference weights.
+Item tooltips show **level-60 BiS ranks 1–3** for the active specialization, other builds and other classes on the character's faction. The last group and all tooltip ranks can be switched off separately. The [rank snapshot and refresh workflow](docs/BIS_DATA.md) use WoWSims Forever item data with GearPilot's reference weights or, if you choose, the WoWSims Forever stat weights.
 
 Quest rewards (`rew`, `qrw`), quest details (`quest`, `qx`, `qg`) and drops (`drop`, `npc`, `spw`, `ind`, `dng`) come from ForeverDB, which merges QuestieDB (Forever), VMaNGOS, cMaNGOS, pfQuest, AllTheThings and in-game recordings and is published under GPL-3.0. GearPilot loads it on demand the first time the window opens. Item values come from the game client.
 

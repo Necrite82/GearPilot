@@ -7,10 +7,13 @@ import subprocess
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
+from weights import build as build_weights
+
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "wowsims/forever"
 OUTPUT = ROOT / "GearPilotPro/Data/BiSRanks.lua"
+WEIGHTS = ROOT / "GearPilotPro/Data/SimWeights.lua"
 RAIDS = {"onyxia's lair", "barrow deeps", "hyjal summit"}
 # These rewards spend a raid drop or require it to finish a quest in a capital.
 ONYXIA_REWARDS = {15138, 18403, 18404, 18406}
@@ -37,6 +40,11 @@ STATS = {
 def read_json(url):
     with urlopen(Request(url, headers={"User-Agent": "GearPilot bis snapshot generator"}), timeout=30) as response:
         return json.load(response)
+
+
+def read_text(url):
+    with urlopen(Request(url, headers={"User-Agent": "GearPilot bis snapshot generator"}), timeout=30) as response:
+        return response.read().decode("utf-8")
 
 
 def pre_or_raid(item, faction, zones, raid_zones):
@@ -145,16 +153,24 @@ def main():
     commit = read_json(f"https://api.github.com/repos/{REPO}/commits/{args.revision}")
     date = commit["commit"]["committer"]["date"][:10]
     database = read_json(f"https://raw.githubusercontent.com/{REPO}/{args.revision}/assets/database/db.json")
+    weights = build_weights(args.revision, lambda path: read_text(
+        f"https://raw.githubusercontent.com/{REPO}/{args.revision}/{path}")).encode("utf-8")
     with TemporaryDirectory() as temporary:
         candidates = Path(temporary) / "items.lua"
         pre, raid, drops = write_candidates(candidates, database)
+        sim_weights = Path(temporary) / "SimWeights.lua"
+        sim_weights.write_bytes(weights)
         ranked = subprocess.check_output(
-            [args.lua, "tools/bis/rank.lua", str(candidates), args.revision, date, str(pre), str(raid), str(drops)], cwd=ROOT
+            [args.lua, "tools/bis/rank.lua", str(candidates), args.revision, date, str(pre), str(raid), str(drops),
+             str(sim_weights)], cwd=ROOT
         ).replace(b"\r\n", b"\n")
     if args.check:
+        if WEIGHTS.read_bytes().replace(b"\r\n", b"\n") != weights:
+            raise SystemExit("WoWSims weights differ. Rebuild and review the changes.")
         if OUTPUT.read_bytes().replace(b"\r\n", b"\n") != ranked:
             raise SystemExit("Rank index differs. Rebuild and review the changes.")
     else:
+        WEIGHTS.write_bytes(weights)
         OUTPUT.write_bytes(ranked)
     print(f"PASS: {date} ({args.revision[:8]}), {pre} Pre-Raid and {raid} Raid candidates ({drops} direct drops)")
 

@@ -11,7 +11,9 @@ local specialSlots = { [11] = "Ring", [13] = "Trinket", [19] = "Two-handed weapo
 -- Only read the hovered item's rows. Active spec comes from the game even with custom score weights.
 function BiS.Find(id, player, activeSpec)
     local data = GP.BiSData
-    local faction = data and data[player.faction]
+    -- The ranks follow the chosen scoring. Data without a WoWSims index falls back to GearPilot's.
+    local index = data and (GP.Profiles.Scoring() == "wowsims" and data.sims or data)
+    local faction = index and index[player.faction]
     local matches = faction and faction[id]
     if not matches then return nil end
     local own, alternate, others = {}, {}, {}
