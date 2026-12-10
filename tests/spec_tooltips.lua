@@ -39,12 +39,16 @@ do
     assert(#rows==3 and current==rows[1])
     assert(math.abs(current.profile.INT-.54)<1e-8 and current.profile.talentNames.INT=="Careful Aim")
     assert(not rows[2].saved and rows[3].saved and rows[3].profile.AGI>1.3)
+    local builds=profiles.Groups(player)
+    assert(builds[1].name=="Beast Mastery" and builds[2].name=="Survival" and builds[1].INT~=builds[2].INT)
     assert(profiles.Active(player)==current.profile,"The cached profiles must keep the active profile")
     group=2; profiles.Clear()
     assert(profiles.Active(player).name=="Survival")
     group,secondTree=1,1; profiles.Clear()
     local sameTree=profiles.ForPlayer(player)
     assert(#sameTree==4 and sameTree[2].secondary and sameTree[2].profile.name=="Beast Mastery")
+    builds=profiles.Groups(player)
+    assert(builds[1].name==builds[2].name and builds[1].INT~=builds[2].INT,"Same-tree talent groups keep their own weights")
     secondTree=3; profiles.Clear()
     names[1]="Hunter"
 

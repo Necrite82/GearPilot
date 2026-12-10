@@ -129,14 +129,18 @@ end
 local cache
 function Profiles.Clear() cache=nil end
 
+function Profiles.ActiveGroup()
+    return call(C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup) == 2 and 2 or 1
+end
+
 function Profiles.ForPlayer(player)
     local list=trees[player.class]
     if not list then return {} end
-    if cache and cache.class==player.class then return cache.rows,cache.active end
+    local activeGroup=Profiles.ActiveGroup()
+    if cache and cache.class==player.class and cache.activeGroup==activeGroup then return cache.rows,cache.active end
     local api=C_SpecializationInfo or {}
     local fourDruidTrees=player.class=="DRUID" and player.classID
         and call(api.GetNumSpecializationsForClassID,player.classID)==4
-    local activeGroup=call(api.GetActiveSpecGroup) or 1
     local currentSpec, currentRole=GP.Specialization()
     local function specialization(group, index, role)
         if index and index>0 then return index,role end
@@ -208,8 +212,27 @@ function Profiles.ForPlayer(player)
             end
         end
     end
-    cache={class=player.class,rows=rows,active=activeRow}
+    -- Plans are keyed by talent group. Two builds of the same tree can have different weights.
+    local groups={}
+    local function planProfile(group, build)
+        if not build then return end
+        local index=build.spec
+        local bear=player.class=="DRUID" and ((fourDruidTrees and index==3) or (index==2 and build.role=="TANK"))
+        local definition=bear and guardian or list[fourDruidTrees and index==4 and 3 or index]
+        if definition then
+            groups[group]=row(index,definition,build,group==activeGroup,":group"..group,
+                bear and not fourDruidTrees and "Feral Tank" or nil).profile
+        end
+    end
+    planProfile(activeGroup,current)
+    planProfile(otherGroup,other)
+    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup}
     return rows, activeRow
+end
+
+function Profiles.Groups(player)
+    Profiles.ForPlayer(player)
+    return cache and cache.class==player.class and cache.groups or {}
 end
 
 function Profiles.Active(player)
