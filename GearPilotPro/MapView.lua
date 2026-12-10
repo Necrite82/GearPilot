@@ -15,6 +15,7 @@ local W, H, HEAD = 560, 460, 74
 local ICONS = {
     quest = "Interface\\GossipFrame\\AvailableQuestIcon", active = "Interface\\GossipFrame\\ActiveQuestIcon",
     done = "Interface\\RaidFrame\\ReadyCheck-Ready", entrance = "Interface\\Icons\\INV_Misc_Head_Dragon_01",
+    vendor = "Interface\\GossipFrame\\VendorGossipIcon", mob = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull",
 }
 
 -- Window ----------------------------------------------------------------------------------------------------
@@ -81,6 +82,20 @@ message:Hide()
 
 -- State: the points, the map shown, zoom (1 = the whole map fits) and offset (pixels, top left of the map).
 local state = { points = {}, maps = {}, map = nil, zoom = 1, offsetX = 0, offsetY = 0 }
+
+local function waypoint(point)
+    if point.questID and not point.target then GP.Route.ToGiver(point.questID)
+    else GP.Route.ToSpot({world=false,map=point.uiMap,x=point.x,y=point.y},point.title,point.sub) end
+end
+
+local fallback = S.Button(view,290,24,"",function(self) if self.point then waypoint(self.point) end end)
+fallback:SetPoint("TOP",view,"TOP",0,-64)
+fallback:Hide()
+local previousPoint = S.Button(view,24,24,"<",function() state.pointIndex=state.pointIndex-1;Map.Layout() end)
+local nextPoint = S.Button(view,24,24,">",function() state.pointIndex=state.pointIndex+1;Map.Layout() end)
+previousPoint:SetPoint("RIGHT",fallback,"LEFT",-5,0)
+nextPoint:SetPoint("LEFT",fallback,"RIGHT",5,0)
+previousPoint:Hide();nextPoint:Hide()
 local tiles, overlayTiles, pins = {}, {}, {}
 local updateReveal
 local playerPin
@@ -168,8 +183,7 @@ local function pin(i)
         local quest = point.questID or point.infoQuest
         if quest and GP.QuestInfo and GP.QuestInfo.Click(quest, point.title, button) then return end
         if button == "RightButton" then return end
-        if point.questID then GP.Route.ToGiver(point.questID)
-        else GP.Route.ToSpot({ world = false, map = point.uiMap, x = point.x, y = point.y }, point.title, point.sub) end
+        waypoint(point)
     end)
     pins[i] = p
     return p
@@ -183,6 +197,7 @@ function Map.Layout()
     for _, t in ipairs(overlayTiles) do t:Hide() end
     for _, p in ipairs(pins) do p:Hide() end
     if playerPin then playerPin:Hide() end
+    fallback:Hide();previousPoint:Hide();nextPoint:Hide()
     local uiMap = state.map
     local info = uiMap and art(uiMap)
     worldButton:SetEnabled(uiMap ~= nil)
@@ -190,6 +205,18 @@ function Map.Layout()
         message:SetWidth((view:GetWidth() or 300) - 40)
         message:SetText(uiMap and L("GearPilot cannot draw this map. Open it on the world map instead.") or L("No positions known for these points."))
         message:Show()
+        local known={}
+        for _,point in ipairs(state.points) do
+            if point.uiMap==uiMap and point.x and point.y then known[#known+1]=point end
+        end
+        if #known>0 then
+            local i=((state.pointIndex or 1)-1)%#known+1
+            fallback.point=known[i]
+            fallback:SetWidth(math.max(180,math.min(290,view:GetWidth()-60)))
+            fallback:SetText(L("Waypoint").." · "..(fallback.point.title or L("Map")))
+            fallback:Show()
+            previousPoint:SetShown(#known>1);nextPoint:SetShown(#known>1)
+        end
         return
     end
     message:Hide()
@@ -354,6 +381,7 @@ local function tab(i)
     if b then return b end
     b = S.Button(frame, 120, 22, "", function(self)
         state.map = self.map
+        state.pointIndex = 1
         state.zoom, state.offsetX, state.offsetY = 1, 0, 0
         Map.Refresh()
     end)
@@ -361,10 +389,26 @@ local function tab(i)
     return b
 end
 
+local function cycleZone(delta)
+    if #state.maps<=1 then return end
+    local index=1
+    for i,entry in ipairs(state.maps) do if entry.map==state.map then index=i;break end end
+    local entry=state.maps[(index-1+delta)%#state.maps+1]
+    state.map,state.pointIndex=entry.map,1
+    state.zoom,state.offsetX,state.offsetY=1,0,0
+    Map.Refresh()
+end
+local nextZone=S.Button(frame,24,22,">",function() cycleZone(1) end)
+local previousZone=S.Button(frame,24,22,"<",function() cycleZone(-1) end)
+nextZone:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-12,-44)
+previousZone:SetPoint("RIGHT",nextZone,"LEFT",-6,0)
+nextZone:Hide();previousZone:Hide()
+
 -- Tabs per zone, then the map.
 function Map.Refresh()
     local x = 12
     for _, b in ipairs(tabs) do b:Hide() end
+    local selected
     for i, entry in ipairs(state.maps) do
         local b = tab(i)
         b.map = entry.map
@@ -375,12 +419,24 @@ function Map.Refresh()
         b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -44)
         S.Segment(b, entry.map == state.map)
         b:Show()
+        if entry.map==state.map then selected={button=b,index=i,entry=entry} end
         x = x + width + 6
+    end
+    local overflow=selected and #state.maps>1 and x>frame:GetWidth()-6
+    nextZone:SetShown(not not overflow);previousZone:SetShown(not not overflow)
+    if overflow then
+        for _,b in ipairs(tabs) do b:Hide() end
+        local b=selected.button
+        b:SetText(("%s  ·  %d/%d"):format(selected.entry.name,selected.index,#state.maps))
+        b:SetWidth(math.min(280,frame:GetWidth()-92))
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT",frame,"TOPLEFT",12,-44)
+        b:Show()
     end
     Map.Layout()
 end
 
-function Map.Show(heading, points, item)
+function Map.Show(heading, points, item, preferredMap)
     state.points = points or {}
     local counts, order = {}, {}
     for _, point in ipairs(state.points) do
@@ -393,14 +449,16 @@ function Map.Show(heading, points, item)
     for _, uiMap in ipairs(order) do
         state.maps[#state.maps + 1] = { map = uiMap, count = counts[uiMap], name = GP.Sources.MapName(uiMap) or ("#" .. uiMap) }
     end
-    -- First the zone you are in, then the zone with most points.
+    -- Open the next quest destination when known, then prefer the player's zone.
     local here = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     table.sort(state.maps, function(a, b)
+        if (a.map==preferredMap)~=(b.map==preferredMap) then return a.map==preferredMap end
         if (a.map == here) ~= (b.map == here) then return a.map == here end
-        return a.count > b.count
+        if a.count~=b.count then return a.count>b.count end
+        return a.map<b.map
     end)
     state.map = state.maps[1] and state.maps[1].map or nil
-    state.zoom, state.offsetX, state.offsetY = 1, 0, 0
+    state.zoom, state.offsetX, state.offsetY, state.pointIndex = 1, 0, 0, 1
     title:SetText(heading or L("Map"))
     I.Set(itemTitle, item)
     local saved = GP.settings and GP.settings.mapWindow
@@ -416,7 +474,7 @@ function Map.Show(heading, points, item)
 end
 frame:SetScript("OnSizeChanged", function()
     title:SetWidth(math.max(40, frame:GetWidth() - 200))
-    Map.Layout()
+    Map.Refresh()
 end)
 
 -- Points from quests: every step of a chain (numbered), or quests to collect.
@@ -427,27 +485,41 @@ local function questPoint(step, label)
     local sub = (step.giver or "?") .. (step.zone and (", " .. step.zone) or "") .. (status and (" · " .. status) or "")
     return { uiMap = step.uiMap, x = step.x, y = step.y, kind = kind, label = label, title = step.title, sub = sub, questID = step.id }
 end
-function Map.Chain(questID)
+function Map.Chain(questID, item)
     local points = {}
     local chain = GP.Route.Chain(questID)
-    GP.Planner.ChainStatus(chain)
+    local nextIndex, preferredMap
+    if item then nextIndex=GP.Route.NextNeeded(chain) else GP.Planner.ChainStatus(chain) end
     for i, step in ipairs(chain) do
-        local point = questPoint(step, tostring(i))
+        local point
+        if item then
+            local spot, action, giver, zone=GP.Route.QuestDestination(step)
+            local map,x,y=GP.Sources.MapPoint(spot)
+            if map and x and y then
+                if i==nextIndex then preferredMap=map end
+                local kind=step.done and "done" or step.active and "active" or "quest"
+                local label=step.done and L("done") or step.skipped and L("skipped") or L(action)
+                local sub=label..(giver and (" · "..giver) or "")..(zone and (" · "..zone) or "")
+                point={uiMap=map,x=x,y=y,kind=kind,label=tostring(i),title=step.title,sub=sub,questID=step.id,target=true}
+            end
+        else
+            point=questPoint(step,tostring(i))
+        end
         if point then
             if step.skipped then point.kind = "done" end
             points[#points + 1] = point
         end
     end
     local last = chain[#chain]
-    Map.Show(last and last.title or L("Quest chain"), points)
+    Map.Show(last and last.title or L("Quest chain"), points, item, preferredMap)
 end
 -- One place: a vendor, a mob (ForeverDB reference "c123") or any spot.
-function Map.Place(heading, title, sub, ref, spot, item)
+function Map.Place(heading, title, sub, ref, spot, item, kind)
     spot = spot or (ref and ForeverDB and GP.Sources.Spot(ForeverDB, ref))
     local uiMap, x, y = GP.Sources.MapPoint(spot)
     local points = {}
     if uiMap and x then
-        points[1] = { uiMap = uiMap, x = x, y = y, kind = ref and "quest" or "entrance", title = title, sub = sub }
+        points[1] = { uiMap = uiMap, x = x, y = y, kind = kind or (ref and "quest" or "entrance"), title = title, sub = sub }
     end
     Map.Show(heading, points, item)
 end

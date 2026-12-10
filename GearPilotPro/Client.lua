@@ -185,7 +185,7 @@ local function bounded(value, fallback, lower, upper)
     return math.max(lower, math.min(upper, math.floor(value)))
 end
 local chances = { [0.01] = true, [0.02] = true, [0.05] = true, [0.1] = true }
-local pages = { upgrades = true, route = true, quests = true, dungeons = true, raids = true, shop = true, auction = true, wishlist = true, bags = true, gear = true, settings = true, help = true }
+local pages = { upgrades = true, route = true, quests = true, dungeons = true, raids = true, shop = true, auction = true, wishlist = true, bis = true, bags = true, gear = true, settings = true, help = true }
 local function initialize()
     local player = GP.Player()
     local saved = type(GearPilotProSettings) == "table" and GearPilotProSettings or {}
@@ -209,6 +209,10 @@ local function initialize()
         if saved.include[key] == nil then saved.include[key] = true end
     end
     saved.views = type(saved.views) == "table" and saved.views or {}
+    if saved.views.wishlist=="bis" then
+        if saved.page=="wishlist" then saved.page="bis" end
+        saved.views.wishlist=nil
+    end
     saved.shopSource = saved.shopSource or "all"
     saved.weaponPool = saved.weaponPool == "all" and "all" or "own"
     saved.shopSort = (saved.shopSort == "price" or saved.shopSort == "value") and saved.shopSort or "gain"
@@ -221,6 +225,7 @@ local function initialize()
     saved.wishlist = type(saved.wishlist) == "table" and saved.wishlist or {}
     if saved.wishAlerts == nil then saved.wishAlerts = true end
     saved.bisTarget = (saved.bisTarget == "preraid" or saved.bisTarget == "raid") and saved.bisTarget or "now"
+    if saved.bisGroup~=1 and saved.bisGroup~=2 then saved.bisGroup=nil end
     if saved.minimap == nil then saved.minimap = true end
     if type(saved.custom) == "table" then P.SetCustom(saved.custom) end
     saved.questSort = (saved.questSort == "distance" or saved.questSort == "zone") and saved.questSort or "gain"
@@ -418,6 +423,8 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     elseif event == "UPDATE_INSTANCE_INFO" then
         GP.RaidPrep.Ready()
     end
+    if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="ACTIVE_TALENT_GROUP_CHANGED"
+        or event=="PLAYER_SPECIALIZATION_CHANGED" then GP.BisPlans.Capture() end
     if GP.ScheduleRefresh then GP.ScheduleRefresh() end
 end)
 

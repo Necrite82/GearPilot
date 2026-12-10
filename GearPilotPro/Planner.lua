@@ -246,6 +246,27 @@ local function fitsPair(item, other)
     return true
 end
 
+function Planner.CanTargetSlot(item, slot, class, level)
+    local slots=item and targetSlots[item.equip]
+    if not slots or not Planner.CanUse(item,class,math.max(level,item.minLevel or 0)) then return false end
+    if slot==17 and (item.equip=="INVTYPE_WEAPON" or item.equip=="INVTYPE_WEAPONOFFHAND") then
+        return dualWield(class,math.max(level,item.minLevel or 0))
+    end
+    return slots[1]==slot or slots[2]==slot
+end
+
+-- Check planned items together. A reward with an alternate source has no exclusive choice group.
+function Planner.BisCompatible(left,right)
+    if not right or left.slot==right.slot then return true end
+    local a,b=left.item,right.item
+    if left.entry and right.entry and left.entry.choiceGroup and left.entry.choiceGroup==right.entry.choiceGroup then return false end
+    if pairedSlot(left.slot)==right.slot then return fitsPair(a,b) end
+    if (left.slot==16 and right.slot==17) or (left.slot==17 and right.slot==16) then
+        return a.equip~="INVTYPE_2HWEAPON" and b.equip~="INVTYPE_2HWEAPON" and a.id~=b.id
+    end
+    return true
+end
+
 -- candidates: { key, source, level?, choiceGroup?, item = {id, link, equip, minLevel, classID, subclassID, stats} }
 -- options: { level, below, above, profile, class }
 -- options: { level, below, above, profile, class, slotAllowed (optional: slot -> boolean),
@@ -457,7 +478,7 @@ local function selectBest(pool, profile, class, level, maxLevel, excluded)
         local taken, takenGroup = {}, {}
         for _, choice in ipairs(list) do
             local id, group = choice.item.id, groupOf(choice)
-            if not (id and taken[id]) and not (group and takenGroup[group]) then
+                if not (id and taken[id]) and not (group and takenGroup[group]) and fitsPair(choice.item,best[first] and best[first].item) then
                 local slot = best[first] and first + 1 or first
                 best[slot] = { slot = slot, item = choice.item, entry = choice.entry, score = choice.score }
                 if id then taken[id] = true end
@@ -523,6 +544,74 @@ function Planner.BestInSlot(pool, profile, class, level, maxLevel)
         if best[slot[1]] then list[#list + 1] = best[slot[1]] end
     end
     return list
+end
+
+-- Alternatives use the same slot scoring and source constraints as the automatic set. Weapon ranks
+-- compare the whole weapon setup, so a one-hand weapon can benefit from an eligible off hand.
+function Planner.RankBiSSlots(pool, profile, class, level, maxLevel)
+    maxLevel=maxLevel or level
+    local best={}
+    for _,pick in ipairs(Planner.BestInSlot(pool,profile,class,level,maxLevel)) do best[pick.slot]=pick end
+    local slots={}
+    local function order(a,b)
+        if a.score~=b.score then return a.score>b.score end
+        return a.item.id<b.item.id
+    end
+    for _,candidate in ipairs(pool) do
+        local item=candidate.item
+        local wearLevel=math.max(level,item.minLevel or 0)
+        if item.stats and item.id and (item.minLevel or 0)<=maxLevel and Planner.CanUse(item,class,wearLevel) then
+            local ins=targetSlots[item.equip] or {}
+            if item.equip=="INVTYPE_WEAPON" and dualWield(class,wearLevel) then ins={16,17} end
+            for _,slot in ipairs(ins) do
+                if Planner.CanTargetSlot(item,slot,class,level) then
+                    slots[slot]=slots[slot] or {}
+                    slots[slot][#slots[slot]+1]={slot=slot,item=item,entry=candidate.entry,score=Planner.SlotScore(item,profile,slot)}
+                end
+            end
+        end
+    end
+    for _,rows in pairs(slots) do table.sort(rows,order) end
+    local function legal(row,weapons)
+        for slot,pick in pairs(best) do
+            if slot~=row.slot and (not weapons or slot<16 or slot>17) then
+                if not Planner.BisCompatible(row,pick) or (pairedSlot(row.slot)==slot and row.item.id==pick.item.id) then return false end
+            end
+        end
+        return true
+    end
+    local ranked={}
+    for slot,rows in pairs(slots) do
+        local hand=slot==16 or slot==17
+        local list,options={},{}
+        for _,row in ipairs(rows) do
+            row.value=row.score
+            if hand and row.item.equip~="INVTYPE_2HWEAPON" then
+                for _,other in ipairs(slots[slot==16 and 17 or 16] or {}) do
+                    if Planner.BisCompatible(row,other) and legal(other,true) then
+                        row.value=row.score+other.score;row.partner=other;break
+                    end
+                end
+            end
+            if slot~=17 or row.partner then
+                options[#options+1]=row
+                if legal(row,hand) then list[#list+1]=row end
+            end
+        end
+        local function byValue(a,b)
+            if a.value~=b.value then return a.value>b.value end
+            return order(a,b)
+        end
+        local pick=best[slot]
+        table.sort(list,function(a,b)
+            if pick and (a.item.id==pick.item.id)~=(b.item.id==pick.item.id) then return a.item.id==pick.item.id end
+            return byValue(a,b)
+        end)
+        if #options>#list then table.sort(options,byValue);list.options=options end
+        for index,row in ipairs(list) do row.rank=index end
+        ranked[slot]=list
+    end
+    return ranked,best
 end
 
 -- Profile weights as text, for caches that depend on them.

@@ -26,6 +26,7 @@ function methods:GetStringWidth()
     return #text * 6
 end
 function methods:SetText(value) self.text = value end
+function methods:GetText() return self.text end
 function methods:SetPoint(...) self.anchor = { ... } end
 function methods:GetPoint() return (table.unpack or unpack)(self.anchor or {}) end
 function methods:SetScale(value) self.scale = value end
@@ -42,13 +43,14 @@ function methods:SetVerticalScroll(offset) self.offset = offset end
 function methods:Click(button) self.scripts.OnClick(self, button or "LeftButton") end
 function CreateFont() return setmetatable({}, frameAPI) end
 
-local tipLink, tipOwner, itemRef, chatLink, openedChat, chatOpen, shift
+local tipLink, tipOwner, itemRef, chatLink, openedChat, chatOpen, shift, tipLines
 GameTooltip = {
-    SetOwner = function(_, owner) tipOwner = owner end,
+    SetOwner = function(_, owner) tipOwner = owner;tipLines={} end,
     IsOwned = function(_, owner) return tipOwner == owner end,
     Show = noop,
     Hide = function() tipOwner = nil end,
     SetHyperlink = function(_, link) tipLink = link end,
+    AddLine = function(_, line) tipLines[#tipLines+1]=line end,
 }
 SetItemRef = function(payload, link) itemRef = { payload, link } end
 IsShiftKeyDown = function() return shift end
@@ -289,10 +291,11 @@ do
     assert(hasText("11 steps remaining"))
     assert(hasText("Quest giver areas · First zone → Second zone → Third zone (+1 more areas)"))
     assert(hasText("3. Chain quest 3") and not hasText("8. Chain quest 8"))
-    local mapPoints
+    local mapPoints, originalShow= nil, GP.Map.Show
     GP.Map.Show=function(_,points) mapPoints=points end
     click("Map")
     assert(#mapPoints==12 and mapPoints[1].questID==101 and mapPoints[12].questID==113)
+    GP.Map.Show=originalShow
     click("Show all 13 steps")
     assert(button("Show fewer steps") and expand.anchor[5]==button("Show fewer steps").anchor[5])
     assert(hasText("1. Chain quest 1") and hasText("8. Chain quest 8") and hasText("13. Chain quest 13"))
@@ -439,4 +442,174 @@ do
     assert(T.Selection().questID == 110 and hasText("3 of 10 done"))
     C_Timer.After = oldTimer
 end
-print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker and native item links")
+do
+    local B,P=GP.BisPlans,GP.Planner
+    local active=1
+    GP.Profiles.ActiveGroup=function() return active end
+    GP.Profiles.Groups=function() return {
+        {name="Fixture agility",AGI=1},
+        {name="Fixture stamina",STA=1},
+    } end
+    local byID,rows={},{}
+    ForeverDB.item={}
+    for i=1,7 do
+        local id=700+i
+        local helmet={id=id,name="Helm "..i,link="item:"..id,equip="INVTYPE_HEAD",classID=4,subclassID=2,minLevel=25,
+            stats={AGI=i,STA=8-i},quality=2}
+        byID[id]=helmet
+        if i<=6 then
+            ForeverDB.item[id]={[3]=25,[5]=4,[6]=2,[7]=1}
+            rows[#rows+1]={itemID=id,source="Vendors",name="Merchant "..(7-i)}
+        end
+    end
+    GP.ItemData=function(ref)
+        local id=type(ref)=="number" and ref or tonumber(ref:match("item:(%d+)"))
+        return byID[id] or {id=id,loading=false}
+    end
+    GP.Sources.Rows=function() return rows end
+    ForeverDB.rew={[704]={113}}
+    ForeverDB.drop={[706]={17001,225,17002,180}}
+    ForeverDB.vend={[707]={17003}}
+    ForeverDB.npc[17001]={"Keep boss one"}
+    ForeverDB.npc[17002]={"Keep boss two"}
+    ForeverDB.npc[17003]={"Recipe merchant"}
+    ForeverDB.ind={c17001={9009},c17002={9009}}
+    ForeverDB.dng={[9009]={"Fixture Keep",nil,{9,270,480}}}
+    ForeverDB.spm.c17003={[9]={310,530}}
+    ForeverDB.qe[103]={"c900"}
+    C_QuestLog.IsQuestFlaggedCompleted=function(id) return id==101 or id==102 end
+    C_QuestLog.IsOnQuest=function(id) return id==103 end
+    C_QuestLog.IsComplete=function(id) return id==103 end
+    C_Map.GetBestMapForUnit=function() return 1 end
+    C_Map.GetMapArtLayers=function() return {{layerWidth=256,layerHeight=256,tileWidth=256,tileHeight=256}} end
+    C_Map.GetMapArtLayerTextures=function() return {12345} end
+    GP.ReadGear=function() return {[1]=byID[706]} end
+    GetInventoryItemLink=function(_,slot) if slot==1 then return active==1 and "item:706" or "item:701" end end
+    local function row(name)
+        for _,f in ipairs(frames) do
+            if f.scripts.OnClick and (f.key=="slot:1" or f.key=="rank:1:"..name) and visible(f) then
+                if f.key==name or f.key=="rank:1:"..name then return f end
+            end
+        end
+    end
+    B.Capture()
+    local nav
+    for _,f in ipairs(frames) do if f.key=="bis" and f.scripts.OnClick then nav=f;break end end
+    assert(nav):Click()
+    assert(GP.settings.page=="bis" and hasText("Fixture agility · Worn now"))
+    assert(hasText("BIS equipped") and not row("706"),"Satisfied slots start collapsed")
+    assert(row("slot:1")):Click()
+    assert(row("706") and not row("701"),"Only five ranked options appear")
+    local bossRow=assert(row("706"))
+    bossRow.scripts.OnEnter(bossRow)
+    local tooltip=table.concat(tipLines,"\n")
+    assert(tipLink=="item:706" and tooltip:find("Keep boss one · Fixture Keep",1,true)
+        and tooltip:find("Keep boss two · Fixture Keep",1,true),"Hover retains the native tooltip and lists distinct bosses")
+    bossRow:Click()
+    assert(hasText("Fixture Keep") and button("Entrance") and button("Map"))
+    local function sourceMap(title)
+        for _,label in ipairs(frames) do
+            if label.text==title and visible(label) then
+                for _,b in ipairs(frames) do
+                    if b.parent==label.parent and b.text=="Map" and b.scripts.OnClick and visible(b) then
+                        b:Click();return
+                    end
+                end
+            end
+        end
+        error("Missing source map: "..title)
+    end
+    sourceMap("Fixture Keep")
+    local function mapPin(match)
+        for _,f in ipairs(frames) do
+            if f.point and f.scripts.OnClick and visible(f) and match(f.point) then return f end
+        end
+    end
+    local entrancePin=assert(mapPin(function(p) return p.kind=="entrance" and p.uiMap==9 end))
+    entrancePin:Click()
+    assert(point.map==9 and point.x==.27 and point.y==.48)
+    GearPilotProMap:Hide()
+    assert(row("704")):Click()
+    local questRow=assert(row("704"))
+    questRow.scripts.OnEnter(questRow)
+    assert(tipLink=="item:704" and table.concat(tipLines," "):find("13 steps · Chain quest 13",1,true))
+    assert(button("Show quest chain") and not hasText("8. Chain quest 8"))
+    click("Show quest chain")
+    assert(hasText("8. Chain quest 8") and button("Set as target") and button("Own item …"))
+    sourceMap("Chain quest 13")
+    local ready=assert(mapPin(function(p) return p.questID==103 end))
+    ready:Click()
+    assert(point.map==4 and point.x==.2 and point.y==.7,"Quest map opens on the turn-in NPC for a ready quest")
+    GearPilotProMap:Hide()
+    click("Set as target")
+    assert(B.Plan(1).goals[1]=="item:704" and not GP.Wish.Has(704))
+    click("Build 2")
+    assert(hasText("Fixture stamina · Outfit not recorded") and not hasText("BIS equipped"))
+    assert(row("slot:1")):Click()
+    assert(row("701") and not row("706"),"The second build reverses the order")
+    click("Own item …")
+    local edit
+    for _,f in ipairs(frames) do if f.scripts.OnEnterPressed and f.parent and f.parent.data and visible(f) then edit=f;break end end
+    assert(edit)
+    edit:SetText("bad")
+    edit.scripts.OnEnterPressed()
+    assert(hasText("Enter an item link or item ID.") and not B.Plan(2).goals[1])
+    edit:SetText("|cff1eff00|Hitem:707|h[Helm 7]|h|r")
+    edit.scripts.OnEnterPressed()
+    assert(B.Plan(2).goals[1]=="item:707" and B.Plan(1).goals[1]=="item:704")
+    local ownRow=assert(row("slot:1"))
+    ownRow.scripts.OnEnter(ownRow)
+    assert(tipLink=="item:707" and table.concat(tipLines," "):find("Recipe merchant",1,true))
+    assert(ownRow.bisSlot);ownRow:Click()
+    assert(hasText("Recipe merchant") and button("Map"),"An item entered by hand has the same source buttons")
+    C_Map.GetMapArtLayers=nil
+    sourceMap("Recipe merchant")
+    click("Waypoint · Recipe merchant")
+    assert(point.map==9 and point.x==.31 and point.y==.53,"The mini map offers the vendor waypoint when art is unavailable")
+    GearPilotProMap:Hide()
+    assert(not B.SetTarget(2,2,707,GP.Player()),"Manual items are validated against the slot and class")
+    click("All slots")
+    click("Head")
+    click("Neck")
+    assert(GP.SlotAllowed(1) and GP.SlotAllowed(2) and not GP.SlotAllowed(3))
+    click("2 slots")
+    click("Collapse all")
+    assert(not row("701"))
+    click("Expand all")
+    assert(row("701"))
+    click("Build 1")
+    assert(GP.SlotAllowed(3) and B.Plan(1).goals[1]=="item:704")
+    active=2;B.Capture()
+    local outfit,status=B.Outfit(1,GP.ReadGear())
+    assert(status=="saved" and outfit[1].id==706)
+
+    local function weapon(id,equip,agi)
+        return {key=id,item={id=id,link="item:"..id,name="Weapon "..id,equip=equip,minLevel=20,
+            classID=2,subclassID=7,stats={AGI=agi}}}
+    end
+    local two,main,off=weapon(720,"INVTYPE_2HWEAPON",100),weapon(721,"INVTYPE_WEAPONMAINHAND",40),weapon(722,"INVTYPE_WEAPONOFFHAND",20)
+    local ranks=P.RankBiSSlots({two,main,off},{AGI=1},"WARRIOR",60,60)
+    assert(ranks[16][1].item.id==720 and ranks[17][1].item.id==722)
+    assert(ranks[16][2].value==60,"A one-hand alternative includes its best compatible off hand")
+    for _,w in ipairs({two,main,off}) do byID[w.item.id]=w.item end
+    local player={class="WARRIOR",level=60}
+    assert(B.SetTarget(1,17,722,player))
+    local targets=B.Targets(1,ranks,{}, {AGI=1})
+    assert(targets[16].item.id==721 and targets[17].item.id==722,"An off-hand target changes the automatic main-hand choice")
+    assert(not B.SetTarget(1,16,720,player),"Conflicting manual weapons cannot form a set")
+    assert(B.SetTarget(1,17,nil,player) and B.Targets(1,ranks,{},{AGI=1})[16].item.id==720)
+
+    local rings={}
+    for i=1,3 do
+        local id=730+i
+        local ring={id=id,name="Ring "..i,link="item:"..id,equip="INVTYPE_FINGER",classID=4,subclassID=0,stats={AGI=4-i},unique=true}
+        byID[id]=ring
+        rings[i]={key=id,item=ring}
+    end
+    ranks=P.RankBiSSlots(rings,{AGI=1},"WARRIOR",60,60)
+    assert(ranks[11][1].item.id==731 and ranks[12][1].item.id==732)
+    assert(B.SetTarget(1,11,732,player))
+    assert(B.Targets(1,ranks,{},{AGI=1})[12].item.id==731,"Pinning the second ring in slot one frees the strongest ring for slot two")
+    assert(not B.SetTarget(1,12,732,player),"A unique ring cannot be planned twice")
+end
+print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker, native item links and dual-spec BiS")

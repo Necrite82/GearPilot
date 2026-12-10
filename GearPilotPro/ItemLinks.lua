@@ -39,6 +39,11 @@ function I.Show(owner, item)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(ref)
     if GameTooltip.AddLine then
+        local notes = owner.gpItemNotes and owner.gpItemNotes(item)
+        if notes and #notes > 0 then
+            GameTooltip:AddLine(GP.L("Where to get it"), .88, .69, .31)
+            for _, line in ipairs(notes) do GameTooltip:AddLine(line, .83, .85, .89, true) end
+        end
         GameTooltip:AddLine(GP.L("Click to inspect · Shift-click to link"), .62, .67, .72)
     end
     GameTooltip:Show()
@@ -94,9 +99,10 @@ function I.Hotspot(parent, target, onOpen)
     return button
 end
 
-function I.Set(button, item)
-    if button.gpItem ~= item then I.Hide(button) end
+function I.Set(button, item, notes)
+    if button.gpItem ~= item or button.gpItemNotes ~= notes then I.Hide(button) end
     button.gpItem = item
+    button.gpItemNotes = notes
     button:SetShown(I.Reference(item) ~= nil)
 end
 
@@ -132,7 +138,7 @@ function I.Text(parent, region, parts)
                 button:SetPoint("TOPLEFT", region, "TOPLEFT", left, 0)
                 button:SetPoint("BOTTOMLEFT", region, "BOTTOMLEFT", left, 0)
                 button:SetWidth(right - left)
-                I.Set(button, item)
+                I.Set(button, item, part.notes)
             end
         end
         prefix = prefix .. label

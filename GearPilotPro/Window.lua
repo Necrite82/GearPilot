@@ -13,6 +13,7 @@ local function number(v)
 end
 local function signed(v) return (v >= 0 and "+" or "-") .. number(math.abs(v)) end
 local I = GP.ItemLinks
+local Bis = GP.BisPlans
 local function tooltip(owner, title, lines)
     owner:HookScript("OnEnter", function()
         GameTooltip:SetOwner(owner, "ANCHOR_BOTTOM")
@@ -201,6 +202,7 @@ local navIcons = {
     upgrades = "Interface\\Icons\\INV_Sword_04", quests = "Interface\\Icons\\INV_Misc_Note_01",
     dungeons = "Interface\\Icons\\INV_Misc_Head_Dragon_01", shop = "Interface\\Icons\\INV_Misc_Coin_02",
     auction = "Interface\\Icons\\INV_Misc_Coin_04", wishlist = "Interface\\Icons\\INV_Misc_Note_06",
+    bis = "Interface\\Icons\\INV_Helmet_06",
     bags = "Interface\\Icons\\INV_Misc_Bag_08", gear = "Interface\\Icons\\INV_Chest_Cloth_17",
     settings = "Interface\\Icons\\INV_Misc_Gear_01", help = "Interface\\Icons\\INV_Misc_QuestionMark",
     route = "Interface\\Icons\\INV_Misc_Map_01",
@@ -246,11 +248,13 @@ end
 local mainPages = {
     { key = "upgrades", label = L("Best upgrades") }, { key = "route", label = L("Quest route") }, { key = "quests", label = L("Quests") },
     { key = "dungeons", label = L("Dungeons") }, { key = "raids", label = L("Raids") }, { key = "shop", label = L("Buy & craft") },
-    { key = "auction", label = L("Auction house") }, { key = "wishlist", label = L("Wishlist") },
+    { key = "auction", label = L("Auction house") }, { key = "bis", label = "BiS" }, { key = "wishlist", label = L("Wishlist") },
     { key = "bags", label = L("Bags") }, { key = "gear", label = L("Equipped gear") },
 }
 for i, page in ipairs(mainPages) do
-    navButton(page.key, page.label):SetPoint("TOPLEFT", side, "TOPLEFT", 8, -124 - (i - 1) * 34)
+    local b=navButton(page.key,page.label)
+    b:SetHeight(30)
+    b:SetPoint("TOPLEFT",side,"TOPLEFT",8,-124-(i-1)*31)
 end
 navButton("settings", L("Settings")):SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 8, 96)
 navButton("help", L("Help")):SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 8, 60)
@@ -339,6 +343,8 @@ U.routeOptions:SetPoint("TOPRIGHT", header, "TOPRIGHT", -12, -43)
 U.routeOptions:Hide()
 local function setting(path)
     local s = GP.settings
+    if path=="bisGroup" then return Bis.Group() end
+    if path=="bisPhase" then return Bis.Plan(Bis.Group()).phase end
     if path:find("%.") then
         local a, b = path:match("([^.]+)%.(.+)")
         return s[a] and s[a][b]
@@ -348,6 +354,7 @@ local function setting(path)
 end
 local function setSetting(path, value)
     local s = GP.settings
+    if path=="bisPhase" then Bis.Plan(Bis.Group()).phase=value;return end
     if path == "routeMode" then
         GP.QuestRoute.SetMode(value)
         return
@@ -502,14 +509,15 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
 routeActions.when = function() return routeView() == "route" end
 segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" } }, "views.gear", "worn")
 segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
-segmentPill({ "wishlist" }, "View", 130, { { "list", "My wishlist" }, { "bis", "BIS (calculated)" } }, "views.wishlist", "list")
-local bisTarget = segmentPill({ "wishlist" }, "BIS for", 110, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisTarget", "now")
-bisTarget.when = function() return (GP.settings.views.wishlist or "list") == "bis" end
-local share = actionPill({ "wishlist" }, "Share", 90, { { "Export", function() GP.Wish.Dialog("export", P.ExportWishlist(GP.Wish.List())) end },
+segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
+segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
+segmentPill({ "bis" }, "Sort", 98, { {"slot","Slot"}, {"gain","Upgrade"} }, "bisSort", "slot")
+actionPill({ "bis" }, "Slots", 132, {
+    { "Expand all", function() Bis.SetAll(Bis.Group(),true);GP.Render() end },
+    { "Collapse all", function() Bis.SetAll(Bis.Group(),false);GP.Render() end },
+})
+actionPill({ "wishlist" }, "Share", 90, { { "Export", function() GP.Wish.Dialog("export", P.ExportWishlist(GP.Wish.List())) end },
     { "Import", function() GP.Wish.Dialog("import") end } })
-share.when = function() return (GP.settings.views.wishlist or "list") == "list" end
-local adopt = actionPill({ "wishlist" }, "List", 190, { { "Take over as goals", function() if GP.AdoptBis then GP.AdoptBis() end end } })
-adopt.when = function() return (GP.settings.views.wishlist or "list") == "bis" end
 
 -- Slot filter: a menu button with an arrow, so it reads as a choice list ("Filter: slot").
 local slotGroups = {
@@ -517,16 +525,22 @@ local slotGroups = {
     { "17", "Off hand", { 17 } }, { "18", "Ranged slot", { 18 } }, { "1", "Head", { 1 } }, { "2", "Neck", { 2 } },
     { "3", "Shoulders", { 3 } }, { "15", "Back", { 15 } }, { "5", "Chest", { 5 } }, { "9", "Wrists", { 9 } },
     { "10", "Hands", { 10 } }, { "6", "Waist", { 6 } }, { "7", "Legs", { 7 } }, { "8", "Feet", { 8 } },
-    { "rings", "Rings", { 11, 12 } }, { "trinkets", "Trinkets", { 13, 14 } },
+    { "rings", "Rings", { 11, 12 } }, { "11", "Ring 1", { 11 } }, { "12", "Ring 2", { 12 } },
+    { "trinkets", "Trinkets", { 13, 14 } }, { "13", "Trinket 1", { 13 } }, { "14", "Trinket 2", { 14 } },
 }
 local function slotGroup()
-    local key = GP.settings and GP.settings.slotFilter or "all"
+    local s=GP.settings
+    local key=s and s.slotFilter or "all"
     for _, group in ipairs(slotGroups) do
         if group[1] == key then return group end
     end
     return slotGroups[1]
 end
 function GP.SlotAllowed(slot)
+    if GP.settings and GP.settings.page=="bis" then
+        local slots=Bis.View(Bis.Group()).slots
+        return not slots or slots[slot]==true
+    end
     local group = slotGroup()
     if not group[3] then return true end
     for _, value in ipairs(group[3]) do
@@ -534,7 +548,7 @@ function GP.SlotAllowed(slot)
     end
     return false
 end
-local slotPill = pill({ "upgrades", "quests", "dungeons", "shop", "auction", "bags", "wishlist" }, "Filter: slot")
+local slotPill = pill({ "upgrades", "quests", "dungeons", "shop", "auction", "bags", "wishlist", "bis" }, "Filter: slot")
 U.slotButton = S.Button(slotPill, 150, 24, "", function() U.slotMenu:SetShown(not U.slotMenu:IsShown()) end)
 U.slotButton:SetPoint("TOPLEFT", slotPill, "TOPLEFT", slotPill.captionWidth, -3)
 U.slotArrow = U.slotButton:CreateTexture(nil, "OVERLAY")
@@ -545,16 +559,29 @@ slotPill:SetWidth(slotPill.captionWidth + 154)
 U.slotMenu = S.Surface(frame, "raised")
 U.slotMenu:SetFrameStrata("DIALOG")
 U.slotMenu:SetPoint("TOPRIGHT", U.slotButton, "BOTTOMRIGHT", 0, -4)
-U.slotMenu:SetSize(186, 12 + #slotGroups * 26)
+local slotMenuRows=math.ceil(#slotGroups/2)
+U.slotMenu:SetSize(358,12+slotMenuRows*26)
 U.slotMenu:Hide()
 U.slotItems = {}
 for i, group in ipairs(slotGroups) do
     local b = S.Button(U.slotMenu, 170, 24, L(group[2]), function()
-        GP.settings.slotFilter = group[1]
-        U.slotMenu:Hide()
+        if GP.settings.page=="bis" then
+            local view=Bis.View(Bis.Group())
+            if not group[3] then view.slots=nil
+            else
+                local all=view.slots~=nil
+                for _,slot in ipairs(group[3]) do all=all and view.slots[slot]==true end
+                view.slots=view.slots or {}
+                for _,slot in ipairs(group[3]) do view.slots[slot]=not all or nil end
+                if not next(view.slots) then view.slots=nil end
+            end
+        else
+            GP.settings.slotFilter=group[1]
+            U.slotMenu:Hide()
+        end
         GP.Render()
     end)
-    b:SetPoint("TOPLEFT", U.slotMenu, "TOPLEFT", 8, -6 - (i - 1) * 26)
+    b:SetPoint("TOPLEFT", U.slotMenu, "TOPLEFT", 8+math.floor((i-1)/slotMenuRows)*172, -6-((i-1)%slotMenuRows)*26)
     b.key = group[1]
     U.slotItems[i] = b
 end
@@ -604,15 +631,30 @@ local function barRows(page, top, collapsed)
     end
     if slotPill:IsShown() then
         local group = slotGroup()
-        U.slotButton:SetText(L(group[2]))
-        if group[1] == "all" then
+        local selected=page=="bis" and Bis.View(Bis.Group()).slots or nil
+        local label=L(group[2])
+        if page=="bis" then
+            local count,first=0,nil
+            for slot in pairs(selected or {}) do count=count+1;first=slot end
+            label=count==0 and L("All slots") or count==1 and L(P.slotNames[first]) or (L("%d slots")):format(count)
+        end
+        U.slotButton:SetText(label)
+        if (page=="bis" and not selected) or (page~="bis" and group[1]=="all") then
             U.slotButton:SetBackdropColor(.114, .133, .165, 1)
-            local label = U.slotButton:GetFontString()
-            if label then label:SetTextColor(.84, .83, .79) end
+            local font = U.slotButton:GetFontString()
+            if font then font:SetTextColor(.84, .83, .79) end
         else
             S.Primary(U.slotButton)
         end
-        for _, b in ipairs(U.slotItems) do S.Segment(b, b.key == group[1]) end
+        for i,b in ipairs(U.slotItems) do
+            local active=b.key==group[1]
+            if page=="bis" then
+                local slots=slotGroups[i][3]
+                active=not slots and not selected or (slots~=nil and selected~=nil)
+                for _,slot in ipairs(slots or {}) do active=active and selected[slot]==true end
+            end
+            S.Segment(b,active)
+        end
     else
         U.slotMenu:Hide()
     end
@@ -655,6 +697,7 @@ local function drawRows()
         local r, data = row(used), st.list[i]
         r.key = data.key or data.entry.key
         r.selectable = not data.section
+        r.bisSlot=data.bisHeader and data.slot or nil
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", U.listContent, "TOPLEFT", 0, -(i - 1) * 46)
         r:SetWidth(st.width)
@@ -691,7 +734,11 @@ function row(i)
     r.value:SetPoint("TOPRIGHT", r, "TOPRIGHT", -10, -14)
     r:SetScript("OnClick", function(self)
         if not self.selectable then return end
-        GP.selected[GP.settings.page .. (GP.view or "")] = self.key
+        GP.selected[U.listState.context] = self.key
+        if self.bisSlot then
+            local view=Bis.View(Bis.Group())
+            view.open[self.bisSlot]=not view.open[self.bisSlot]
+        end
         GP.Render()
     end)
     r:SetScript("OnEnter", function(self)
@@ -811,28 +858,39 @@ local function sourceLine2(kind, title, sub, buttonText, callback, mapCallback, 
     local width = (U.detail:GetWidth() or 300) - 24 - indent
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12 + indent, -detailY)
-    f:SetSize(width, 38)
     f:SetBackdropColor(.122, .141, .172, 1)
     f.icon:SetTexture(SOURCE_ICONS[kind] or SOURCE_ICONS.world)
     -- The quest hover only where a line is a quest (fewer frames for long loot lists).
     if questID and not rawget(f, "quest") then f.quest = GP.QuestInfo.Hotspot(f, f.icon) end
     GP.QuestInfo.Set(rawget(f, "quest"), questID, questTitle)
-    local reserved = 160 + (mapCallback and 66 or 0)
-    f.title:SetWidth(width - reserved)
-    f.sub:SetWidth(width - reserved)
+    local wrap=GP.settings.page=="bis"
+    f.icon:ClearAllPoints()
+    f.icon:SetPoint(wrap and "TOPLEFT" or "LEFT",f,wrap and "TOPLEFT" or "LEFT",8,wrap and -8 or 0)
+    local reserved=wrap and 46 or (46+(callback and 116 or 0)+(mapCallback and 66 or 0))
+    f.title:SetWidth(math.max(55,width-reserved))
+    f.sub:SetWidth(math.max(55,width-reserved))
+    f.title:SetWordWrap(wrap);f.sub:SetWordWrap(wrap)
     f.title:SetText(title or "")
     f.sub:SetText(sub or "")
+    f.sub:ClearAllPoints()
+    local subTop=wrap and 9+math.max(12,f.title:GetStringHeight() or 0) or 21
+    f.sub:SetPoint("TOPLEFT",f,"TOPLEFT",36,-subTop)
+    local height=wrap and math.max(38,subTop+math.max(13,f.sub:GetStringHeight() or 0)+((callback or mapCallback) and 34 or 7)) or 38
+    f:SetSize(width,height)
     f.button:SetShown(callback ~= nil)
+    f.button:ClearAllPoints()
+    f.button:SetPoint(wrap and "BOTTOMRIGHT" or "RIGHT",f,wrap and "BOTTOMRIGHT" or "RIGHT",-6,wrap and 6 or 0)
     if callback then
         f.button:SetText(buttonText)
         f.button:SetScript("OnClick", callback)
     end
     f.map:SetShown(mapCallback ~= nil)
     f.map:ClearAllPoints()
-    if callback then f.map:SetPoint("RIGHT", f.button, "LEFT", -6, 0) else f.map:SetPoint("RIGHT", f, "RIGHT", -6, 0) end
+    if callback then f.map:SetPoint("RIGHT", f.button, "LEFT", -6, 0)
+    else f.map:SetPoint(wrap and "BOTTOMRIGHT" or "RIGHT", f, wrap and "BOTTOMRIGHT" or "RIGHT", -6, wrap and 6 or 0) end
     if mapCallback then f.map:SetScript("OnClick", mapCallback) end
     f:Show()
-    detailY = detailY + 42
+    detailY = detailY + height + 4
 end
 
 local function chainTrackerAction(questID, dungeonName, questTitle)
@@ -1012,7 +1070,7 @@ U.chainToggle = S.Button(U.detail, 220, 22, "", nil)
 U.chainToggle:Hide()
 U.chainMap = S.Button(U.detail, 76, 22, L("Map"), nil)
 U.chainMap:Hide()
-local function chainSteps(chain, targetID, upgradeStatus)
+local function chainSteps(chain, targetID, upgradeStatus, embedded)
     if #chain == 0 then return end
     local done, nextIndex = P.ChainStatus(chain)
     local playerLevel = GP.Player().level
@@ -1025,7 +1083,7 @@ local function chainSteps(chain, targetID, upgradeStatus)
     local hasMap, hasRoute, activeIndex
     for _, st in ipairs(chain) do
         if not st.done and not st.skipped then open[#open + 1] = { id = st.id, level = st.level } end
-        if upgradeStatus and st.uiMap and st.x and st.y then
+        if upgradeStatus and not embedded and st.uiMap and st.x and st.y then
             hasMap = true
             if not st.done and not st.skipped and not st.active then hasRoute = true end
         end
@@ -1048,8 +1106,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
     U.progress.track:Show()
     U.progress.fill:SetShown(done > 0)
     detailY = detailY + 12
-    local expanded = GP.chainOpen[targetID] or #chain <= 2
-    local canToggle = #chain > 2
+    local expanded = embedded or GP.chainOpen[targetID] or #chain <= 2
+    local canToggle = not embedded and #chain > 2
     if canToggle then
         U.chainToggle:SetText(expanded and L("Show fewer steps") or (L("Show all %d steps"):format(#chain)))
         U.chainToggle:SetScript("OnClick", function()
@@ -1106,7 +1164,9 @@ local function chainSteps(chain, targetID, upgradeStatus)
             f.line:SetPoint("TOP", f.icon, "BOTTOM", 0, -2)
             f.line:SetHeight(18)
             f.line:SetShown(expanded and i < #chain)
-            local canNavigate = upgradeStatus and not finished and st.uiMap and st.x and st.y
+            local place, action, giver, zone
+            if embedded and not finished then place,action,giver,zone=GP.Route.QuestDestination(st) end
+            local canNavigate = embedded and place or (not embedded and upgradeStatus and not finished and st.uiMap and st.x and st.y)
             local narrow = canNavigate and width < 360
             local right = narrow and 6 or canNavigate and 183 or 110
             f.title:SetWidth(math.max(40, width - 40 - right))
@@ -1119,7 +1179,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
                 or (isNext or st.active) and C.text or C.muted
             f.title:SetTextColor(c[1], c[2], c[3])
             local value = GP.QuestXP.Get(st.id, st.level)
-            f.sub:SetText((upgradeStatus and st.zone and (st.zone .. (st.giver and (" · " .. st.giver) or ""))
+            f.sub:SetText(embedded and action and (L(action)..(giver and (" · "..giver) or "")..(zone and (" · "..zone) or ""))
+                or (upgradeStatus and st.zone and (st.zone .. (st.giver and (" · " .. st.giver) or ""))
                 or ((st.giver or (upgradeStatus and L("Quest giver unknown") or "?")) .. (st.zone and (", " .. st.zone) or "")))
                 .. ((not finished and value.xp and value.xp > 0) and (" · " .. GP.QuestXP.Text(value.xp)) or ""))
             local badge, bc = "", C.muted
@@ -1145,7 +1206,8 @@ local function chainSteps(chain, targetID, upgradeStatus)
             if canNavigate then
                 f.waypoint:ClearAllPoints()
                 f.waypoint:SetPoint("RIGHT", f, "RIGHT", -5, narrow and -16 or 0)
-                f.waypoint:SetScript("OnClick", function() GP.Route.ToGiver(st.id) end)
+                f.waypoint:SetScript("OnClick", embedded and function() GP.Route.ToSpot(place,st.title,L(action)) end
+                    or function() GP.Route.ToGiver(st.id) end)
             end
             f:Show()
             detailY = detailY + (narrow and 60 or 42)
@@ -1155,6 +1217,7 @@ end
 
 local function resetDetail()
     closeDetailTooltip(U.detailIconHover)
+    U.detailIconHover.gpItemNotes = nil
     I.ClearText(U.detail)
     I.Set(U.detailItemName, nil)
     U.detailKicker:Hide()
@@ -1311,10 +1374,11 @@ local function showHead(icon, name, sub, link, kicker)
     U.detailSub:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 60, -(14 + inset + titleHeight))
     detailY = math.max(58 + inset, 22 + inset + titleHeight + (U.detailSub:GetStringHeight() or 14))
 end
-local function showItemHead(item, sub)
+local function showItemHead(item, sub, notes)
     showHead(item and item.icon, item and (S.QualityColor(item.quality) .. (item.name or "?") .. "|r") or L("No item equipped"),
         sub, I.Reference(item))
-    I.Set(U.detailItemName, item)
+    I.Set(U.detailItemName, item, notes)
+    U.detailIconHover.gpItemNotes = notes
 end
 local function percentText(gain, base)
     if not base or base <= 0 then return "" end
@@ -1559,31 +1623,91 @@ end
 local function chanceLabel(src)
     return L("Drop chance") .. " " .. (GP.Sources.ChanceText(src) or L("unknown"))
 end
-local function showSources(id, item)
+function U.BisSourceNotes(item)
+    if not item.id then return end
+    local lines, sources={},GP.Wish.Sources(item.id,true)
+    for i=1,math.min(3,#sources) do
+        local src=sources[i]
+        if src.kind=="quest" then
+            local status,_,chain=GP.Route.QuestAccess(src.questID)
+            local title=GP.Sources.QuestTitle(src.questID,src.name)
+            local prefix=#chain>1 and (L("Quest chain").." · "..(L("%d steps")):format(#chain)) or L("Quest reward")
+            lines[#lines+1]=prefix.." · "..title.." · "..status
+        elseif src.kind=="dungeon" then
+            lines[#lines+1]=(src.boss and (src.boss.." · ") or "")..GP.Sources.DungeonName(src).." · "..chanceLabel(src)
+        elseif src.kind=="vendor" or src.kind=="mob" then
+            local spot=ForeverDB and GP.Sources.Spot(ForeverDB,src.npcRef)
+            local zone=GP.Sources.MapName(GP.Sources.MapPoint(spot))
+            lines[#lines+1]=L(src.kind=="vendor" and "Vendor" or "Mob").." · "..src.name..(zone and (" · "..zone) or "")
+        elseif src.kind=="craft" then
+            lines[#lines+1]=L(professionNames[src.profession] or src.profession or "Recipe").." · "..(src.name or item.name)
+        elseif src.kind=="world" then
+            lines[#lines+1]=L("World drop")
+        end
+    end
+    if #sources>3 then lines[#lines+1]=(L("+%d more sources in the item details")):format(#sources-3) end
+    if #lines==0 then lines[1]=GP.Sources.Database() and L("No known source yet.") or L("ForeverDB missing") end
+    return lines
+end
+
+local function showSources(id, item, bis)
     section(L("Where to get it"))
-    local sources = GP.Wish.Sources(id)
+    local sources = GP.Wish.Sources(id, bis)
     local cp = GP.CraftPilot()
     local db = ForeverDB
     for _, src in ipairs(sources) do
         if src.kind == "quest" then
             local status, step, chain = GP.Route.QuestAccess(src.questID)
             local title = GP.Sources.QuestTitle(src.questID, src.name)
-            sourceLine2("quest", title, L("Quest") .. " · " .. (L("Level %d")):format(src.level or 0)
-                .. (src.giver and (" · " .. src.giver) or "") .. (src.zone and (", " .. src.zone) or "") .. " · " .. status,
-                step and L("Next step") or nil,
-                step and function() GP.Route.ToGiver(step.id) end or nil,
-                function() if #chain > 1 then GP.Map.Chain(src.questID) else GP.Map.Quests(title, { src.questID }) end end,
-                nil, src.questID, src.name)
+            local sub=L("Quest") .. " · " .. (L("Level %d")):format(src.level or 0)
+                .. (src.giver and (" · " .. src.giver) or "") .. (src.zone and (", " .. src.zone) or "") .. " · " .. status
+            local button, go, map
+            if bis then
+                local index,done=GP.Route.NextNeeded(chain)
+                local nextStep=index and chain[index]
+                local spot,action
+                if nextStep then spot,action=GP.Route.QuestDestination(nextStep) end
+                if nextStep and action then sub=sub.."\n"..L(action).." · "..nextStep.title end
+                if #chain>1 then
+                    local questKey=id..":"..src.questID
+                    local open=U.bisSourceChain==questKey
+                    sub=sub.." · "..(L("%d of %d done")):format(done,#chain)
+                    button=L(open and "Hide quest chain" or "Show quest chain")
+                    go=function() U.bisSourceChain=not open and questKey or nil;GP.Render() end
+                elseif GP.Sources.MapPoint(spot) then
+                    button=L("Waypoint")
+                    go=function() GP.Route.ToSpot(spot,nextStep.title,L(action)) end
+                end
+                map=function() GP.Map.Chain(src.questID,item) end
+            else
+                button=step and L("Next step") or nil
+                go=step and function() GP.Route.ToGiver(step.id) end or nil
+                map=function() if #chain>1 then GP.Map.Chain(src.questID) else GP.Map.Quests(title,{src.questID}) end end
+            end
+            sourceLine2("quest",title,sub,button,go,map,nil,src.questID,src.name)
+            if bis and #chain>1 and U.bisSourceChain==id..":"..src.questID then
+                chainSteps(chain,src.questID,nil,true)
+            end
         elseif src.kind == "dungeon" then
             local entrance = db and GP.Sources.Entrance(db, src.name)
             local dungeonName = GP.Sources.DungeonName(src)
             sourceLine2("dungeon", dungeonName .. (src.raid and (" (" .. L("raid") .. ")") or ""),
                 (src.boss or "?") .. " · " .. chanceLabel(src), entrance and L("Entrance") or nil,
                 entrance and function() GP.Route.ToSpot(entrance, dungeonName, src.boss) end or nil,
-                entrance and function() GP.Map.Place(dungeonName, dungeonName, L("Entrance"), nil, entrance) end or nil)
-        elseif src.kind == "vendor" then
-            sourceLine2("vendor", src.name, L("Vendor"), L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Vendor"), src.npcRef, nil, item) end)
+                entrance and function() GP.Map.Place(dungeonName, dungeonName, L("Entrance"), nil, entrance, item) end or nil)
+        elseif src.kind == "vendor" or src.kind == "mob" then
+            local spot=bis and db and GP.Sources.Spot(db,src.npcRef)
+            local map=GP.Sources.MapPoint(spot)
+            local canNavigate=not bis or map
+            local zone=GP.Sources.MapName(map)
+            local category=L(src.kind=="vendor" and "Vendor" or "Mob")
+            local sub=category..(zone and (" · "..zone) or "")
+            if src.kind=="mob" then
+                sub=sub..(src.level and (" · "..(L("Level %d")):format(src.level)) or "").." · "..chanceLabel(src)
+            end
+            sourceLine2(src.kind,src.name,sub,
+                canNavigate and L("Waypoint") or nil, canNavigate and function() GP.Route.ToNPC(src.npcRef,item and item.name or src.name) end or nil,
+                canNavigate and function() GP.Map.Place(item and item.name or src.name,src.name,category,src.npcRef,spot or nil,item,src.kind) end or nil)
         elseif src.kind == "craft" then
             local known = GP.Professions()[src.profession]
             sourceLine2("craft", src.name, L(professionNames[src.profession] or src.profession)
@@ -1597,10 +1721,6 @@ local function showSources(id, item)
                 sourceLine2("craft", L("Production project"), L("Reserve materials and build the shopping list in CraftPilot."),
                     L("Plan"), function() GP.PlanCraftedUpgrade(src.profession, src.recipeID, id) end, nil, 24)
             end
-        elseif src.kind == "mob" then
-            sourceLine2("mob", src.name, L("Mob") .. (src.level and (" · " .. (L("Level %d")):format(src.level)) or "") .. " · " .. chanceLabel(src),
-                L("Waypoint"), function() GP.Route.ToNPC(src.npcRef, item and item.name or src.name) end,
-                function() GP.Map.Place(item and item.name or src.name, src.name, L("Mob"), src.npcRef, nil, item) end)
         elseif src.kind == "world" then
             sourceLine2("world", L("World drop"), (L("from level %d")):format(src.level or 1))
         end
@@ -1631,13 +1751,10 @@ local function showWish(data, profile)
     else first = { label = L("Score gain"), value = "…", color = C.muted, emphasis = true } end
     S.Metrics(U.detail, {
         first,
-        { label = data.bis and L("Score") or L("Required level"), value = data.bis and number(data.score or 0) or tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
         { label = L("Auction price"), value = money(GP.AuctionPrice(id)), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
-    if data.bis then
-        detailLine("GameFontDisableSmall", L("Calculated by GearPilot with your profile's weights; not an official BIS list. Set bonuses and random effects are not scored."), { .92, .66, .35 })
-    end
     local note = GP.Skills.Note(item)
     if note then detailLine("GameFontHighlightSmall", "|cffeba85a" .. note .. "|r") end
     if GP.Wish.Has(id) then
@@ -1660,6 +1777,109 @@ local function showWish(data, profile)
     if result and result.current then
         section(L("Values compared"))
         statLines(P.Diff(item, result.current), profile)
+    end
+end
+
+function U.EditBisTarget(data)
+    if not U.bisEdit then
+        local dialog=S.Surface(frame,"raised")
+        dialog:SetSize(400,148)
+        dialog:SetPoint("CENTER",frame,"CENTER",0,0)
+        dialog:SetFrameStrata("DIALOG")
+        dialog:SetToplevel(true)
+        dialog:EnableMouse(true)
+        dialog.title=S.Text(dialog,"GameFontNormal",16,13,370)
+        dialog.box=CreateFrame("EditBox",nil,dialog,"InputBoxTemplate")
+        dialog.box:SetSize(360,24)
+        dialog.box:SetPoint("TOPLEFT",dialog,"TOPLEFT",17,-42)
+        dialog.box:SetAutoFocus(false)
+        dialog.box:SetMaxLetters(320)
+        dialog.note=S.Text(dialog,"GameFontHighlightSmall",16,76,366)
+        local function apply()
+            local edit=dialog.data
+            local ok,message,arg=Bis.SetTarget(edit.group,edit.slot,dialog.box:GetText(),edit.player,edit.known)
+            if not ok then dialog.note:SetText(L(message):format(arg or ""));return end
+            dialog:Hide()
+            GP.Render()
+        end
+        local save=S.Button(dialog,130,26,L("Save target"),apply)
+        S.Primary(save)
+        save:SetPoint("BOTTOMRIGHT",dialog,"BOTTOMRIGHT",-16,12)
+        local cancel=S.Button(dialog,104,26,L("Cancel"),function() dialog:Hide() end)
+        cancel:SetPoint("RIGHT",save,"LEFT",-8,0)
+        dialog.box:SetScript("OnEnterPressed",apply)
+        dialog.box:SetScript("OnEscapePressed",function() dialog:Hide() end)
+        dialog:SetScript("OnHide",function() dialog.box:ClearFocus() end)
+        U.bisEdit=dialog
+    end
+    local dialog=U.bisEdit
+    dialog.data=data
+    dialog.title:SetText(L("Own target").." · "..L(P.slotNames[data.slot]))
+    local old=Bis.Plan(data.group).goals[data.slot]
+    dialog.box:SetText(old and tostring(old):match("item:(%d+)") or "")
+    dialog.note:SetText(L("Paste an item link or enter the item ID."))
+    dialog:Show()
+    dialog:Raise()
+    dialog.box:SetFocus()
+    dialog.box:HighlightText()
+end
+
+function U.ShowBis(data)
+    local slot,item=data.slot,data.item
+    local target=data.target
+    local label=L(P.slotNames[slot])
+    local view=Bis.View(data.group)
+    if item and item.name then
+        local stamp=data.rank and (L("Rank %d")):format(data.rank) or data.status and L(data.status)
+        showItemHead(item,label..(stamp and (" · "..stamp) or ""),U.BisSourceNotes)
+    else
+        showHead("Interface\\Icons\\INV_Helmet_06",label,
+            item and L("Loading item data …") or data.twoHand and L("Two-hand weapon planned") or L("No computed target"))
+    end
+    local function own() U.EditBisTarget(data) end
+    local reset
+    if target and target.manual then
+        reset={L("Use automatic"),function() Bis.SetTarget(data.group,slot,nil,data.player);view.error=nil;GP.Render() end,130}
+    end
+    if data.rank and not data.bisHeader then
+        actions({L("Set as target"),function()
+            local ok,message,arg=Bis.SetTarget(data.group,slot,I.Reference(item) or item.id,data.player,data.known)
+            view.error=not ok and {slot=slot,text=L(message):format(arg or "")} or nil
+            GP.Render()
+        end,132},{L("Own item …"),own,120})
+    else
+        actions({L("Own item …"),own,132},reset)
+    end
+    if view.error and view.error.slot==slot then detailLine("GameFontHighlightSmall",view.error.text,C.red) end
+    local bySource=view.sourceOrder[slot]==true
+    tools({{L(bySource and "Sort this slot by rank" or "Sort this slot by source"),function()
+        view.sourceOrder[slot]=not bySource
+        view.open[slot]=true
+        GP.Render()
+    end,220}})
+    if data.worn and data.worn.name then
+        itemLine(data.worn,L(data.outfit=="active" and "Worn now" or "Last outfit in this build"))
+    elseif data.outfit=="unseen" then
+        detailLine("GameFontHighlightSmall",L("Activate this build once to record its equipment."),C.muted)
+    end
+    if not data.profile then
+        detailLine("GameFontHighlightSmall",L("Activate this build once to read its talents."),C.muted)
+    elseif not GP.Sources.Database() then
+        detailLine("GameFontHighlightSmall",L("ForeverDB missing"),C.muted)
+    end
+    if data.result and data.result.gain and not data.result.worn then
+        detailLine("GameFontHighlightSmall",L("Score gain").."  "..signed(data.result.gain).."  "..percentText(data.result.gain,data.result.base),
+            data.result.gain>=0 and C.green or C.red)
+    end
+    if data.gap and data.gap>0 then
+        detailLine("GameFontHighlightSmall",(L("%s points behind rank 1")):format(number(data.gap)),C.muted)
+    end
+    if item and item.name and item.id then
+        showSources(item.id,item,true)
+        if data.result and data.result.current then
+            section(L("Values compared"))
+            statLines(P.Diff(item,data.result.current),data.profile)
+        end
     end
 end
 
@@ -2445,8 +2665,8 @@ local function renderHelp()
     text("GameFontHighlightSmall", L("Dungeon details: your upgrades and the expected gain of one run, every quest of the dungeon with its chain and best reward, and the loot of every boss (your upgrades bright, wishlist items marked). Dungeons outside your range stay visible, dimmed."))
     text("GameFontHighlightSmall", L("To go: your own list of dungeons to run. Order it, collect every quest you need before the runs in one go (nearest first), and see how often you have been there."))
     text("GameFontHighlightSmall", L("Buy & craft: vendor gear, the auction house (Auctionator prices) and recipes from CraftPilot. Bags: upgrades, and gear that can go."))
-    text("GameFontHighlightSmall", L("Wishlist: add items with the button in any item details or with Ctrl+Alt-click (Alt-click stays with CraftPilot). Every source is listed with a waypoint, the dungeon entrance or the hand-over to CraftPilot. One goal per slot gives your own BIS list; share it as text."))
-    text("GameFontHighlightSmall", L("BIS (calculated): GearPilot works out the best item per slot from quests, dungeons, vendors and crafting with your profile's weights. It is not an official BIS list: set bonuses and random effects are not scored and the weights are provisional."))
+    text("GameFontHighlightSmall", L("Add items to your wishlist in the item details or with Ctrl+Alt-click. Review known sources and share the list as text."))
+    text("GameFontHighlightSmall", L("BiS ranks gear by slot for each talent group. Set your own targets and compare up to five choices per slot. The scores use stat weights and do not include set bonuses or random effects."))
     text("GameFontHighlightSmall", L("Auction house: upgrades from your last Auctionator scan, with how old each price is, a maximum price (presets or your own amount) and a search button while the auction house is open."))
     text("GameFontHighlightSmall", L("Quest chains: steps you skipped (optional or breadcrumb quests) count as done, grey quests are marked, and quests whose alternative you have done are hidden. A Classic quest and its Forever replacement count as one."))
     text("GameFontHighlightSmall", L("Equipped gear, weapon setup: your best two-hand weapon against your best main hand and off hand, from what you wear and carry or from every source in your level range."))
@@ -2466,6 +2686,7 @@ local titles = {
     shop = { "Buy & craft", "Vendors, auction house and crafting" },
     auction = { "Auction house", "Upgrades from your last Auctionator scan" },
     wishlist = { "Wishlist", "Items you want, where they come from and the way there" },
+    bis = { "BiS", "Best gear by slot for your selected build" },
     bags = { "Bags", "Items in your bags that beat what you wear" },
     gear = { "Equipped gear", "Your equipment and its score" },
     route = { "Quest route", "The quests worth most at your level, in an order to do them" },
@@ -2473,13 +2694,10 @@ local titles = {
     help = { "Help", "How GearPilot works" },
 }
 
--- Best in slot, calculated: pool of quest rewards, dungeon drops (with or without raids), vendor items and
--- CraftPilot recipes up to the target level. Cached until the item data is complete.
-local bisCache = {}
 local function sourceShort(row)
     if not row then return "" end
     if row.source == "Quests" then return L("Quest") .. " " .. (row.name or "") end
-    if row.source == "Dungeons" then return GP.Sources.DungeonName(row) end
+    if row.source == "Dungeons" then return (row.boss and (row.boss.." · ") or "")..GP.Sources.DungeonName(row) end
     if row.source == "Vendors" then return L("Vendor: ") .. (row.name or "") end
     if row.source == "Crafted" then return L(professionNames[row.profession] or row.profession or "") end
     return ""
@@ -2490,78 +2708,73 @@ local function raidOpensText(row)
     local opens = name and GP.RaidOpens(name)
     return opens and (" · " .. (L("opens %s (provisional)"):format(opens))) or ""
 end
-function GP.BisList(s, low, high, profile, player, equipped)
-    local target = s.bisTarget or "now"
-    local maxLevel = target == "now" and high or 60
-    local minLevel = target == "now" and math.max(1, player.level - 10) or 45
-    -- The pick depends on the weights (own profile included); owned and the comparison are worked out fresh.
-    local key = table.concat({ target, P.Signature(profile), player.level, maxLevel }, ":")
-    local cached = bisCache[key]
-    local function build(picks)
-        local list = {}
-        for _, best in ipairs(picks) do
-            if GP.SlotAllowed(best.slot) then
-                local id = best.item.id
-                local worn = equipped[best.slot] and equipped[best.slot].id == id
-                list[#list + 1] = { kind = "bis", bis = true, key = "bis:" .. best.slot, id = id, item = best.item, slot = best.slot,
-                    score = best.score, owned = worn or GP.Wish.Owned(id),
-                    result = P.Compare(best.item, equipped, profile, player.class, player.level),
-                    sourceText = sourceShort(best.entry and best.entry.row) .. raidOpensText(best.entry and best.entry.row) }
+function U.BisRows(player, activeProfile, high, equipped)
+    local group=Bis.Group()
+    local profile=GP.Profiles.Groups(player)[group]
+    if not profile and group==GP.Profiles.ActiveGroup() then profile=activeProfile end
+    local gear,outfit=Bis.Outfit(group,equipped)
+    local ranks,known,loading=Bis.Rankings(group,profile,player,high)
+    local targets=Bis.Targets(group,ranks,known,profile)
+    local view=Bis.View(group)
+    local list,headers={},{}
+    local function prepare(data,slot,pick)
+        data.item=pick and pick.item
+        data.entry=pick and pick.entry
+        data.sourceText=sourceShort(data.entry and data.entry.row)..raidOpensText(data.entry and data.entry.row)
+        data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,player.level,slot)
+        data.worn=gear[slot]
+        data.group=group
+        data.known=known
+        data.outfit=outfit
+        data.profile=profile
+        data.player=player
+        data.loading=loading
+        data.target=targets[slot]
+        data.rank=pick and pick.rank
+        return data
+    end
+    for i,sp in ipairs(P.slots) do
+        local slot=sp[1]
+        if GP.SlotAllowed(slot) then
+            local target=targets[slot]
+            local h=prepare({key="slot:"..slot,slot=slot,bisHeader=true,open=view.open[slot],order=i},slot,target)
+            h.status=Bis.Status(target,gear[slot],ranks,slot)
+            h.twoHand=slot==17 and targets[16] and targets[16].item.equip=="INVTYPE_2HWEAPON"
+            local roleGap=h.result and h.result.gain
+            h.gain=roleGap or 0
+            headers[#headers+1]=h
+        end
+    end
+    if GP.settings.bisSort=="gain" then
+        table.sort(headers,function(a,b)
+            if a.gain~=b.gain then return a.gain>b.gain end
+            return a.order<b.order
+        end)
+    end
+    for _,h in ipairs(headers) do
+        list[#list+1]=h
+        if h.open then
+            local alternatives={}
+            local ranking=ranks[h.slot] or {}
+            for n=1,math.min(5,#ranking) do
+                local pick=ranking[n]
+                local row=prepare({key="rank:"..h.slot..":"..pick.item.id,slot=h.slot},h.slot,pick)
+                row.gap=math.max(0,ranking[1].value-pick.value)
+                alternatives[#alternatives+1]=row
             end
-        end
-        return list
-    end
-    if cached and not cached.loading then return build(cached.picks), false, {}, "bis" end
-    local db = GP.Sources.Database()
-    if not db then return {}, false, { missing = true }, "bis" end
-    local rows = {}
-    for _, row in ipairs(GP.Sources.Rows(player.class, player.faction, s.minChance, player.raceBit) or {}) do rows[#rows + 1] = row end
-    local cp = GP.CraftPilot()
-    if cp then
-        GP.craftedRows = GP.craftedRows or GP.Sources.Crafted(cp.CatalogData, db, player.class)
-        for _, row in ipairs(GP.craftedRows) do rows[#rows + 1] = row end
-    end
-    local pool, loading, seen = {}, false, {}
-    for _, row in ipairs(rows) do
-        local info = db.item[row.itemID]
-        local required = info and info[3] or 0
-        local wanted = required <= maxLevel and required >= minLevel and not seen[row.itemID]
-            and (target == "raid" or not (row.raid or row.raidQuest))
-            -- 1.6.1: raid loot only from raids confirmed for WoW Forever (not the Classic ones in the data).
-            and not (row.raid and not GP.ForeverRaid(row.name)) and not (row.raidQuest and not GP.ForeverRaid(row.dungeonQuest))
-        if wanted then
-            -- Cheap check before loading the item: armor type and weapon class from ForeverDB.
-            local light = { classID = info[5], subclassID = info[6], equip = P.inventoryTypes[info[7]], minLevel = required }
-            if light.equip and P.CanUse(light, player.class, math.max(player.level, required)) then
-                seen[row.itemID] = true
-                local item = GP.ItemData(row.itemID)
-                if item.name then
-                    pool[#pool + 1] = { item = item, key = row.itemID, entry = { source = row.source, row = row, choiceGroup = row.choiceGroup } }
-                else
-                    loading = true
-                end
+            if view.sourceOrder[h.slot] then
+                table.sort(alternatives,function(a,b)
+                    if a.sourceText~=b.sourceText then return a.sourceText<b.sourceText end
+                    return a.rank<b.rank
+                end)
             end
+            for _,row in ipairs(alternatives) do list[#list+1]=row end
         end
     end
-    local picks = P.BestInSlot(pool, profile, player.class, player.level, maxLevel)
-    bisCache[key] = { picks = picks, loading = loading }
-    return build(picks), loading, {}, "bis"
-end
-function GP.AdoptBis()
-    local s = GP.settings
-    local player = GP.Player()
-    local low, high = P.Range(player.level, s.below, s.above)
-    local list = GP.BisList(s, low, high, GP.ActiveProfile(), player, GP.ReadGear())
-    local count = 0
-    for _, data in ipairs(list) do
-        if not data.owned then
-            GP.Wish.List()[data.id] = GP.Wish.List()[data.id] or { added = time and time() or 0 }
-            GP.Wish.SetGoal(data.id, true)
-            count = count + 1
-        end
-    end
-    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050GearPilot|r " .. (L("%d BIS items taken over as goals."):format(count))) end
-    GP.Render()
+    list.upgradeCount=#headers
+    list.bisProfile=profile
+    list.bisOutfit=outfit
+    return list,loading,{},"bisplan"
 end
 
 -- What the list of a page shows: kind and data.
@@ -2662,6 +2875,7 @@ local function routeData(player)
 end
 
 local function pageData(page, s, low, high, equipped, profile, player)
+    if page=="bis" then return U.BisRows(player,profile,high,equipped) end
     if page == "route" then return routeData(player) end
     if page == "gear" then
         if (s.views.gear or "worn") ~= "weapons" then return gearRows(equipped, profile), false, {}, "gear" end
@@ -2854,9 +3068,6 @@ local function pageData(page, s, low, high, equipped, profile, player)
             local slots = item and item.equip and P.targetSlots[item.equip]
             return slots and slots[1]
         end
-        if (s.views.wishlist or "list") == "bis" then
-            return GP.BisList(s, low, high, profile, player, equipped)
-        end
         local list, loading = {}, false
         for id, wish in pairs(GP.Wish.List()) do
             local item = GP.ItemData(id)
@@ -2938,10 +3149,6 @@ local function emptyMessage(page, kind, loading, states)
     end
     if loading then return L("Loading item data …") end
     if page == "wishlist" then
-        if kind == "bis" then
-            if loading then return L("Calculating … item data is still loading.") end
-            return GP.Sources.Database() and L("No items found for this target.") or L("ForeverDB missing")
-        end
         if (GP.settings.slotFilter or "all") ~= "all" then return L("No wishlist items for this slot.") end
         return L("Your wishlist is empty. Add items with the button in any item details or with Ctrl+Alt-click on an item.")
     end
@@ -2982,6 +3189,8 @@ function fillRow(r, kind, data, width, list)
     r.icon:SetDesaturated(false)
     r.icon:SetAlpha(1)
     color(r.name, C.text)
+    color(r.sub, C.muted)
+    r.value:SetWidth(kind=="bisplan" and 92 or 70)
     r.name:SetWidth(width - 120)
     r.sub:SetWidth(width - 120)
     if data.section then
@@ -2990,6 +3199,28 @@ function fillRow(r, kind, data, width, list)
         color(r.name, C.gold)
         r.sub:SetText("")
         r.value:SetText("")
+    elseif kind=="bisplan" then
+        if data.bisHeader then
+            nameItem=nil
+            local reached=data.status=="BIS equipped" or data.status=="Target equipped"
+            r.icon:SetTexture(item and item.icon or reached and "Interface\\RaidFrame\\ReadyCheck-Ready" or
+                (data.open and "Interface\\Buttons\\UI-MinusButton-Up" or "Interface\\Buttons\\UI-PlusButton-Up"))
+            r.icon:SetAlpha(reached and .63 or .87)
+            r.name:SetText((data.open and "−  " or "+  ")..L(P.slotNames[data.slot]))
+            color(r.name,reached and C.muted or C.text)
+            color(r.sub,reached and C.muted or C.text)
+            if item then I.Text(r,r.sub,{{item=item,text=item.name or L("Loading item data …"),notes=U.BisSourceNotes}})
+            else r.sub:SetText(data.twoHand and L("Two-hand weapon planned") or L("No computed target")) end
+            r.value:SetText(data.status and L(data.status) or data.gain>0 and signed(data.gain) or "")
+            color(r.value,reached and C.muted or data.status and C.gold or C.green)
+        else
+            r.icon:SetTexture(item.icon)
+            r.name:SetText("#"..data.rank.."  "..S.QualityColor(item.quality)..item.name.."|r")
+            r.sub:SetText(data.sourceText)
+            local selected=data.target and data.target.item.id==item.id
+            r.value:SetText(selected and L("goal") or data.gap>0 and ("-"..number(data.gap)) or "")
+            color(r.value,selected and C.gold or C.muted)
+        end
     elseif kind == "gear" then
         r.icon:SetTexture(item and item.icon or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
         r.name:SetText(item and (S.QualityColor(item.quality) .. (item.name or L("Loading item data …")) .. "|r")
@@ -3016,12 +3247,11 @@ function fillRow(r, kind, data, width, list)
             r.value:SetText(signed(diff))
             color(r.value, diff > 0 and C.green or diff < 0 and C.red or C.muted)
         end
-    elseif kind == "wish" or kind == "bis" then
+    elseif kind == "wish" then
         r.icon:SetTexture(item.icon)
         r.name:SetText(S.QualityColor(item.quality) .. item.name .. "|r")
         local wish = GP.Wish.List()[data.id]
         local status = data.owned and ("|cff85d6a0" .. L("received") .. "|r") or (wish and wish.goal and ("|cffe0b050" .. L("goal") .. "|r"))
-            or (kind == "bis" and wish and L("on wishlist")) or nil
         local where = data.sourceText or ""
         r.sub:SetText(slotText(item, data.slot) .. (status and (" · " .. status) or "") .. (where ~= "" and (" · " .. where) or ""))
         local result = data.result
@@ -3194,8 +3424,9 @@ function fillRow(r, kind, data, width, list)
     end
     if r.gpItem ~= iconItem then I.Hide(r) end
     r.gpItem = iconItem
-    I.Set(r.itemIcon, iconItem)
-    I.Set(r.itemName, nameItem)
+    r.gpItemNotes = kind=="bisplan" and U.BisSourceNotes or nil
+    I.Set(r.itemIcon, iconItem, r.gpItemNotes)
+    I.Set(r.itemName, nameItem, r.gpItemNotes)
 end
 
 function GP.Render()
@@ -3236,6 +3467,8 @@ function GP.Render()
         b.badge:SetText("")
     end
     U.profileButton:SetText(L(profile.name) .. (s.autoProfile and (" · " .. L("auto")) or ""))
+    U.profileButton:SetEnabled(page~="bis")
+    if page=="bis" then U.profileMenu:Hide() end
     if U.profileMenu:IsShown() then U.renderProfileMenu() end
     local className = UnitClass("player")
     U.character:SetText(("%s · %s"):format(className or "", (L("Level %d")):format(player.level)))
@@ -3296,15 +3529,16 @@ function GP.Render()
     if mainRoute then U.pageSub:SetText(L("Next tasks"))
     elseif page == "route" and GP.routeSummary then U.pageSub:SetText(GP.routeSummary) end
     if page == "upgrades" then U.pageSub:SetText((L("Profile: %s")):format(L(profile.name))) end
-    if page == "wishlist" then
-        if kind == "bis" then
-            U.pageSub:SetText(L("Best in slot calculated by GearPilot with your profile (not an official list)"))
-        elseif GP.wishSummary then
-            U.pageSub:SetText(L(titles[page][2]) .. "  ·  " .. GP.wishSummary)
-        end
+    if page=="bis" then
+        local build=list.bisProfile and L(list.bisProfile.name) or L("Talent build unavailable")
+        local status=list.bisOutfit=="active" and L("Worn now") or list.bisOutfit=="saved" and L("Last outfit in this build") or L("Outfit not recorded")
+        U.profileButton:SetText(build)
+        U.pageSub:SetText(build.." · "..status..(loading and (" · "..L("Loading item data …")) or ""))
+    elseif page=="wishlist" and GP.wishSummary then
+        U.pageSub:SetText(L(titles[page][2]) .. "  ·  " .. GP.wishSummary)
     end
     GP.view = kind
-    local selectKey = page .. kind
+    local selectKey = page .. kind .. (page=="bis" and Bis.Group() or "")
 
     -- List
     local width = listW - 32
@@ -3365,8 +3599,10 @@ function GP.Render()
         showGear(found, profile)
     elseif kind == "weapons" then
         showWeapons(found, profile)
-    elseif kind == "wish" or kind == "bis" then
+    elseif kind == "wish" then
         showWish(found, profile)
+    elseif kind=="bisplan" then
+        U.ShowBis(found)
     elseif kind == "zone" then
         showZone(found)
     elseif kind == "dungeon" then
@@ -3408,7 +3644,9 @@ local restored = false
 function GP.Open(page)
     if not restored then restored = true; GP.RestoreWindow() end
     if page then GP.settings.page = page end
+    if U.bisEdit and page~="bis" then U.bisEdit:Hide() end
     U.profileMenu:Hide()
+    U.slotMenu:Hide()
     frame:Show()
     GP.Render()
 end
@@ -3423,7 +3661,8 @@ function GP.ReleaseCaches()
     GP.Sources.rows, GP.Sources.signature = nil, nil
     GP.catalogList, GP.catalogByName, GP.catalogRows = nil, nil, nil
     GP.craftedRows, GP.equipIndex = nil, nil
-    bisCache = {}
+    GP.bisCraftCatalog,GP.bisCraftDB=nil,nil
+    Bis.ClearCache()
     U.listState = nil
     -- The stat cache stays: building it again means reading thousands of item tooltips (1.7.1).
     -- The route keeps its own rewards built from those rows: let them go too (built again on its next update).
@@ -3433,6 +3672,8 @@ end
 frame:SetScript("OnHide", function()
     U.profileMenu:Hide(); U.slotMenu:Hide(); GP.chainOpen = {}
     U.routeHeader:HideAll()
+    if U.bisEdit then U.bisEdit:Hide() end
+    U.bisSourceChain=nil
     local at = (GetTime and GetTime()) or 0
     closedAt = at
     if C_Timer then

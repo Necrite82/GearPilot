@@ -375,23 +375,28 @@ function Sources.ItemSources(db, itemID, options)
             end
         end
     end
-    -- Drops: dungeons grouped (best chance per dungeon), open world mobs individually.
+    -- Detail views can group by boss or keep the best known drop per dungeon.
     local dungeons = {}
+    local function dropKey(name,boss)
+        return options.allBosses and (name.."\t"..(boss or "")) or name
+    end
     local drops = db.drop and db.drop[itemID] or {}
     for i = 1, #drops, 2 do
         local npcID, chance = drops[i], drops[i + 1] or 0
         local npc = db.npc and db.npc[npcID]
         local key, name, raid, forever, mapID = dungeonOf(db, npcID, att)
         if key then
-            local entry = dungeons[name]
+            local boss=npc and creatureName(db,npcID)
+            local index=dropKey(name,boss)
+            local entry = dungeons[index]
             if not entry or chance > entry.rawChance then
                 local new = { kind = "dungeon", key = key, name = name, raid = raid, forever = forever, mapID = mapID,
-                    boss = npc and creatureName(db, npcID), level = npc and (npc[4] or npc[3]), rawChance = chance,
+                    boss = boss, level = npc and (npc[4] or npc[3]), rawChance = chance,
                     chance = chance > 0 and chance / 10000 or nil }
                 if entry then
                     for k, v in pairs(new) do entry[k] = v end
                 else
-                    dungeons[name] = new
+                    dungeons[index] = new
                     list[#list + 1] = new
                 end
             end
@@ -403,11 +408,13 @@ function Sources.ItemSources(db, itemID, options)
     for _, found in ipairs(att and att.items[itemID] or {}) do
         local key, name, raid, forever, mapID = attDungeon(db, found.instance)
         local estimate = 1 / math.max(1, #found.boss.items)
-        local entry = dungeons[name]
+        local boss=bossName(db,found.boss.npcs[1],found.boss)
+        local index=dropKey(name,boss)
+        local entry = dungeons[index]
         if not entry then
             entry = { kind = "dungeon", key = key, name = name, raid = raid, forever = forever, mapID = mapID, rawChance = 0,
-                boss = bossName(db, found.boss.npcs[1], found.boss), level = found.instance.level }
-            dungeons[name] = entry
+                boss = boss, level = found.instance.level }
+            dungeons[index] = entry
             list[#list + 1] = entry
         end
         if not entry.chance then entry.estimate = estimate end

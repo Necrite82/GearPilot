@@ -83,13 +83,13 @@ function Wish.Owned(id)
 end
 
 -- All sources of a wishlist item with ForeverDB and, if installed, CraftPilot's recipes.
-function Wish.Sources(id)
+function Wish.Sources(id, allBosses)
     local db = GP.Sources.Database()
     if not db then return {} end
     local player = GP.Player()
     local cp = GP.CraftPilot()
     return (GP.Sources.ItemSources(db, id, { faction = player.faction, raceBit = player.raceBit, class = player.class,
-        catalog = cp and cp.CatalogData, att = GP.DungeonData }))
+        catalog = cp and cp.CatalogData, att = GP.DungeonData, allBosses = allBosses }))
 end
 
 -- Goals reached: "9 of 17 slots".
