@@ -355,6 +355,7 @@ end
 local function setSetting(path, value)
     local s = GP.settings
     if path=="bisPhase" then Bis.Plan(Bis.Group()).phase=value;return end
+    if path=="scoring" then s.scoring=value;GP.ScoringChanged();return end
     if path == "routeMode" then
         GP.QuestRoute.SetMode(value)
         return
@@ -511,7 +512,7 @@ segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Wea
 segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
 segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
-segmentPill({ "bis" }, "Data", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "bisSource", "gearpilot")
+segmentPill({ "bis", "upgrades" }, "Scoring", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "scoring", "gearpilot")
 segmentPill({ "bis" }, "Sort", 98, { {"slot","Slot"}, {"gain","Upgrade"} }, "bisSort", "slot")
 actionPill({ "bis" }, "Slots", 132, {
     { "Expand all", function() Bis.SetAll(Bis.Group(),true);GP.Render() end },
@@ -1865,12 +1866,10 @@ function U.ShowBis(data)
     elseif data.outfit=="unseen" then
         detailLine("GameFontHighlightSmall",L("Activate this build once to record its equipment."),C.muted)
     end
-    if Bis.Source()=="wowsims" then
-        detailLine("GameFontHighlightSmall",L("WoWSims Forever ranks this item for level 60 with reference weights. The gap uses the score of your build."),C.muted)
-    end
+    if data.profile then detailLine("GameFontHighlightSmall",GP.Profiles.ScoringLabel(data.profile),C.muted) end
     if not data.profile then
         detailLine("GameFontHighlightSmall",L("Activate this build once to read its talents."),C.muted)
-    elseif not GP.Sources.Database() and Bis.Source()~="wowsims" then
+    elseif not GP.Sources.Database() then
         detailLine("GameFontHighlightSmall",L("ForeverDB missing"),C.muted)
     end
     if data.partner then itemLine(data.partner,L("Paired weapon slot")) end
@@ -2588,6 +2587,16 @@ local function renderSettings()
     pageText(n, "GameFontDisableSmall", 228, y + 7, width - 228, L("Own weights or a Pawn / WoWSims scale (paste the Pawn string)."), C.muted)
     y = y + 40
 
+    text("GameFontNormal", L("Scoring"), C.gold)
+    text("GameFontHighlightSmall", L("GearPilot uses its own role weights and your learned talents. WoWSims uses the stat weights WoWSims Forever measured for each talent tree's preset build. Both apply to the automatic profile, item tooltips, upgrades and BiS. Trees without a WoWSims preset keep GearPilot's weights."))
+    for i, option in ipairs({ { "gearpilot", "GearPilot weights" }, { "wowsims", "WoWSims weights" } }) do
+        local b = control("scoring" .. i, 180, L(option[2]), function() setSetting("scoring", option[1]); GP.Render() end)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) * 188, -y)
+        S.Segment(b, (s.scoring or "gearpilot") == option[1])
+    end
+    y = y + 40
+
     text("GameFontNormal", L("Sources in best upgrades"), C.gold)
     text("GameFontHighlightSmall", L("Bags, quests and dungeons always count. These sources can be added:"))
     for i, option in ipairs({ { "Vendors", "Vendors" }, { "Auction", "Auction house" }, { "Crafted", "Crafting" } }) do
@@ -2618,7 +2627,7 @@ local function renderSettings()
         text("GameFontHighlightSmall", L("Show the biggest stat differences"))
         toggle("tooltipReasons", "tooltipReasons")
         text("GameFontHighlightSmall", L("Show level 60 BiS ranks"))
-        text("GameFontHighlightSmall", L("The ranks come from WoWSims Forever with reference weights. The BiS page uses GearPilot's sources and your build unless you pick WoWSims there."), C.muted)
+        text("GameFontHighlightSmall", L("The ranks use the scoring you chose above, at level 60 and for each talent tree."), C.muted)
         toggle("tooltipBiS", "tooltipBiS")
         if s.tooltipBiS then
             text("GameFontHighlightSmall", L("Show BiS ranks for other classes"))
@@ -3547,13 +3556,14 @@ function GP.Render()
     if page == "quests" and GP.questSummary then U.pageSub:SetText(L(titles[page][2]) .. "  ·  " .. GP.questSummary) end
     if mainRoute then U.pageSub:SetText(L("Next tasks"))
     elseif page == "route" and GP.routeSummary then U.pageSub:SetText(GP.routeSummary) end
-    if page == "upgrades" then U.pageSub:SetText((L("Profile: %s")):format(L(profile.name))) end
+    if page == "upgrades" then
+        U.pageSub:SetText((L("Profile: %s")):format(L(profile.name))..(s.autoProfile and (" · "..GP.Profiles.ScoringLabel(profile)) or ""))
+    end
     if page=="bis" then
         local build=list.bisProfile and L(list.bisProfile.name) or L("Talent build unavailable")
         local status=list.bisOutfit=="active" and L("Worn now") or list.bisOutfit=="saved" and L("Last outfit in this build") or L("Outfit not recorded")
         U.profileButton:SetText(build)
-        local source=Bis.Source()=="wowsims" and L("WoWSims ranks for level 60") or L("GearPilot sources")
-        U.pageSub:SetText(build.." · "..status.." · "..source..(loading and (" · "..L("Loading item data …")) or ""))
+        U.pageSub:SetText(build.." · "..status.." · "..GP.Profiles.ScoringLabel(list.bisProfile)..(loading and (" · "..L("Loading item data …")) or ""))
     elseif page=="wishlist" and GP.wishSummary then
         U.pageSub:SetText(L(titles[page][2]) .. "  ·  " .. GP.wishSummary)
     end

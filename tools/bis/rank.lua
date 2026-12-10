@@ -2,9 +2,12 @@
 local G = {}
 assert(loadfile("GearPilotPro/Planner.lua"))("GearPilotPro", G)
 assert(loadfile("GearPilotPro/Profiles.lua"))("GearPilotPro", G)
+assert(loadfile(arg[7]))("GearPilotPro", G)
 local P = G.Planner
 local items = assert(loadfile(arg[1]))()
 local profiles = G.Profiles.Reference()
+-- The same trees with the WoWSims Forever weights, for players who score with them.
+local simProfiles = G.Profiles.Reference("wowsims")
 local raid = tonumber(arg[6]) > 0
 
 local function rankOrder(a, b)
@@ -18,7 +21,7 @@ local function slotsFor(item, class)
     return P.targetSlots[item.equip]
 end
 
-local function ranks(faction)
+local function ranks(faction, profiles)
     local index = {}
     for i, row in ipairs(profiles) do
         local phases = {{}, {}}
@@ -82,11 +85,10 @@ for _, row in ipairs(profiles) do
     io.write(('        {"%s", "%s"},\n'):format(row.class, row.profile.bisSpec))
 end
 io.write("    },\n")
-for faction, name in ipairs({"Alliance", "Horde"}) do
-    local index = ranks(faction)
-    io.write("    ", name, " = {\n")
+local function writeIndex(indent, name, index)
+    io.write(indent, name, " = {\n")
     for _, id in ipairs(sortedKeys(index)) do
-        io.write("        [", id, "] = {")
+        io.write(indent, "    [", id, "] = {")
         local records = index[id]
         for n, key in ipairs(sortedKeys(records)) do
             if n > 1 then io.write(",") end
@@ -94,6 +96,10 @@ for faction, name in ipairs({"Alliance", "Horde"}) do
         end
         io.write("},\n")
     end
-    io.write("    },\n")
+    io.write(indent, "},\n")
 end
+for faction, name in ipairs({"Alliance", "Horde"}) do writeIndex("    ", name, ranks(faction, profiles)) end
+io.write("    sims = {\n")
+for faction, name in ipairs({"Alliance", "Horde"}) do writeIndex("        ", name, ranks(faction, simProfiles)) end
+io.write("    },\n")
 io.write("}\n")

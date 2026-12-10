@@ -1,10 +1,20 @@
 # BiS ranks in item tooltips
 
-GearPilot estimates the top three items per slot for level 60, separately for Alliance and Horde. It uses its own base weights for all nine Forever classes and 28 talent profiles, including Feral damage and tank. The main BiS page and the equipped-gear comparison use the selected character profile. The tooltip rank uses the active talent tree with the reference weights. The **Data** switch on the BiS page shows these WoWSims ranks for the build instead of GearPilot's own plan.
+GearPilot estimates the top three items per slot for level 60, separately for Alliance and Horde. It uses its own base weights for all nine Forever classes and 28 talent profiles, including Feral damage and tank. The main BiS page and the equipped-gear comparison use the selected character profile. The tooltip rank uses the active talent tree with the reference weights.
+
+## Scoring
+
+The **Scoring** setting picks the weights for every score: the automatic profile, item tooltips, upgrades, the BiS page and the tooltip ranks.
+
+- **GearPilot** uses its own role weights and adds the bonuses of the talents you learned.
+- **WoWSims** uses the stat weights (EP) that [WoWSims Forever](https://github.com/wowsims/forever) measured for each talent tree's preset build. The [weights file](../GearPilotPro/Data/SimWeights.lua) names the preset per tree. Rating weights are converted to GearPilot's per-percent values at level 60 (hit 10, crit 14, dodge 12, parry 15, block 5, spell hit 8). Spell damage and healing power both count for shared spell power. The weights are scaled so that the strongest main stat counts 1. Learned talents do not change them, because the preset build already includes its talents.
+- WoWSims has no measured preset for the three Mage and three Warlock trees, Holy and Protection Paladin, Restoration Shaman and Restoration Druid. These ten trees keep GearPilot's weights, and the item details say so.
+
+The rank index holds one set of ranks for each scoring.
 
 ## Data
 
-The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs, profile and slot keys, ordinal ranks and the upstream revision. It uses the item stats and acquisition metadata from [WoWSims Forever](https://github.com/wowsims/forever), with the original [MIT notice](../GearPilotPro/Data/LICENSE-WoWSims.txt). The current snapshot uses [0bc8bf06, 10 December 2026](https://github.com/wowsims/forever/commit/0bc8bf060bb770897c1c3d798e8fada6540f08ec). The source revision identifies the item data because the database does not carry a single client build number. The packaged index contains GearPilot's calculated ranks.
+The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs, profile and slot keys, ordinal ranks for both scorings and the upstream revision. It uses the item stats and acquisition metadata from [WoWSims Forever](https://github.com/wowsims/forever), with the original [MIT notice](../GearPilotPro/Data/LICENSE-WoWSims.txt). The current snapshot uses [0bc8bf06, 10 December 2026](https://github.com/wowsims/forever/commit/0bc8bf060bb770897c1c3d798e8fada6540f08ec). The source revision identifies the item data because the database does not carry a single client build number. The packaged index contains GearPilot's calculated ranks.
 
 - Pre-Raid uses phase-one items with a documented acquisition route such as a quest, dungeon, vendor, profession, reputation or PvP. Class and faction restrictions come from the source and GearPilot's equipment rules.
 - Raid ranks include the Pre-Raid pool and available items from Onyxia's Lair, Barrow Deeps and Hyjal Summit. Known Onyxia quest rewards and the scale cloak require raid materials even though they are turned in or crafted elsewhere. Raid ranks are marked as a preview and appear when the source has direct boss loot and that loot changes the top three in a slot. The current snapshot has seven direct boss drops from Onyxia's Lair and Hyjal Summit. Barrow Deeps is not in the source yet. [Onyxia loot and quest rewards](https://timesaver.gg/blog/wow-forever-onyxia-raid-guide)

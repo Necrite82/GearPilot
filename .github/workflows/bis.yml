@@ -30,9 +30,9 @@ jobs:
         run: |
           revision=$(gh api repos/wowsims/forever/commits/HEAD --jq .sha)
           python3 tools/bis/update.py "$revision" | tee "$RUNNER_TEMP/bis-summary.txt"
-          file=GearPilotPro/Data/BiSRanks.lua
-          # A new upstream revision alone needs no review when every rank is unchanged.
-          if git diff -U0 -- "$file" | grep -E '^[-+] ' | grep -v 'revision = ' > "$RUNNER_TEMP/bis-diff.txt"; then
+          files="GearPilotPro/Data/BiSRanks.lua GearPilotPro/Data/SimWeights.lua"
+          # A new upstream revision alone needs no review when every rank and weight is unchanged.
+          if git diff -U0 -- $files | grep -E '^[-+] ' | grep -v 'revision = ' > "$RUNNER_TEMP/bis-diff.txt"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "revision=$revision" >> "$GITHUB_OUTPUT"
           fi
@@ -54,8 +54,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add GearPilotPro/Data/BiSRanks.lua
-          git commit -m "Update WoWSims Forever item ranks"
+          git add GearPilotPro/Data/BiSRanks.lua GearPilotPro/Data/SimWeights.lua
+          git commit -m "Update WoWSims Forever item ranks and weights"
           git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
           {
             echo "Ranks calculated from [WoWSims Forever](https://github.com/wowsims/forever/commit/$REVISION)."

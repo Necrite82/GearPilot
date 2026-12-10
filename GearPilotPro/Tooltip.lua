@@ -88,11 +88,16 @@ function GP.TooltipLine(link)
             local evaluation=row.result or P.Compare(item,equipped,row.profile,player.class,player.level)
             if evaluation and evaluation.usable then
                 local suffix
+                local sims=row.profile.scoring=="wowsims"
                 if row.primary then suffix=L("Active profile")
                 elseif row.secondary then suffix=L("Secondary build")
+                elseif sims then suffix="WoWSims"
                 elseif row.saved then suffix=L("Saved talents")
                 else suffix=L("Base estimate") end
-                if row.primary and row.profile.talentsKnown==false then suffix=suffix.." · "..L("Base estimate") end
+                if row.primary and sims then suffix=suffix.." · WoWSims"
+                elseif row.primary and row.profile.talentsKnown==false then suffix=suffix.." · "..L("Base estimate") end
+                -- With WoWSims scoring a tree without a preset says that it keeps GearPilot's weights.
+                if not sims and GP.Profiles.Scoring()=="wowsims" then suffix=suffix.." · GearPilot" end
                 local text,color,detail=format(evaluation)
                 rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
                     text=text,color=color,primary=row.primary,
