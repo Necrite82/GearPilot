@@ -1746,6 +1746,7 @@ local function showWish(data, profile)
     if data.owned then first = { label = L("Status"), value = L("received"), color = C.green, emphasis = true }
     elseif result and result.worn then first = { label = L("Status"), value = L("worn"), color = C.green, emphasis = true }
     elseif result and result.usable == false then first = { label = L("Score gain"), value = L("not usable"), color = C.red, emphasis = true }
+    elseif result and result.fitIssue then first = { label = L("Status"), value = L("Not recommended"), color = C.muted, emphasis = true }
     elseif result then first = { label = L("Score gain"), note = percentText(result.gain or 0, result.base), value = signed(result.gain or 0),
         color = (result.gain or 0) >= 0 and C.green or C.red, emphasis = true }
     else first = { label = L("Score gain"), value = "…", color = C.muted, emphasis = true } end
@@ -1755,6 +1756,7 @@ local function showWish(data, profile)
         { label = L("Auction price"), value = money(GP.AuctionPrice(id)), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
+    if result and result.fitIssue then detailLine("GameFontHighlightSmall",L(result.fitIssue),C.muted) end
     local note = GP.Skills.Note(item)
     if note then detailLine("GameFontHighlightSmall", "|cffeba85a" .. note .. "|r") end
     if GP.Wish.Has(id) then
@@ -1867,6 +1869,8 @@ function U.ShowBis(data)
     elseif not GP.Sources.Database() then
         detailLine("GameFontHighlightSmall",L("ForeverDB missing"),C.muted)
     end
+    if data.partner then itemLine(data.partner,L("Paired weapon slot")) end
+    if data.fitIssue then detailLine("GameFontHighlightSmall",L(data.fitIssue),C.muted) end
     if data.result and data.result.gain and not data.result.worn then
         detailLine("GameFontHighlightSmall",L("Score gain").."  "..signed(data.result.gain).."  "..percentText(data.result.gain,data.result.base),
             data.result.gain>=0 and C.green or C.red)
@@ -2715,6 +2719,7 @@ function U.BisRows(player, activeProfile, high, equipped)
     local gear,outfit=Bis.Outfit(group,equipped)
     local ranks,known,loading=Bis.Rankings(group,profile,player,high)
     local targets=Bis.Targets(group,ranks,known,profile)
+    local level=Bis.Plan(group).phase=="now" and high or 60
     local view=Bis.View(group)
     local list,headers={},{}
     local function prepare(data,slot,pick)
@@ -2722,6 +2727,7 @@ function U.BisRows(player, activeProfile, high, equipped)
         data.entry=pick and pick.entry
         data.sourceText=sourceShort(data.entry and data.entry.row)..raidOpensText(data.entry and data.entry.row)
         data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,player.level,slot)
+        if data.item and profile then data.fitIssue=P.FitIssue(data.item,profile,player.class,level) end
         data.worn=gear[slot]
         data.group=group
         data.known=known
@@ -2731,6 +2737,11 @@ function U.BisRows(player, activeProfile, high, equipped)
         data.loading=loading
         data.target=targets[slot]
         data.rank=pick and pick.rank
+        if pick and (slot==16 or slot==17) then
+            local partner=pick.partner
+            if data.bisHeader then partner=targets[slot==16 and 17 or 16] end
+            if partner and P.BisCompatible(pick,partner) then data.partner=partner.item end
+        end
         return data
     end
     for i,sp in ipairs(P.slots) do
@@ -3261,6 +3272,9 @@ function fillRow(r, kind, data, width, list)
         elseif result and result.usable == false then
             r.value:SetText("-")
             color(r.value, C.red)
+        elseif result and result.fitIssue then
+            r.value:SetText("-")
+            color(r.value,C.muted)
         elseif result and result.gain then
             r.value:SetText(signed(result.gain))
             color(r.value, result.gain >= 0 and C.green or C.red)

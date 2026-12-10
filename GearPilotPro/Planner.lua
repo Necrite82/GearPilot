@@ -169,8 +169,8 @@ end
 function Planner.CanUse(item, class, level)
     if item.classID == 4 then
         local sub = item.subclassID
+        if item.equip == "INVTYPE_SHIELD" or sub == 6 then return shields[class] == true end
         if sub == 0 or sub == nil then return true end
-        if sub == 6 then return shields[class] == true end
         if sub >= 7 and sub <= 9 then return relics[class] == sub end
         local armor = classArmor[class]
         if level >= 40 and (class == "WARRIOR" or class == "PALADIN" or class == "SHAMAN" or class == "HUNTER") then
@@ -184,6 +184,26 @@ function Planner.CanUse(item, class, level)
         return true
     end
     return false
+end
+
+local shotWeapons = set(2, 3, 18)
+local rangedSlots = { INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true }
+local offOther = { INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
+local function breaksAutoShot(item, class)
+    return class == "HUNTER" and rangedSlots[item.equip]
+        and (item.equip == "INVTYPE_THROWN" or not shotWeapons[item.subclassID])
+end
+
+-- A character may equip an item without it being a good automatic recommendation for this job.
+function Planner.FitIssue(item, profile, class, level)
+    if breaksAutoShot(item, class) then return "Auto Shot needs a bow, gun or crossbow." end
+    local healer = profile and (profile.archetype == "healer" or profile.key == "healer")
+    if healer and level >= 60 and offOther[item.equip] and item.stats then
+        local stats = item.stats
+        if (stats.HEAL or 0) <= 0 and (stats.SP or 0) <= 0 and (stats.MP5 or 0) <= 0 then
+            return "Endgame healing off-hands need healing power or mana regeneration."
+        end
+    end
 end
 
 -- Weight of a value: school damage (SCHOOL_FIRE, ...) uses its own weight, otherwise the general SCHOOL weight.
@@ -221,7 +241,7 @@ function Planner.SlotScore(item, profile, slot)
     return score
 end
 
-local function baseline(slot, item, equipped, profile)
+local function baseline(slot, item, equipped, profile, class)
     local current = equipped[slot]
     if item.equip == "INVTYPE_2HWEAPON" then
         local main, off = Planner.SlotScore(equipped[16], profile, 16), Planner.SlotScore(equipped[17], profile, 17)
@@ -229,6 +249,7 @@ local function baseline(slot, item, equipped, profile)
         return main + off, equipped[16], equipped[17]
     end
     if slot == 17 and equipped[16] and equipped[16].equip == "INVTYPE_2HWEAPON" then return nil end
+    if slot == 18 and current and breaksAutoShot(current, class) then return 0, current, nil, true end
     local base = Planner.SlotScore(current, profile, slot)
     return base, current
 end
@@ -289,7 +310,7 @@ function Planner.Recommend(candidates, equipped, options)
         local wearLevel = math.max(options.level, item.minLevel or options.level)
         if item.equip == "INVTYPE_WEAPON" and dualWield(options.class, wearLevel) then slots = {16, 17} end
         if slots and inRange and item.minLevel and item.minLevel <= targetLevel
-            and Planner.CanUse(item, options.class, wearLevel) then
+            and Planner.CanUse(item, options.class, wearLevel) and not Planner.FitIssue(item, options.profile, options.class, targetLevel) then
             local score = Planner.Score(item, options.profile)
             local best
             if score then
@@ -297,7 +318,7 @@ function Planner.Recommend(candidates, equipped, options)
                     -- The slot filter applies before the best slot and the best reward of a quest are chosen.
                     local allowed = (not options.slotAllowed or options.slotAllowed(slot))
                         and fitsPair(item, equipped[pairedSlot(slot)])
-                    local base, current, second = baseline(slot, item, equipped, options.profile)
+                    local base, current, second = baseline(slot, item, equipped, options.profile, options.class)
                     local worn = current and current.link and current.link == item.link
                     local inSlot = Planner.SlotScore(item, options.profile, slot)
                     if allowed and base and not worn and inSlot > base and (not best or inSlot - base > best.gain) then
@@ -339,15 +360,18 @@ function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     local slots = item and targetSlots[item.equip]
     if not slots or not item.stats then return nil end
     if not Planner.CanUse(item, class, math.max(level, item.minLevel or 0)) then return { usable = false } end
+    local issue = Planner.FitIssue(item, profile, class, math.max(level, item.minLevel or 0))
+    if issue then return { usable = true, slot = targetSlot or slots[1], fitIssue = issue } end
     if item.equip == "INVTYPE_WEAPON" and dualWield(class, level) then slots = {16, 17} end
     local best, worn
     for _, slot in ipairs(slots) do
         local score = Planner.SlotScore(item, profile, slot)
-        local base, current, other = baseline(slot, item, equipped, profile)
+        local base, current, other, ignored = baseline(slot, item, equipped, profile, class)
         if (not targetSlot or slot == targetSlot) and current and current.link and current.link == item.link then
             worn = { usable = true, worn = true, slot = slot, score = score }
         elseif (not targetSlot or slot == targetSlot) and base and fitsPair(item, equipped[pairedSlot(slot)]) and (not best or score - base > best.gain) then
-            best = { usable = true, slot = slot, gain = score - base, base = base, score = score, current = current, other = other }
+            best = { usable = true, slot = slot, gain = score - base, base = base, score = score,
+                current = current, other = other, ignoredCurrent = ignored }
         end
     end
     -- A matching link in the first ring slot does not rule out a useful second copy in the other slot.
@@ -371,7 +395,7 @@ function Planner.ComparisonReasons(item, result, profile)
         end
     end
     add(item,result.slot,1)
-    add(result.current,result.slot,-1)
+    if not result.ignoredCurrent then add(result.current,result.slot,-1) end
     add(result.other,17,-1)
     for key, impact in pairs(contributions) do
         if math.abs(impact)>1e-6 then reasons[#reasons+1]={key=key,delta=stats[key],impact=impact} end
@@ -388,11 +412,12 @@ end
 -- Returns { current = set, twoHand = set or nil, pair = set or nil }; a set is { main, off, mainEntry, offEntry, score }.
 local mainTypes = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true }
 local offWeapons = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
-local offOther = { INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
 function Planner.WeaponSets(pool, equipped, profile, class, level, maxLevel)
     local function usable(item)
         return item and item.stats and Planner.CanUse(item, class, math.max(level, item.minLevel or 0))
             and (item.minLevel or 0) <= (maxLevel or level)
+            and not Planner.FitIssue(item, profile, class, maxLevel or level)
+            and Planner.Score(item,profile)>0
     end
     local currentScore = (Planner.SlotScore(equipped[16], profile, 16) or 0) + (Planner.SlotScore(equipped[17], profile, 17) or 0)
     local result = { current = { main = equipped[16], off = equipped[17], score = currentScore } }
@@ -448,6 +473,7 @@ local function selectBest(pool, profile, class, level, maxLevel, excluded)
     local function usable(item)
         return item and item.stats and (item.minLevel or 0) <= (maxLevel or level)
             and Planner.CanUse(item, class, math.max(level, item.minLevel or 0))
+            and not Planner.FitIssue(item, profile, class, maxLevel or level)
     end
     local function allowed(candidate, slot)
         local group = groupOf(candidate)
@@ -462,12 +488,13 @@ local function selectBest(pool, profile, class, level, maxLevel, excluded)
             if slot == 16 or slot == 17 then
                 if allowed(candidate, 16) then weapons[#weapons + 1] = candidate end
             elseif slot == 11 or slot == 13 then
-                if allowed(candidate, slot) then
-                    table.insert(pairs2[slot], { item = item, entry = candidate.entry, score = Planner.SlotScore(item, profile, slot) })
+                local score=Planner.SlotScore(item,profile,slot)
+                if score>0 and allowed(candidate, slot) then
+                    table.insert(pairs2[slot], { item = item, entry = candidate.entry, score = score })
                 end
             elseif allowed(candidate, slot) then
                 local score = Planner.SlotScore(item, profile, slot)
-                if not best[slot] or score > best[slot].score then
+                if score>0 and (not best[slot] or score > best[slot].score) then
                     best[slot] = { slot = slot, item = item, entry = candidate.entry, score = score }
                 end
             end
@@ -560,13 +587,15 @@ function Planner.RankBiSSlots(pool, profile, class, level, maxLevel)
     for _,candidate in ipairs(pool) do
         local item=candidate.item
         local wearLevel=math.max(level,item.minLevel or 0)
-        if item.stats and item.id and (item.minLevel or 0)<=maxLevel and Planner.CanUse(item,class,wearLevel) then
+        if item.stats and item.id and (item.minLevel or 0)<=maxLevel and Planner.CanUse(item,class,wearLevel)
+            and not Planner.FitIssue(item,profile,class,maxLevel) then
             local ins=targetSlots[item.equip] or {}
             if item.equip=="INVTYPE_WEAPON" and dualWield(class,wearLevel) then ins={16,17} end
             for _,slot in ipairs(ins) do
-                if Planner.CanTargetSlot(item,slot,class,level) then
+                local score=Planner.SlotScore(item,profile,slot)
+                if score>0 and Planner.CanTargetSlot(item,slot,class,level) then
                     slots[slot]=slots[slot] or {}
-                    slots[slot][#slots[slot]+1]={slot=slot,item=item,entry=candidate.entry,score=Planner.SlotScore(item,profile,slot)}
+                    slots[slot][#slots[slot]+1]={slot=slot,item=item,entry=candidate.entry,score=score}
                 end
             end
         end

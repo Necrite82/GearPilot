@@ -26,7 +26,8 @@ local function ranks(faction)
             (row.profile.bisSpec == "Feral Combat" or row.profile.bisSpec == "Guardian")
         for _, item in ipairs(items) do
             local pool = item.pools[faction]
-            if pool > 0 and (not next(item.allowed) or item.allowed[row.class]) and P.CanUse(item, row.class, 60) then
+            if pool > 0 and (not next(item.allowed) or item.allowed[row.class]) and P.CanUse(item, row.class, 60)
+                and not P.FitIssue(item,row.profile,row.class,60) then
                 -- Skip the second ring/trinket slot: each item has one rank in the shared slot category.
                 for _, slot in ipairs(slotsFor(item, row.class)) do
                     if slot ~= 12 and slot ~= 14 then

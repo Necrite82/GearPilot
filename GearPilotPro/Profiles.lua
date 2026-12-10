@@ -96,7 +96,7 @@ local function readTalents(configID)
 end
 
 function Profiles.Build(definition, key, name, learned)
-    local profile={ key=key, name=name, bisSpec=definition[1], talentsKnown=learned~=nil }
+    local profile={ key=key, name=name, bisSpec=definition[1], archetype=definition[2], talentsKnown=learned~=nil }
     for stat,weight in pairs(P.Profile(definition[2])) do
         if type(weight)=="number" then profile[stat]=weight end
     end

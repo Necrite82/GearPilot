@@ -137,6 +137,12 @@ do
     equipment[1]=nil
     GP.TooltipChanged()
     assert(GP.TooltipLine(item.link).rows[1].status:find("free slot",1,true))
+    local oldEquip,oldClass,oldSubclass,oldStats=item.equip,item.classID,item.subclassID,item.stats
+    item.equip,item.classID,item.subclassID,item.stats="INVTYPE_THROWN",2,16,{RDPS=300}
+    GP.TooltipChanged()
+    local throwable=GP.TooltipLine(item.link).rows[1]
+    assert(throwable.text=="Not recommended" and throwable.reason=="Auto Shot needs a bow, gun or crossbow.")
+    item.equip,item.classID,item.subclassID,item.stats=oldEquip,oldClass,oldSubclass,oldStats
 
     local st=GP.Stats.Combine({ITEM_MOD_HIT_RATING_SHORT=10,ITEM_MOD_HIT_SPELL_RATING_SHORT=8},
         {"Equip: Improves your chance to hit with spells and attacks by 1%."})
@@ -167,4 +173,71 @@ do
         for _, row in ipairs(variants) do assert(row.profile.key:find("^"..class..":")) end
     end
     print("PASS: talent profiles, native tooltip columns, wrapped reasons, BiS and level requirements")
+end
+
+do
+    local P, St = GP.Planner, GP.Stats
+    local function gear(id, slot, kind, subclass, stats, level)
+        return {id=id,link="item:"..id,equip=slot,classID=kind,subclassID=subclass,minLevel=level or 25,stats=stats}
+    end
+    local thrown=gear(8100,"INVTYPE_THROWN",2,16,{RDPS=300,AGI=1})
+    local oddlyTyped=gear(8101,"INVTYPE_RANGEDRIGHT",2,16,{RDPS=400})
+    local bow=gear(8102,"INVTYPE_RANGED",2,2,{RDPS=20,AGI=8})
+    local gun=gear(8103,"INVTYPE_RANGEDRIGHT",2,3,{RDPS=22})
+    local crossbow=gear(8104,"INVTYPE_RANGEDRIGHT",2,18,{RDPS=24})
+    local falseHealing=St.Combine({ITEM_MOD_INTELLECT_SHORT=300},{
+        "Equip: When you cast a healing spell, increases your healing power by 800 for 15 sec.",
+    })
+    local defensive=gear(8105,"INVTYPE_SHIELD",4,6,falseHealing)
+    local disguised=gear(8106,"INVTYPE_SHIELD",4,0,{MP5=4})
+    local healingShield=gear(8107,"INVTYPE_SHIELD",4,6,{HEAL=22})
+    local healingBook=gear(8108,"INVTYPE_HOLDABLE",4,0,{MP5=5})
+    local weapon=gear(8109,"INVTYPE_WEAPONMAINHAND",2,4,{HEAL=25})
+    local reservoir=gear(8110,"INVTYPE_HOLDABLE",4,0,{INT=50})
+    local damageOnly=gear(8111,"INVTYPE_HOLDABLE",4,0,{SPELL_DAMAGE=40})
+    local shared=gear(8112,"INVTYPE_HOLDABLE",4,0,{SP=19})
+    local carried={}
+    for _,piece in ipairs({thrown,oddlyTyped,bow,gun,crossbow,defensive,disguised,healingShield,healingBook,weapon,reservoir,damageOnly,shared}) do
+        carried[#carried+1]={key=piece.link,item=piece,source="Bags"}
+    end
+    assert(not falseHealing.HEAL and falseHealing.INT==300)
+    local hunters, healers, profiles=0,0,0
+    for _,row in ipairs(GP.Profiles.Reference()) do
+        local profile,class=row.profile,row.class
+        local ranks,best=P.RankBiSSlots(carried,profile,class,60,60)
+        profiles=profiles+1
+        local shieldAllowed=class=="PALADIN" or class=="SHAMAN" or class=="WARRIOR"
+        assert(P.CanUse(disguised,class,60)==shieldAllowed,"Shield restrictions apply even with a generic subclass")
+        if class=="HUNTER" then
+            hunters=hunters+1
+            assert(#ranks[18]==3 and best[18].item.subclassID~=16)
+            for _,candidate in ipairs(ranks[18]) do assert(candidate.item.subclassID~=16) end
+            assert(P.CanTargetSlot(thrown,18,class,60),"Utility thrown weapons can still be selected manually")
+            local worn={[18]=thrown}
+            local result=P.Compare(bow,worn,profile,class,60)
+            assert(result.gain>0 and result.ignoredCurrent and P.Compare(oddlyTyped,worn,profile,class,60).fitIssue)
+            local sum=0
+            for _,reason in ipairs(P.ComparisonReasons(bow,result,profile)) do sum=sum+reason.impact end
+            assert(math.abs(sum-result.gain)<1e-8,"Tooltip reasons agree with the compatible ranged comparison")
+            for _,upgrade in ipairs(P.Recommend(carried,worn,{level=60,below=3,above=0,class=class,profile=profile})) do
+                assert(upgrade.item.subclassID~=16 or upgrade.item.classID~=2)
+            end
+        elseif class=="ROGUE" or class=="WARRIOR" then
+            assert(P.CanUse(thrown,class,60) and not P.FitIssue(thrown,profile,class,60))
+        end
+        if profile.archetype=="healer" then
+            healers=healers+1
+            assert(P.FitIssue(defensive,profile,class,60) and P.FitIssue(reservoir,profile,class,60))
+            assert(P.FitIssue(damageOnly,profile,class,60) and not P.FitIssue(reservoir,profile,class,30))
+            assert(not P.FitIssue(healingShield,profile,class,60) and not P.FitIssue(healingBook,profile,class,60)
+                and not P.FitIssue(shared,profile,class,60))
+            for _,candidate in ipairs(ranks[17] or {}) do
+                assert(candidate.item~=defensive and candidate.item~=reservoir and candidate.item~=damageOnly)
+            end
+            local sets=P.WeaponSets(carried,{},profile,class,60,60)
+            assert(sets.pair and sets.pair.off and sets.pair.off~=reservoir and sets.pair.off~=defensive)
+        end
+    end
+    assert(profiles==28 and hunters==3 and healers==5)
+    print("PASS: class weapon suitability across 28 talent profiles, Auto Shot and level-60 healer off-hands")
 end

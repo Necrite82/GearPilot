@@ -9,6 +9,7 @@ The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs,
 - Pre-Raid uses phase-one items with a documented acquisition route such as a quest, dungeon, vendor, profession, reputation or PvP. Class and faction restrictions come from the source and GearPilot's equipment rules.
 - Raid ranks include the Pre-Raid pool and available items from Onyxia's Lair, Barrow Deeps and Hyjal Summit. Known Onyxia quest rewards and the scale cloak require raid materials even though they are turned in or crafted elsewhere. Raid ranks are marked as a preview and appear when the source has direct boss loot and that loot changes the top three in a slot. The initial snapshot has no direct boss drops from these three raids. [Onyxia loot and quest rewards](https://timesaver.gg/blog/wow-forever-onyxia-raid-guide)
 - Rankings compare the base version of an individual item. Random suffixes, effects, full sets, hit caps and individual builds need a separate comparison or simulation. Rings and trinkets share one category each. Two-hand weapons have their own category, separate from main hand and off hand.
+- The weapon filter keeps the hunter's ranged slot compatible with Auto Shot. At level 60, healer off-hand recommendations require healing power, shared spell power or mana per five seconds. Legal healing shields stay eligible.
 
 ## Refresh
 

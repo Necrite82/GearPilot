@@ -11,6 +11,7 @@ end
 
 local function format(result)
     if result.worn then return L("worn"), neutral end
+    if result.fitIssue then return L("Not recommended"), neutral end
     local gain=result.gain
     if math.abs(gain)<.00001 then return L("about equal"), neutral end
     local color=gain>0 and better or worse
@@ -95,7 +96,8 @@ function GP.TooltipLine(link)
                 local text,color,detail=format(evaluation)
                 rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
                     text=text,color=color,primary=row.primary,
-                    reason=GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
+                    reason=evaluation.fitIssue and L(evaluation.fitIssue)
+                        or GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
         end
         local first=rows[1]
