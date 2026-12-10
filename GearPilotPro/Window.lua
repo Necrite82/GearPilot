@@ -511,6 +511,7 @@ segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Wea
 segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
 segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
+segmentPill({ "bis" }, "Data", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "bisSource", "gearpilot")
 segmentPill({ "bis" }, "Sort", 98, { {"slot","Slot"}, {"gain","Upgrade"} }, "bisSort", "slot")
 actionPill({ "bis" }, "Slots", 132, {
     { "Expand all", function() Bis.SetAll(Bis.Group(),true);GP.Render() end },
@@ -1746,6 +1747,7 @@ local function showWish(data, profile)
     if data.owned then first = { label = L("Status"), value = L("received"), color = C.green, emphasis = true }
     elseif result and result.worn then first = { label = L("Status"), value = L("worn"), color = C.green, emphasis = true }
     elseif result and result.usable == false then first = { label = L("Score gain"), value = L("not usable"), color = C.red, emphasis = true }
+    elseif result and result.fitIssue then first = { label = L("Status"), value = L("Not recommended"), color = C.muted, emphasis = true }
     elseif result then first = { label = L("Score gain"), note = percentText(result.gain or 0, result.base), value = signed(result.gain or 0),
         color = (result.gain or 0) >= 0 and C.green or C.red, emphasis = true }
     else first = { label = L("Score gain"), value = "…", color = C.muted, emphasis = true } end
@@ -1755,6 +1757,7 @@ local function showWish(data, profile)
         { label = L("Auction price"), value = money(GP.AuctionPrice(id)), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
+    if result and result.fitIssue then detailLine("GameFontHighlightSmall",L(result.fitIssue),C.muted) end
     local note = GP.Skills.Note(item)
     if note then detailLine("GameFontHighlightSmall", "|cffeba85a" .. note .. "|r") end
     if GP.Wish.Has(id) then
@@ -1862,11 +1865,16 @@ function U.ShowBis(data)
     elseif data.outfit=="unseen" then
         detailLine("GameFontHighlightSmall",L("Activate this build once to record its equipment."),C.muted)
     end
+    if Bis.Source()=="wowsims" then
+        detailLine("GameFontHighlightSmall",L("WoWSims Forever ranks this item for level 60 with reference weights. The gap uses the score of your build."),C.muted)
+    end
     if not data.profile then
         detailLine("GameFontHighlightSmall",L("Activate this build once to read its talents."),C.muted)
-    elseif not GP.Sources.Database() then
+    elseif not GP.Sources.Database() and Bis.Source()~="wowsims" then
         detailLine("GameFontHighlightSmall",L("ForeverDB missing"),C.muted)
     end
+    if data.partner then itemLine(data.partner,L("Paired weapon slot")) end
+    if data.fitIssue then detailLine("GameFontHighlightSmall",L(data.fitIssue),C.muted) end
     if data.result and data.result.gain and not data.result.worn then
         detailLine("GameFontHighlightSmall",L("Score gain").."  "..signed(data.result.gain).."  "..percentText(data.result.gain,data.result.base),
             data.result.gain>=0 and C.green or C.red)
@@ -2610,6 +2618,7 @@ local function renderSettings()
         text("GameFontHighlightSmall", L("Show the biggest stat differences"))
         toggle("tooltipReasons", "tooltipReasons")
         text("GameFontHighlightSmall", L("Show level 60 BiS ranks"))
+        text("GameFontHighlightSmall", L("The ranks come from WoWSims Forever with reference weights. The BiS page uses GearPilot's sources and your build unless you pick WoWSims there."), C.muted)
         toggle("tooltipBiS", "tooltipBiS")
         if s.tooltipBiS then
             text("GameFontHighlightSmall", L("Show BiS ranks for other classes"))
@@ -2715,6 +2724,7 @@ function U.BisRows(player, activeProfile, high, equipped)
     local gear,outfit=Bis.Outfit(group,equipped)
     local ranks,known,loading=Bis.Rankings(group,profile,player,high)
     local targets=Bis.Targets(group,ranks,known,profile)
+    local level=Bis.Plan(group).phase=="now" and high or 60
     local view=Bis.View(group)
     local list,headers={},{}
     local function prepare(data,slot,pick)
@@ -2722,6 +2732,7 @@ function U.BisRows(player, activeProfile, high, equipped)
         data.entry=pick and pick.entry
         data.sourceText=sourceShort(data.entry and data.entry.row)..raidOpensText(data.entry and data.entry.row)
         data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,player.level,slot)
+        if data.item and profile then data.fitIssue=P.FitIssue(data.item,profile,player.class,level) end
         data.worn=gear[slot]
         data.group=group
         data.known=known
@@ -2731,6 +2742,11 @@ function U.BisRows(player, activeProfile, high, equipped)
         data.loading=loading
         data.target=targets[slot]
         data.rank=pick and pick.rank
+        if pick and (slot==16 or slot==17) then
+            local partner=pick.partner
+            if data.bisHeader then partner=targets[slot==16 and 17 or 16] end
+            if partner and P.BisCompatible(pick,partner) then data.partner=partner.item end
+        end
         return data
     end
     for i,sp in ipairs(P.slots) do
@@ -3261,6 +3277,9 @@ function fillRow(r, kind, data, width, list)
         elseif result and result.usable == false then
             r.value:SetText("-")
             color(r.value, C.red)
+        elseif result and result.fitIssue then
+            r.value:SetText("-")
+            color(r.value,C.muted)
         elseif result and result.gain then
             r.value:SetText(signed(result.gain))
             color(r.value, result.gain >= 0 and C.green or C.red)
@@ -3533,7 +3552,8 @@ function GP.Render()
         local build=list.bisProfile and L(list.bisProfile.name) or L("Talent build unavailable")
         local status=list.bisOutfit=="active" and L("Worn now") or list.bisOutfit=="saved" and L("Last outfit in this build") or L("Outfit not recorded")
         U.profileButton:SetText(build)
-        U.pageSub:SetText(build.." · "..status..(loading and (" · "..L("Loading item data …")) or ""))
+        local source=Bis.Source()=="wowsims" and L("WoWSims ranks for level 60") or L("GearPilot sources")
+        U.pageSub:SetText(build.." · "..status.." · "..source..(loading and (" · "..L("Loading item data …")) or ""))
     elseif page=="wishlist" and GP.wishSummary then
         U.pageSub:SetText(L(titles[page][2]) .. "  ·  " .. GP.wishSummary)
     end

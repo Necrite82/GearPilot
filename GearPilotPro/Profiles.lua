@@ -23,7 +23,8 @@ local trees = {
     DRUID = { {"Balance","caster",{SCHOOL=0,SCHOOL_ARCANE=.9,SCHOOL_NATURE=.9}}, {"Feral Combat","melee-agi",{DPS=1}},
         {"Restoration","healer",{SPI=.55}} },
 }
-local guardian = {"Guardian","tank",{DPS=0,STA=1.2}}
+-- Bears turn attack power into threat. Feral attack power on druid weapons counts as attack power.
+local guardian = {"Guardian","tank",{DPS=0,STA=1.2,AP=.3}}
 local statWords = {
     ["strength"]="STR", ["stärke"]="STR", ["agility"]="AGI", ["beweglichkeit"]="AGI",
     ["stamina"]="STA", ["ausdauer"]="STA", ["intellect"]="INT", ["intelligenz"]="INT",
@@ -96,7 +97,7 @@ local function readTalents(configID)
 end
 
 function Profiles.Build(definition, key, name, learned)
-    local profile={ key=key, name=name, bisSpec=definition[1], talentsKnown=learned~=nil }
+    local profile={ key=key, name=name, bisSpec=definition[1], archetype=definition[2], talentsKnown=learned~=nil }
     for stat,weight in pairs(P.Profile(definition[2])) do
         if type(weight)=="number" then profile[stat]=weight end
     end

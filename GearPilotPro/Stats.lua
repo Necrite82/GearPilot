@@ -24,10 +24,16 @@ Stats.keys = {
 }
 
 -- Rating points per 1 % at level 60 (the rate the client uses for ratings on Classic items).
-Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12, PARRY = 20, BLOCK = 5 }
+Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12, PARRY = 15, BLOCK = 5 }
 
 -- Lines that are not permanent item values.
-local skip = { "use:", "benutzen:", "chance on hit", "trefferchance:", "bei treffer", "set:", "cooldown", "abklingzeit" }
+local skip = {
+    "use:", "benutzen:", "chance on hit", "trefferchance:", "bei treffer", "set:", "set bonus", "setbonus", "cooldown", "abklingzeit",
+    " when ", " whenever ", " while ", " if you ", " each time ", " have a chance ", " has a chance ", "chance to trigger", "chance to grant",
+    " wenn ", " nachdem ", " solange ", " während ", " mit einer chance ", " eine chance, ",
+    " against ", " gegen untote", " gegen dämonen", " gegen ziele",
+    "reduces ", "decreases ", "verringert ", "senkt ",
+}
 -- Spell school words -> GearPilot key; each school keeps its own key so a fire scale does not count frost.
 local schools = {
     { "fire", "SCHOOL_FIRE" }, { "feuer", "SCHOOL_FIRE" }, { "frost", "SCHOOL_FROST" },
@@ -43,6 +49,13 @@ local function has(text, ...)
     return false
 end
 
+local function percentOrRating(key, number, text)
+    if not text:find("%%") and has(text, "rating", "wertung") then
+        number = number / Stats.ratingPerPercent[key]
+    end
+    return key, number
+end
+
 -- One tooltip line -> key, value. English and German client texts; unknown lines give nil.
 function Stats.Lower(text)
     return text:gsub("[A-Z]",string.lower):gsub("Ä","ä"):gsub("Ö","ö"):gsub("Ü","ü")
@@ -50,10 +63,12 @@ end
 
 function Stats.ParseLine(line)
     if type(line) ~= "string" then return nil end
-    local text = Stats.Lower(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local text = " " .. Stats.Lower(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. " "
     for _, word in ipairs(skip) do
         if text:find(word, 1, true) then return nil end
     end
+    if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match("^%s*%(%d+%)")
+        or text:match("%s%-%d") then return nil end
     -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value.
     local number = text:gsub("5 se[ck]", ""):match("(%d+[%.,]?%d*)")
     if not number then return nil end
@@ -62,7 +77,9 @@ function Stats.ParseLine(line)
     if has(text, "fire resistance", "feuerwiderstand") then return "FIRE_RESIST", value end
     if has(text, "mana") and has(text, "5 sec", "5 sek") then return "MP5", value end
     if has(text, "health", "gesundheit", "leben") and has(text, "5 sec", "5 sek") then return "HP5", value end
-    local healing = has(text, "healing", "heilung")
+    local healing = has(text, "healing done", "healing power", "damage and healing", "healing and damage",
+        "heilungsmacht", "verursachte heilung", "zugefügte heilung", "schaden und heilung", "heilung und schaden",
+        "eure heilung um") or text:match("%+%d+ healing%.?%s*$") or text:match("%+%d+ heilung%.?%s*$")
     local damage = has(text, "damage", "schaden")
     local spells = has(text, "spell", "zauber", "magic", "magisch")
     local shared = spells and has(text,"and attacks","and abilities","und angreifen","und angriffen",
@@ -88,13 +105,15 @@ function Stats.ParseLine(line)
     end
     if has(text, "ranged attack power", "distanzangriffskraft", "fernkampfangriffskraft") then return "RAP", value end
     if has(text, "attack power", "angriffskraft") then return "AP", value end
-    if has(text, "critical", "kritisch") then return spells and not shared and "SCRIT" or "CRIT", value end
-    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance") then return spells and not shared and "SHIT" or "HIT", value end
+    if has(text, "critical", "kritisch") then return percentOrRating(spells and not shared and "SCRIT" or "CRIT",value,text) end
+    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance", "hit rating", "trefferwertung") then
+        return percentOrRating(spells and not shared and "SHIT" or "HIT",value,text)
+    end
     if has(text, "defense", "verteidigung") then return "DEF", value end
-    if has(text, "dodge", "ausweichen") then return "DODGE", value end
-    if has(text, "parry", "parieren") then return "PARRY", value end
+    if has(text, "dodge", "ausweichen", "ausweichwertung") then return percentOrRating("DODGE",value,text) end
+    if has(text, "parry", "parieren", "parierwertung") then return percentOrRating("PARRY",value,text) end
     if has(text, "block value", "blockwert") then return "BLOCKVAL", value end
-    if has(text, "block", "blocken") then return "BLOCK", value end
+    if has(text, "block", "blocken") then return percentOrRating("BLOCK",value,text) end
     return nil
 end
 

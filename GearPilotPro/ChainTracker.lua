@@ -94,7 +94,16 @@ local function scale(amount)
     local value = tonumber(saved.scale) or 100
     if value ~= value then value = 100 end
     saved.scale = math.min(150, math.max(70, math.floor(value + amount)))
-    frame:SetScale(saved.scale / 100)
+    -- Offsets count in the frame's own scale: convert them so the window stays where it is on screen.
+    local old, new = value / 100, saved.scale / 100
+    local point, _, relative, x, y = frame:GetPoint(1)
+    frame:SetScale(new)
+    if frame.placed and point and old ~= new then
+        x, y = (x or 0) * old / new, (y or 0) * old / new
+        frame:ClearAllPoints()
+        frame:SetPoint(point, UIParent, relative or point, x, y)
+        if saved.point then saved.x, saved.y = x, y end
+    end
     T.Refresh()
 end
 local smaller = S.Button(frame, 20, 21, "-", function() scale(-10) end)
