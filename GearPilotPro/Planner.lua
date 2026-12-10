@@ -361,7 +361,16 @@ function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     if not slots or not item.stats then return nil end
     if not Planner.CanUse(item, class, math.max(level, item.minLevel or 0)) then return { usable = false } end
     local issue = Planner.FitIssue(item, profile, class, math.max(level, item.minLevel or 0))
-    if issue then return { usable = true, slot = targetSlot or slots[1], fitIssue = issue } end
+    if issue then
+        -- What you already wear stays "worn", even when it is not a good recommendation.
+        for _, slot in ipairs(slots) do
+            local current = equipped[slot]
+            if (not targetSlot or slot == targetSlot) and current and current.link and current.link == item.link then
+                return { usable = true, worn = true, slot = slot, score = Planner.SlotScore(item, profile, slot) }
+            end
+        end
+        return { usable = true, slot = targetSlot or slots[1], fitIssue = issue }
+    end
     if item.equip == "INVTYPE_WEAPON" and dualWield(class, level) then slots = {16, 17} end
     local best, worn
     for _, slot in ipairs(slots) do

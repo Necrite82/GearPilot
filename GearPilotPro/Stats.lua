@@ -24,7 +24,7 @@ Stats.keys = {
 }
 
 -- Rating points per 1 % at level 60 (the rate the client uses for ratings on Classic items).
-Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12, PARRY = 20, BLOCK = 5 }
+Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12, PARRY = 15, BLOCK = 5 }
 
 -- Lines that are not permanent item values.
 local skip = {

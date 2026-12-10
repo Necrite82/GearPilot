@@ -32,7 +32,7 @@ local function ranks(faction)
                 for _, slot in ipairs(slotsFor(item, row.class)) do
                     if slot ~= 12 and slot ~= 14 then
                         local score = P.SlotScore(item, row.profile, slot)
-                        if feral then score = score + (item.stats.FERAL_AP or 0) * (row.profile.AP or 0.5) end
+                        if feral then score = score + (item.stats.FERAL_AP or 0) * (row.profile.AP or 0) end
                         if score > 0 then
                             local entry = { id = item.id, score = math.floor(score * 1e6 + 0.5), raid = pool >= 2 }
                             for phase = math.min(pool, 2), raid and 2 or 1 do

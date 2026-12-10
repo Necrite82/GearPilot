@@ -226,6 +226,7 @@ local function initialize()
     if saved.wishAlerts == nil then saved.wishAlerts = true end
     saved.bisTarget = (saved.bisTarget == "preraid" or saved.bisTarget == "raid") and saved.bisTarget or "now"
     if saved.bisGroup~=1 and saved.bisGroup~=2 then saved.bisGroup=nil end
+    saved.bisSource = saved.bisSource == "wowsims" and "wowsims" or "gearpilot"
     if saved.minimap == nil then saved.minimap = true end
     if type(saved.custom) == "table" then P.SetCustom(saved.custom) end
     saved.questSort = (saved.questSort == "distance" or saved.questSort == "zone") and saved.questSort or "gain"
@@ -425,6 +426,8 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     end
     if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_EQUIPMENT_CHANGED" or event=="ACTIVE_TALENT_GROUP_CHANGED"
         or event=="PLAYER_SPECIALIZATION_CHANGED" then GP.BisPlans.Capture() end
+    -- The BiS page follows the build you switch to. Picking the other build only holds until the next switch.
+    if event=="ACTIVE_TALENT_GROUP_CHANGED" and GP.settings then GP.settings.bisGroup=nil end
     if GP.ScheduleRefresh then GP.ScheduleRefresh() end
 end)
 

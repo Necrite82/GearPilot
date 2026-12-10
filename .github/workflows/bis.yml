@@ -36,12 +36,12 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "revision=$revision" >> "$GITHUB_OUTPUT"
           fi
-      - name: Validate data and package
+      # The archive of a released version stays as published. The next release packs the new ranks.
+      - name: Validate data
         if: steps.ranks.outputs.changed == 'true'
         run: |
           find GearPilotPro tests tools/bis -name '*.lua' -exec luac5.1 -p {} +
           lua5.1 tests/run.lua
-          python3 tools/build_release.py
       - name: Propose the update
         if: steps.ranks.outputs.changed == 'true'
         env:
@@ -54,8 +54,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          version=$(sed -n 's/^## Version: //p' GearPilotPro/GearPilotPro.toc)
-          git add GearPilotPro/Data/BiSRanks.lua "dist/GearPilot-$version.zip"
+          git add GearPilotPro/Data/BiSRanks.lua
           git commit -m "Update WoWSims Forever item ranks"
           git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
           {
@@ -63,7 +62,7 @@ jobs:
             echo
             cat "$RUNNER_TEMP/bis-summary.txt"
             echo
-            echo "Check changed ranks and item availability before merging."
+            echo "Check changed ranks and item availability before merging. Bump the version and build the archive for the next release."
           } > "$RUNNER_TEMP/bis-pr.md"
           pr=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then

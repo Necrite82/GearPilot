@@ -216,6 +216,7 @@ do
             local worn={[18]=thrown}
             local result=P.Compare(bow,worn,profile,class,60)
             assert(result.gain>0 and result.ignoredCurrent and P.Compare(oddlyTyped,worn,profile,class,60).fitIssue)
+            assert(P.Compare(thrown,worn,profile,class,60).worn,"The worn thrown weapon stays worn, not unsuitable")
             local sum=0
             for _,reason in ipairs(P.ComparisonReasons(bow,result,profile)) do sum=sum+reason.impact end
             assert(math.abs(sum-result.gain)<1e-8,"Tooltip reasons agree with the compatible ranged comparison")
