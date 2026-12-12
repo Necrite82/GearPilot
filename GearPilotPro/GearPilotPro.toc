@@ -2,7 +2,7 @@
 ## Title: GearPilot
 ## Notes: Gear upgrades from your bags, quest rewards and dungeon drops for World of Warcraft: Forever.
 ## Notes-deDE: Ausrüstungs-Upgrades aus Taschen, Quest-Belohnungen und Dungeon-Beute für World of Warcraft: Forever.
-## Version: 3.0.0
+## Version: 3.1.0
 ## OptionalDeps: ForeverDB, CraftPilotPro
 ## IconTexture: Interface\AddOns\GearPilotPro\Media\GearPilot
 ## AddonCompartmentFunc: GearPilotPro_OnAddonCompartmentClick
@@ -18,9 +18,11 @@ Locale.lua
 Style.lua
 Stats.lua
 Planner.lua
+EnchantAdvice.lua
 Profiles.lua
 Data\BiSRanks.lua
 Data\SimWeights.lua
+Data\Enchants.lua
 BiSRanks.lua
 Data\Dungeons.lua
 Data\MapOverlays.lua

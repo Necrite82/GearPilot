@@ -119,3 +119,55 @@ end
 local roll = CreateFrame("Frame")
 roll:RegisterEvent("START_LOOT_ROLL")
 roll:SetScript("OnEvent", function(_, _, rollID) announceRoll(rollID, 0) end)
+
+-- BiS drops ------------------------------------------------------------------------------------------------------
+-- A raid warning in the middle of the screen, with its sound, when a roll or the loot window holds an
+-- item that is in the top three for your active talent tree and beats what you wear.
+local warned = {}
+function GP.BisDropRank(link)
+    local entry = link and GP.TooltipLine(link)
+    local own = entry and entry.ranks and entry.ranks.own
+    if not own or #own == 0 then return nil end
+    local best
+    for _, row in ipairs(own) do
+        for _, place in ipairs({ row.pre, row.raid }) do
+            if place > 0 and (not best or place < best) then best = place end
+        end
+    end
+    local first = entry.rows and entry.rows[1]
+    if not best or best > 3 or not first or first.worn or (first.gain or 0) <= 0 then return nil end
+    return best
+end
+
+function GP.CheckBisDrop(link)
+    if not (GP.settings and GP.settings.bisAlert ~= false) or type(link) ~= "string" then return end
+    local id = link:match("item:(%d+)")
+    local now = GetTime and GetTime() or 0
+    if not id or (warned[id] and now - warned[id] < 120) then return end
+    local rank = GP.BisDropRank(link)
+    if not rank then return end
+    warned[id] = now
+    local text = rank == 1 and L("BiS drop: %s"):format(link) or L("BiS rank %d drop: %s"):format(rank, link)
+    if RaidNotice_AddMessage and RaidWarningFrame then
+        RaidNotice_AddMessage(RaidWarningFrame, text, ChatTypeInfo and ChatTypeInfo.RAID_WARNING or { r = 1, g = .5, b = 0 })
+    end
+    if PlaySound and SOUNDKIT and SOUNDKIT.RAID_WARNING then PlaySound(SOUNDKIT.RAID_WARNING) end
+    say(text)
+end
+
+local drops = CreateFrame("Frame")
+drops:RegisterEvent("START_LOOT_ROLL")
+drops:RegisterEvent("LOOT_READY")
+drops:SetScript("OnEvent", function(_, event, rollID)
+    if event == "START_LOOT_ROLL" then
+        -- item data may arrive a moment later, like for the roll hint above
+        local function check(tries)
+            local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
+            if link and GP.ItemData(link) and GP.ItemData(link).name then GP.CheckBisDrop(link)
+            elseif tries < 5 and C_Timer then C_Timer.After(0.3, function() check(tries + 1) end) end
+        end
+        check(0)
+    elseif GetNumLootItems and GetLootSlotLink then
+        for slot = 1, GetNumLootItems() do GP.CheckBisDrop(GetLootSlotLink(slot)) end
+    end
+end)

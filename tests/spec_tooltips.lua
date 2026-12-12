@@ -93,22 +93,36 @@ do
     annotate(GameTooltip,{hyperlink=item.link})
     local drawn=GameTooltip.rendered
     assert(drawn[1].left=="Original item name", "Original item lines are preserved")
-    assert(drawn[3].left=="GearPilot" and drawn[3].right=="Equipment comparison")
-    assert(drawn[4].left:find("^Beast Mastery") and drawn[4].left:find("Active profile",1,true))
-    assert(drawn[4].right==entry.rows[1].text and drawn[4].color[1]>drawn[4].color[2])
-    assert(drawn[5].wrap and drawn[5].left:find("Careful Aim",1,true))
-    assert(drawn[8].right==entry.rows[3].text and drawn[8].color[1]<drawn[8].color[2])
-    assert(drawn[#drawn-7].left=="BiS for my spec")
-    assert(drawn[#drawn-6].right:find("Rank 3",1,true))
-    assert(drawn[#drawn-1].left=="BiS for other classes")
-    assert(drawn[#drawn].left:find("^Druid · Feral Combat") and drawn[#drawn].left:find("Head",1,true))
-    assert(drawn[#drawn].right:find("Raid preview",1,true) and drawn[#drawn].right:find("Rank 2",1,true))
+    -- table: verdict on top, one line per tree, the reason below, then one line each for the ranks
+    assert(drawn[3].left=="GearPilot" and drawn[3].right:find(entry.rows[1].text,1,true), "Verdict of the active profile first")
+    assert(drawn[3].right:find("Arrow-Down",1,true) and drawn[3].color[1]>drawn[3].color[2], "A loss reads red with a down arrow")
+    assert(drawn[4].left:find("Beast Mastery",1,true) and drawn[4].left:find("active",1,true) and drawn[4].right==entry.rows[1].text)
+    assert(drawn[5].left:find("Marksmanship",1,true) and drawn[5].right==entry.rows[2].text)
+    assert(drawn[6].left:find("Survival",1,true) and drawn[6].right==entry.rows[3].text and drawn[6].color[1]<drawn[6].color[2])
+    assert(drawn[7].wrap and drawn[7].left:find("Careful Aim",1,true), "The reason comes below the trees")
+    assert(drawn[8].left:find("BiS rank",1,true) and drawn[8].left:find("Pre-Raid 3",1,true))
+    assert(drawn[9].left:find("BiS in other trees",1,true) and drawn[9].left:find("Survival",1,true))
+    assert(drawn[10].left:find("Also BiS for",1,true) and drawn[10].left:find("Druid · Feral Combat",1,true)
+        and drawn[10].left:find("Raid 2",1,true), "Other classes share one line")
+    assert(#drawn==10, "Ten lines in all")
     local count=#drawn
     annotate(GameTooltip,{hyperlink=item.link})
     assert(#drawn==count, "A repeated callback does not append duplicate rows")
     annotate(ItemRefTooltip,{hyperlink=item.link})
-    assert(ItemRefTooltip.rendered[3].right==entry.rows[1].text, "Chat item links use the same presentation")
+    assert(ItemRefTooltip.rendered[2].right:find(entry.rows[1].text,1,true), "Chat item links use the same presentation")
     GameTooltip:clear()
+    -- BiS for the active tree: a large line on top
+    GP.BiSData.Alliance[2][1][3]=1
+    GP.TooltipChanged()
+    GameTooltip.rendered={}
+    local bisTip=GameTooltip
+    annotate(bisTip,{hyperlink=item.link})
+    assert(bisTip.rendered[2].left:find("BiS for Beast Mastery",1,true) and bisTip.rendered[2].left:find("Pre-Raid 1",1,true),
+        "BiS stands out on top")
+    for _, row in ipairs(bisTip.rendered) do assert(not row.left:find("BiS rank",1,true), "no second rank line") end
+    GameTooltip:clear()
+    GP.BiSData.Alliance[2][1][3]=3
+    GP.TooltipChanged()
     local horde = GP.BiS.Find(2, {class="DRUID",faction="Horde"}, "Feral Combat")
     assert(#horde.own==1 and horde.own[1].pre==2 and #horde.others==0)
     assert(not GP.BiS.Find(50000, player, "Beast Mastery"))
@@ -122,8 +136,8 @@ do
     GP.TooltipChanged()
     GameTooltip.rendered={}
     annotate(GameTooltip,{hyperlink=item.link})
-    assert(GameTooltip.rendered[2].right=="From level 56")
-    for _, row in ipairs(GameTooltip.rendered) do assert(row.left~="BiS for other classes") end
+    assert(GameTooltip.rendered[2].left:find("From level 56",1,true))
+    for _, row in ipairs(GameTooltip.rendered) do assert(not row.left:find("Also BiS for",1,true)) end
     GameTooltip:clear()
     player.level=60
     GP.settings.tooltipSpecs, GP.settings.tooltipReasons=false,false
