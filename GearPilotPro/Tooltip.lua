@@ -13,17 +13,22 @@ local function format(result)
     if result.worn then return L("worn"), neutral end
     if result.fitIssue then return L("Not recommended"), neutral end
     local gain=result.gain
-    if math.abs(gain)<.00001 then return L("about equal"), neutral end
+    if math.abs(gain)<.00001 then return "±0", neutral end
     local color=gain>0 and better or worse
+    -- rounded so the column stays calm: whole numbers from 10 on, one decimal below, ±0 for next to nothing
+    local function rounded(value, pattern)
+        if math.abs(value)<.05 then return "±0" end
+        if math.abs(value)>=10 then return pattern:gsub("%%%+%.1f","%%+d"):format(math.floor(value+(value>0 and .5 or -.5))) end
+        return decimal(pattern:format(value))
+    end
     if result.percent then
-        local value=math.abs(result.percent)>=.05 and ("%+.1f %%"):format(result.percent)
-            or L(gain>0 and "< +0.1 %" or "> -0.1 %")
-        return decimal(value),color
+        local text=rounded(result.percent,"%+.1f %%")
+        return text, text=="±0" and neutral or color
     end
     if not result.current and not result.other then
-        return decimal(L("%+.1f points"):format(gain)),color,L("free slot")
+        return rounded(gain,L("%+.1f points")),color,L("free slot")
     end
-    return decimal(L("%+.1f points"):format(gain)),color
+    return rounded(gain,L("%+.1f points")),color
 end
 
 local function explain(item,result,profile)
@@ -100,7 +105,7 @@ function GP.TooltipLine(link)
                 if not sims and GP.Profiles.Scoring()=="wowsims" then suffix=suffix.." · GearPilot" end
                 local text,color,detail=format(evaluation)
                 rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
-                    text=text,color=color,primary=row.primary,
+                    text=text,color=color,primary=row.primary,gain=evaluation.gain,worn=evaluation.worn,
                     reason=evaluation.fitIssue and L(evaluation.fitIssue)
                         or GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
@@ -117,6 +122,13 @@ function GP.TooltipLine(link)
     return entry
 end
 
+local bisColor = {1, .5, 0}
+
+local function hex(color)
+    local function byte(value) return math.floor(value * 255 + .5) end
+    return ("|cff%02x%02x%02x"):format(byte(color[1]), byte(color[2]), byte(color[3]))
+end
+
 local function line(tooltip, text, color)
     tooltip:AddLine(text, color[1], color[2], color[3], true)
 end
@@ -126,64 +138,127 @@ local function pair(tooltip, left, right, color, valueColor)
     tooltip:AddDoubleLine(left, right, color[1], color[2], color[3], valueColor[1], valueColor[2], valueColor[3])
 end
 
-local function secondary(text)
-    return "  |cffa8b2bf· " .. text .. "|r"
-end
-
-local function showRanks(tooltip, rows, header, includeClass, color)
-    if #rows == 0 then return end
-    tooltip:AddLine(" ")
-    pair(tooltip, L(header), L("Level %d"):format(60), color, neutral)
-    for _, row in ipairs(rows) do
-        local label, slot = GP.BiS.Label(row, includeClass)
-        local left = label .. secondary(slot)
-        local function rank(place, phase)
-            if place > 0 then
-                local right = "|cffa8b2bf" .. L(phase) .. "|r  " .. L("Rank %d"):format(place)
-                pair(tooltip, left, right, textColor, place == 1 and title or accent)
-            end
-        end
-        rank(row.pre, "Pre-Raid")
-        rank(row.raid, "Raid preview")
+-- The BiS line is set in a larger font; tooltips reuse their font strings, so the old
+-- font goes back when the tooltip is cleared.
+local enlarged = {}
+local function bigLine(tooltip, text, color)
+    tooltip:AddLine(text, color[1], color[2], color[3])
+    local name = tooltip.GetName and tooltip:GetName()
+    local count = tooltip.NumLines and tooltip:NumLines()
+    local label = name and count and _G[name .. "TextLeft" .. count]
+    if label and label.GetFontObject and GameFontNormalLarge then
+        enlarged[#enlarged + 1] = { tooltip = tooltip, label = label, font = label:GetFontObject() }
+        label:SetFontObject(GameFontNormalLarge)
     end
 end
 
+local function restoreFonts(tooltip)
+    for i = #enlarged, 1, -1 do
+        local row = enlarged[i]
+        if row.tooltip == tooltip then
+            if row.font then row.label:SetFontObject(row.font) end
+            table.remove(enlarged, i)
+        end
+    end
+end
+
+-- "Pre-Raid 1 · Raid 2" for one rank row
+local function rankText(row)
+    local parts = {}
+    if row.pre > 0 then parts[#parts + 1] = L("Pre-Raid") .. " " .. row.pre end
+    if row.raid > 0 then parts[#parts + 1] = L("Raid") .. " " .. row.raid end
+    return table.concat(parts, " · ")
+end
+
+local function bestRank(rows)
+    local best
+    for _, row in ipairs(rows or {}) do
+        for _, place in ipairs({ row.pre, row.raid }) do
+            if place > 0 and (not best or place < best) then best = place end
+        end
+    end
+    return best
+end
+
+-- several rows in one line, the first "limit" named and the rest counted
+local function joined(rows, text, limit)
+    local parts = {}
+    for i, row in ipairs(rows) do
+        if i > limit then
+            parts[#parts + 1] = L("+%d more"):format(#rows - limit)
+            break
+        end
+        parts[#parts + 1] = text(row)
+    end
+    return table.concat(parts, " · ")
+end
+
+-- Shape of the block: a large BiS line when the item is BiS for your tree, the
+-- comparison for your active profile with its reason, then one line each for the
+-- other trees, your other BiS ranks and the other classes.
 local lastLink = {}
-local function clearAnnotation(tooltip) lastLink[tooltip] = nil end
+local function clearAnnotation(tooltip)
+    lastLink[tooltip] = nil
+    restoreFonts(tooltip)
+end
 
 local function annotate(tooltip, link)
     if not (GP.settings and GP.settings.tooltip ~= false and link) or lastLink[tooltip] == link then return end
     local entry = GP.TooltipLine(link)
     if not entry or entry.none then return end
     local ranks = entry.ranks
+    local ownBest = ranks and bestRank(ranks.own)
+    tooltip:AddLine(" ")
+    if ownBest == 1 then
+        local row = ranks.own[1]
+        bigLine(tooltip, "|TInterface\\Common\\FavoritesIcon:16:16:0:0|t " .. L("BiS for %s"):format(row.spec)
+            .. "  " .. rankText(row), bisColor)
+    end
+    local muted = hex(neutral)
     if entry.rows then
-        tooltip:AddLine(" ")
-        if entry.requiredLevel then
-            pair(tooltip, entry.left .. " · " .. L("Equipment comparison"), L("From level %d"):format(entry.requiredLevel), title, title)
-        else
-            pair(tooltip, entry.left, L("Equipment comparison"), title, neutral)
-        end
+        -- verdict for the active profile on top, then one line per talent tree, the reason below
+        local first = entry.rows[1]
+        local left = "GearPilot"
+        if entry.requiredLevel then left = left .. "  " .. hex(title) .. L("From level %d"):format(entry.requiredLevel) .. "|r" end
+        local arrow = (first.gain or 0) > 0 and not first.worn and "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:2|t "
+            or (first.gain or 0) < 0 and not first.worn and "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-2|t " or ""
+        pair(tooltip, left, arrow .. first.text, title, first.color)
+        local trees, seen = {}, {}
         for _, row in ipairs(entry.rows) do
-            pair(tooltip, row.label .. secondary(row.status), row.text, row.primary and title or textColor, row.color)
-            if row.reason then line(tooltip, "  " .. row.reason, neutral) end
+            if not seen[row.label] then
+                seen[row.label] = true
+                trees[#trees + 1] = row
+            end
         end
+        if #trees > 1 then
+            for _, row in ipairs(trees) do
+                local label = "  " .. row.label .. (row.primary and ("  " .. muted .. L("active") .. "|r") or "")
+                pair(tooltip, label, row.text, row.primary and title or textColor, row.color)
+            end
+        end
+        if first.reason then line(tooltip, "  " .. first.reason, neutral) end
     elseif entry.left then
-        tooltip:AddLine(" ")
         pair(tooltip, entry.left, entry.text, title, neutral)
+    end
+    if ranks then
+        if ownBest and ownBest > 1 then
+            line(tooltip, muted .. L("BiS rank") .. ":|r " .. joined(ranks.own, function(row)
+                return row.spec .. " " .. hex(accent) .. rankText(row) .. "|r" end, 2), textColor)
+        end
+        if #ranks.alternate > 0 then
+            line(tooltip, muted .. L("BiS in other trees") .. ":|r " .. joined(ranks.alternate, function(row)
+                return row.spec .. " " .. hex(accent) .. rankText(row) .. "|r" end, 3), textColor)
+        end
+        if GP.settings.tooltipBiSOtherClasses ~= false and #ranks.others > 0 then
+            line(tooltip, muted .. L("Also BiS for") .. ":|r " .. joined(ranks.others, function(row)
+                local label = GP.BiS.Label(row, true)
+                return label .. " " .. hex(accent) .. rankText(row) .. "|r" end, 3), textColor)
+        end
     end
     if entry.note then line(tooltip, entry.note, neutral) end
     if GP.Wish and GP.Wish.Has(link) then
         local wish = GP.Wish.List()[entry.id]
         line(tooltip, L("On your wishlist") .. (wish and wish.goal and (" · " .. L("goal")) or ""), title)
-    end
-    if ranks then
-        local best = false
-        for _, row in ipairs(ranks.own) do best = best or row.pre == 1 or row.raid == 1 end
-        showRanks(tooltip, ranks.own, best and "My BiS" or "BiS for my spec", false, title)
-        showRanks(tooltip, ranks.alternate, "BiS for other specs", false, accent)
-        if GP.settings.tooltipBiSOtherClasses~=false then
-            showRanks(tooltip, ranks.others, "BiS for other classes", true, accent)
-        end
     end
     lastLink[tooltip] = link
     tooltip:Show()

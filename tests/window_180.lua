@@ -644,6 +644,9 @@ do
     assert(GP.settings.page == "gear" and GP.view == "paper", "Equipped opens as the character sheet")
     click("Weapon setup")
     assert(GP.settings.views.gear == "weapons" and GP.view == "weapons")
+    click("Enchants")
+    assert(GP.settings.views.gear == "enchants" and GP.view == "enchants", "Enchants is a page of Equipment")
+    assert(button("Enchants") and button("Equipped"), "the Equipment tab keeps its pages on the enchant page")
     click("Equipped")
     assert(GP.view == "paper")
     click("Questing")
@@ -678,6 +681,60 @@ do
     GP.Open("upgrades")
     assert(not GP.Style.wow and not button("Questing"), "the classic layout has no tabs")
     UnitLevel = level
+end
+
+-- Best enchants: ranked with the profile's weights, the right group per slot, sources for the faction.
+do
+    local A = GP.EnchantAdvice
+    assert(A and GP.Enchants and next(GP.Enchants.list), "enchant data ships with the addon")
+    assert(A.Kinds(17, { equip = "INVTYPE_SHIELD" })[1] == "SHIELD", "a shield takes shield enchants")
+    assert(A.Kinds(16, { equip = "INVTYPE_2HWEAPON" })[1] == "2HWEAPON", "two-handers take two-hand enchants")
+    assert(#A.Kinds(18, { classID = 2, subclassID = 19 }) == 0, "no scope on a wand")
+    local agility = A.Ranked(15, { equip = "INVTYPE_CLOAK" }, { AGI = 1 }, 3)
+    assert(#agility == 3 and agility[1].score >= agility[3].score, "best first")
+    assert(agility[1].entry.stats.AGI and agility[1].entry.slots[1] == "BACK", "cloak agility for an agility profile")
+    local names = {}
+    for _, row in ipairs(agility) do
+        assert(not names[row.entry.name], "one line per enchant name")
+        names[row.entry.name] = true
+    end
+    local healer = A.Ranked(1, { equip = "INVTYPE_HEAD" }, { HEAL = 1, SP = 0.5, MP5 = 1 }, 1)[1]
+    assert(healer and healer.entry.name:find("Arcanum"), "healers get an arcanum on the head")
+    local crusader = A.Ranked(16, { equip = "INVTYPE_WEAPON", classID = 2 }, { STR = 1, DPS = 0 }, 1)[1]
+    assert(crusader and crusader.entry.name:find("Crusader"), "Crusader counts by its uptime")
+    local lines = A.Sources(agility[1].entry, "Horde")
+    assert(lines[1] == GP.L("Enchanting: an enchanter applies it, or learn the formula:"), "formulas say who applies them")
+    for _, line in ipairs(lines) do assert(not line:find("Dalria", 1, true), "no Alliance vendor for the Horde") end
+    local saved = GetInventoryItemLink
+    GetInventoryItemLink = function(_, slot) if slot == 15 then return "item:4000:" .. agility[1].entry.effect .. ":0" end end
+    local slot = A.Slot(15, { equip = "INVTYPE_CLOAK" }, { AGI = 1 })
+    assert(slot.state == "best" and slot.known, "the worn enchant is recognised")
+    GetInventoryItemLink = function() return "item:4000:0:0" end
+    assert(A.Slot(15, { equip = "INVTYPE_CLOAK" }, { AGI = 1 }).state == "missing", "no enchant yet")
+    GetInventoryItemLink = saved
+end
+
+-- BiS drop warning: raid warning for a top-three item of the active tree that beats the worn one.
+do
+    local savedLine, savedNotice, savedFrame = GP.TooltipLine, RaidNotice_AddMessage, RaidWarningFrame
+    local shown
+    RaidWarningFrame, RaidNotice_AddMessage = {}, function(_, text) shown = text end
+    local gain = 5
+    GP.TooltipLine = function() return { rows = { { gain = gain } }, ranks = { own = { { pre = 2, raid = 0 } } } } end
+    GP.CheckBisDrop("item:777")
+    assert(shown and shown:find("item:777", 1, true), "a BiS drop warns in the middle of the screen")
+    shown = nil
+    GP.CheckBisDrop("item:777")
+    assert(not shown, "the same item warns once in two minutes")
+    gain = -1
+    GP.CheckBisDrop("item:778")
+    assert(not shown, "no warning when the worn item is better")
+    gain = 5
+    GP.settings.bisAlert = false
+    GP.CheckBisDrop("item:779")
+    assert(not shown, "the warning can be switched off")
+    GP.settings.bisAlert = true
+    GP.TooltipLine, RaidNotice_AddMessage, RaidWarningFrame = savedLine, savedNotice, savedFrame
 end
 
 print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker, native item links and dual-spec BiS")

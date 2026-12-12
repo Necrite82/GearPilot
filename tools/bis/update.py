@@ -8,12 +8,14 @@ from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
 from weights import build as build_weights
+from enchants import build as build_enchants
 
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = "wowsims/forever"
 OUTPUT = ROOT / "GearPilotPro/Data/BiSRanks.lua"
 WEIGHTS = ROOT / "GearPilotPro/Data/SimWeights.lua"
+ENCHANTS = ROOT / "GearPilotPro/Data/Enchants.lua"
 RAIDS = {"onyxia's lair", "barrow deeps", "hyjal summit"}
 # These rewards spend a raid drop or require it to finish a quest in a capital.
 ONYXIA_REWARDS = {15138, 18403, 18404, 18406}
@@ -164,7 +166,10 @@ def main():
             [args.lua, "tools/bis/rank.lua", str(candidates), args.revision, date, str(pre), str(raid), str(drops),
              str(sim_weights)], cwd=ROOT
         ).replace(b"\r\n", b"\n")
+    enchants, enchant_count = build_enchants(database, args.revision)
     if args.check:
+        if ENCHANTS.read_bytes().replace(b"\r\n", b"\n") != enchants:
+            raise SystemExit("Enchant ranking differs. Rebuild and review the changes.")
         if WEIGHTS.read_bytes().replace(b"\r\n", b"\n") != weights:
             raise SystemExit("WoWSims weights differ. Rebuild and review the changes.")
         if OUTPUT.read_bytes().replace(b"\r\n", b"\n") != ranked:
@@ -172,7 +177,9 @@ def main():
     else:
         WEIGHTS.write_bytes(weights)
         OUTPUT.write_bytes(ranked)
-    print(f"PASS: {date} ({args.revision[:8]}), {pre} Pre-Raid and {raid} Raid candidates ({drops} direct drops)")
+        ENCHANTS.write_bytes(enchants)
+    print(f"PASS: {date} ({args.revision[:8]}), {pre} Pre-Raid and {raid} Raid candidates ({drops} direct drops), "
+          f"{enchant_count} enchants")
 
 
 if __name__ == "__main__":

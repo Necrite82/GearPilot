@@ -386,6 +386,7 @@ local AREAS = {
         { "To go", "dungeons", "views.dungeons", "togo" }, { "Raids", "raids" } } },
     { key = "equipment", label = "Equipment", subs = {
         { "Equipped", "gear", "views.gear", "paper" }, { "Weapon setup", "gear", "views.gear", "weapons" },
+        { "Enchants", "gear", "views.gear", "enchants" },
         { "BiS", "bis" }, { "Wishlist", "wishlist" } } },
     { key = "endgame", label = "Endgame", subs = {
         { "Progress", "endgame", "views.endgame", "progress" }, { "Access quests", "endgame", "views.endgame", "access" },
@@ -400,7 +401,7 @@ local function subActive(sub)
     if GP.settings.page ~= sub[2] then return false end
     if not sub[3] then return true end
     local value = setting(sub[3]) or viewDefaults[sub[3]]
-    if sub[3] == "views.gear" and value ~= "weapons" then value = "paper" end
+    if sub[3] == "views.gear" and value ~= "weapons" and value ~= "enchants" then value = "paper" end
     return value == sub[4]
 end
 -- Area of the open page; the area you are in wins when a page belongs to two (Raids).
@@ -738,7 +739,8 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
     { "Stop", function() GP.QuestRoute.Follow(false) end },
 })
 routeActions.when = function() return routeView() == "route" end
-segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" } }, "views.gear", "worn").subView = true
+segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" }, { "enchants", "Enchants" } },
+    "views.gear", "worn").subView = true
 local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
 weaponPool.when = function() return not GP.NewDesign() or GP.settings.views.gear == "weapons" end
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
@@ -2999,6 +3001,9 @@ local function renderSettings()
     text("GameFontNormal", L("Need and greed"), C.gold)
     text("GameFontHighlightSmall", L("A chat line for every roll: upgrade for you, how much, or not usable."))
     toggle("roll", "rollHelp")
+    text("GameFontNormal", L("BiS drop warning"), C.gold)
+    text("GameFontHighlightSmall", L("A warning in the middle of the screen with a sound when an item drops or comes up for a roll that is in the top three for your talent tree and beats what you wear."))
+    toggle("bisAlert", "bisAlert")
     text("GameFontNormal", L("Wishlist hints"), C.gold)
     text("GameFontHighlightSmall", L("Chat hints when a wishlist item is in the auction house (at or below your wish price), when your target or the dungeon you enter can drop one, and when you receive it."))
     toggle("wish", "wishAlerts")
@@ -3260,12 +3265,49 @@ local function routeData(player)
 end
 
 -- Details of a slot on the character sheet: its best upgrade, then the other options.
+-- Best enchants for a worn item, what is on it now and where each one comes from.
+local function enchantStats(entry)
+    local parts = {}
+    for _, key in ipairs(GP.Stats.order) do
+        local value = entry.stats[key]
+        if value then
+            local shown = math.floor(value * 10 + 0.5) / 10
+            parts[#parts + 1] = ("+%s %s"):format(shown, L(GP.Stats.names[key] or key))
+        end
+    end
+    if (entry.damage or 0) > 0 then parts[#parts + 1] = (L("+%s weapon damage")):format(entry.damage) end
+    return table.concat(parts, ", ")
+end
+local ENCHANT_STATE = { best = "The best enchant is on it.", better = "A stronger enchant is available.",
+    missing = "Not enchanted yet." }
+local function enchantSection(slot, item, profile)
+    local A = GP.EnchantAdvice
+    if not A or not item or not GP.Enchants then return end
+    local info = A.Slot(slot, item, profile)
+    if not info.best then return end
+    section(L("Enchant"))
+    local now = info.effect == 0 and L("none") or info.known and A.Name(info.known.entry) or L("an enchant GearPilot does not know")
+    detailLine("GameFontHighlightSmall", (L("Now: %s")):format(now), info.state == "best" and C.green or C.gold)
+    detailLine("GameFontDisableSmall", L(ENCHANT_STATE[info.state] or ""), C.muted)
+    local faction = GP.Player().faction
+    for i, row in ipairs(info.ranked) do
+        local entry = row.entry
+        local worn = entry.effect == info.effect and ("  |cff6fd38a" .. L("on it") .. "|r") or ""
+        detailLine("GameFontHighlightSmall", (i == 1 and (L("Best") .. ": ") or "") .. A.Name(entry) .. worn,
+            i == 1 and C.gold or C.text, 4)
+        detailLine("GameFontDisableSmall", enchantStats(entry), C.muted, 16)
+        for _, line in ipairs(A.Sources(entry, faction)) do detailLine("GameFontDisableSmall", line, C.muted, 16) end
+    end
+end
+U.EnchantSection = enchantSection
+
 local function showPaper(data, profile)
     local best = data.upgrades and data.upgrades[1]
     if not best then
         showGear(data, profile)
         section(L("Upgrades"))
         detailLine("GameFontDisableSmall", L("No upgrade in your level range: what you wear is the best here."), C.muted)
+        enchantSection(data.slot, data.item, profile)
         return
     end
     showUpgrade(best, profile)
@@ -3276,6 +3318,27 @@ local function showPaper(data, profile)
             itemLine(option.item, sourceLine(option.entry), signed(option.gain), C.green)
         end
     end
+    enchantSection(data.slot, data.item, profile)
+end
+
+-- Enchants page: every slot that takes an enchant, what is on it and the best one.
+local function enchantData(equipped, profile)
+    local A = GP.EnchantAdvice
+    local list = {}
+    if not A then return list, false, {}, "enchants" end
+    local open = 0
+    for _, slot in ipairs(A.SLOTS) do
+        local item = equipped[slot]
+        if item then
+            local info = A.Slot(slot, item, profile)
+            if info.best then
+                if info.state ~= "best" then open = open + 1 end
+                list[#list + 1] = { key = "enchant:" .. slot, slot = slot, item = item, enchant = info }
+            end
+        end
+    end
+    list.upgradeCount = open
+    return list, false, {}, "enchants"
 end
 
 -- Details of the Endgame pages.
@@ -3449,6 +3512,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
     if page == "endgame" then return endgameData(s, player) end
     if page == "route" then return routeData(player) end
     if page == "gear" then
+        if s.views.gear == "enchants" then return enchantData(equipped, profile) end
         if (s.views.gear or "worn") ~= "weapons" then
             if s.layout == "wow" then return paperData(s, low, high, equipped, profile, player) end
             return gearRows(equipped, profile), false, {}, "gear"
@@ -3810,6 +3874,16 @@ function fillRow(r, kind, data, width, list)
         r.sub:SetText(L(P.slotNames[data.slot] or ""))
         r.value:SetText(data.score and number(data.score) or "")
         color(r.value, C.gold)
+    elseif kind == "enchants" then
+        local info = data.enchant
+        iconItem, nameItem = item, item
+        r.icon:SetTexture(item and item.icon or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+        r.name:SetText(L(P.slotNames[data.slot] or "") .. ": " .. GP.EnchantAdvice.Name(info.best.entry))
+        local now = info.effect == 0 and L("not enchanted") or info.known and GP.EnchantAdvice.Name(info.known.entry)
+            or L("other enchant")
+        r.sub:SetText((L("Now: %s")):format(now))
+        r.value:SetText(info.state == "best" and L("fits") or info.state == "missing" and L("missing") or L("better"))
+        color(r.value, info.state == "best" and C.green or info.state == "missing" and C.red or C.gold)
     elseif kind == "weapons" then
         local set = data.set
         iconItem, nameItem = set.main or set.off, nil
@@ -4210,6 +4284,10 @@ function GP.Render()
         showGear(found, profile)
     elseif kind == "weapons" then
         showWeapons(found, profile)
+    elseif kind == "enchants" then
+        showHead(found.item and found.item.icon, L(P.slotNames[found.slot] or ""), found.item and found.item.name,
+            found.item and found.item.link)
+        enchantSection(found.slot, found.item, profile)
     elseif kind == "wish" then
         showWish(found, profile)
     elseif kind=="bisplan" then

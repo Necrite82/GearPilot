@@ -23,6 +23,7 @@ FILES = {
     'ItemSets.lua': ('Gear sets and bonuses (client tables)', 'build = '),
     'BiSRanks.lua': ('BiS ranks (WoWSims Forever)', 'revision = '),
     'SimWeights.lua': ('Stat weights (WoWSims Forever)', 'revision = '),
+    'Enchants.lua': ('Enchants and armor kits (WoWSims Forever)', 'revision = '),
     'QuestVendors.lua': ('Quest item vendors (ForeverDB)', 'source = '),
     'MapOverlays.lua': ('Map pieces (client tables)', 'source = '),
 }
@@ -55,6 +56,8 @@ def counts(name, text):
     if name == 'ItemSets.lua':
         return {'sets': len(re.findall(r'^    \[\d+\] = \{ name', text, re.M)),
                 'tokens': len(re.findall(r'^    \[\d+\] = \{ "', text, re.M))}
+    if name == 'Enchants.lua':
+        return {'enchants': len(re.findall(r'^        \[\d+\] = \{ name', text, re.M))}
     if name == 'BiSRanks.lua':
         m = re.search(r'preRaidItems = (\d+), raidDrops = (\d+)', text)
         return {'items': int(m.group(1)) + int(m.group(2))} if m else {}
