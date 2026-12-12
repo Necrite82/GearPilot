@@ -26,6 +26,7 @@ Data\Dungeons.lua
 Data\MapOverlays.lua
 Data\QuestVendors.lua
 Data\Attunements.lua
+Data\ItemSets.lua
 Names.lua
 Sources.lua
 Route.lua

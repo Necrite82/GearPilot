@@ -33,6 +33,21 @@ jobs:
         run: |
           find GearPilotPro tests -name '*.lua' -exec luac5.1 -p {} +
           lua5.1 tests/run.lua
+      - name: Data is current
+        # A release ships the newest data: when a source moved on, start "Data update" first.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          python3 tools/dungeons/fetch_att.py --out "$RUNNER_TEMP/att"
+          att=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['commit'][:10])" "$RUNNER_TEMP/att/att.json")
+          lua5.1 tools/dungeons/build.lua "$RUNNER_TEMP/att" GearPilotPro/Data/Dungeons.lua "$att"
+          python3 tools/sets/build_sets.py "$RUNNER_TEMP/att"
+          if python3 tools/data/changes.py summary; then
+            echo "::error::The data is older than its sources. Run the Data update workflow first."; exit 1
+          fi
+          git checkout -- GearPilotPro/Data
       - name: Verify install archive
         run: python3 tools/build_release.py --check
       - name: Release tag
