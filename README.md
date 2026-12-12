@@ -10,6 +10,10 @@ Quest rewards and dungeon drops need the **ForeverDB** addon ([CurseForge](https
 
 The internal name is `GearPilotPro` (folder, saved settings, window names) so it never collides with the unrelated MoP Classic addon called GearPilot. The name shown in game stays GearPilot.
 
+## Window (3.0)
+
+Upgrades, Questing, Instances and Equipment are tabs at the bottom of the window; the pages below are buttons in the header of their area. Equipment > Equipped is a character sheet (green arrow: an upgrade waits; a click shows the best one and the other options). From level 48 (Alliance) or 55 (Horde) an **Endgame** tab shows the way from Tier 0 over Tier 0.5 to the raid sets (`GearPilotPro/Data/ItemSets.lua`, pieces and bonuses read in the game), the access quests and the legendary staff; from level 58 the window opens there. Settings > Window layout switches back to the sidebar of GearPilot 2.
+
 ## Pages
 
 - **Slot filter** (menu in the filter bar): only one slot, e.g. weapons, chest or rings, on every upgrade list.
@@ -37,7 +41,7 @@ Quest details, chain steps and dungeon quests show their experience; chains and 
 
 ## Map
 
-A map window in GearPilot's look opens with "Map": quest givers of a chain (numbered), all quest givers of a zone, the quests to collect before a dungeon with its entrance, or everything on your to go list. Zoom with the mouse wheel or + and −, drag to move, hover a point for quest and giver, click it for a waypoint. Points in several zones get one tab per zone; a button opens the zone on the game's world map. The map art comes from the game client (C_Map art layers). "Whole map" adds every detail piece of the zone (towns, roads, forests) from `GearPilotPro/Data/MapOverlays.lua`, which `tools/maps/build_overlays.py` builds from the Forever client tables on wago.tools (workflow `.github/workflows/maps.yml`, every Monday or by hand, pull request `data/maps`); "Explored only" shows what you have explored, as the world map does.
+A map window in GearPilot's look opens with "Map": quest givers of a chain (numbered), all quest givers of a zone, the quests to collect before a dungeon with its entrance, or everything on your to go list. Zoom with the mouse wheel or + and −, drag to move, hover a point for quest and giver, click it for a waypoint. Points in several zones get one tab per zone; a button opens the zone on the game's world map. The map art comes from the game client (C_Map art layers). "Whole map" adds every detail piece of the zone (towns, roads, forests) from `GearPilotPro/Data/MapOverlays.lua`, which `tools/maps/build_overlays.py` builds from the Forever client tables on wago.tools (daily in the workflow `.github/workflows/data.yml`); "Explored only" shows what you have explored, as the world map does.
 
 ## Helpers outside the window
 
@@ -64,7 +68,13 @@ Item tooltips show **level-60 BiS ranks 1–3** for the active specialization, o
 
 Quest rewards (`rew`, `qrw`), quest details (`quest`, `qx`, `qg`) and drops (`drop`, `npc`, `spw`, `ind`, `dng`) come from ForeverDB, which merges QuestieDB (Forever), VMaNGOS, cMaNGOS, pfQuest, AllTheThings and in-game recordings and is published under GPL-3.0. GearPilot loads it on demand the first time the window opens. Item values come from the game client.
 
-Dungeon bosses and their loot for the new Forever dungeons (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace, City of Dalaran and others) come from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) and are shipped in `GearPilotPro/Data/Dungeons.lua`. They tell GearPilot which boss stands in which dungeon when ForeverDB has no spawn data yet, add boss loot without recorded drops and give dungeon entrances. `tools/dungeons/fetch_att.py` downloads ATT's Forever dungeon files, `tools/dungeons/build.lua` builds the data file; the workflow `.github/workflows/dungeons.yml` does both every Monday (or by hand) and opens a pull request `data/dungeons` when bosses or loot changed. For pull requests from that workflow, allow "GitHub Actions to create and approve pull requests" in the repository settings (Actions → General).
+Dungeon bosses and their loot for the new Forever dungeons (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace, City of Dalaran and others) come from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) and are shipped in `GearPilotPro/Data/Dungeons.lua`. They tell GearPilot which boss stands in which dungeon when ForeverDB has no spawn data yet, add boss loot without recorded drops and give dungeon entrances. `tools/dungeons/fetch_att.py` downloads ATT's Forever dungeon files, `tools/dungeons/build.lua` builds the data file; the daily workflow `.github/workflows/data.yml` does both (see "Data updates" below).
+
+## Data updates
+
+`.github/workflows/data.yml` runs every day: it fetches AllTheThings, the client tables on wago.tools (with the server hotfixes of the build), WoWSims Forever and ForeverDB, rebuilds every data file and compares them with `tools/data/changes.py`. A real change becomes the pull request `data/auto`; when the tests pass and no large part went missing (more than 10 % of items, bosses or sets), the workflow merges it and starts the release of the next patch version. A doubtful change stays open for a review. The release workflow refuses to publish data older than AllTheThings.
+
+Gear sets come from `tools/sets/build_sets.py`: Tier 0 by where the pieces drop, the Forever raid sets by their set IDs, the Dungeon Set 2 rewards per class and the raid tokens from AllTheThings.
 
 ## Checks
 

@@ -4,6 +4,9 @@
 
 🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/DpsBkHtQS) · 📦 [GitHub](https://github.com/Necrite82/GearPilot)
 
+### 🆕 New in 3.0
+A new window in the style of Blizzard's own frames: **Upgrades, Questing, Instances and Equipment as tabs at the bottom**, with the pages of each area in the header. **Equipment** opens as a **character sheet**: a green arrow on every slot with an upgrade, one click shows the best one and the alternatives. From level 48 (Alliance) or 55 (Horde) the **Endgame** tab joins: your way from Tier 0 over **Tier 0.5** to the **raid sets** of WoW Forever, the **access quests** with their level, and what is known of the legendary staff **Taldramir**. Barrow Deeps and Hyjal Summit loot is in, and the data updates itself every day. Prefer the old sidebar? Settings > Window layout.
+
 ### 🌍 Languages
 English · German
 
@@ -52,6 +55,12 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 - **Track a chain:** keep a dungeon quest chain with its next step in its own small window.
 - **New Forever dungeons included:** The Drowned City, Krol'dok Stronghold, Alcaz Prison and more – refreshed every week.
 - **Dungeons to go:** your own list – prepare all quests in one go, count your runs.
+
+### Endgame
+- **Progress** from pre-raid gear over Tier 0 and Tier 0.5 to the raid sets – pieces you hold, where each one drops and the set bonuses as the game shows them, hotfixes included.
+- **Tier 0.5:** the whole Dungeon Set 2 chain with every step, the tracker and the rewards for your class.
+- **Access quests:** Drakefire Amulet, Seal of Ascension and the dungeon keys with their level and next step.
+- **Legendary:** Taldramir, the Whispering Wood – what Blizzard announced; the steps follow once the quest line is live.
 
 ### Raids
 - **Onyxia's Lair, Hyjal Summit and Barrow Deeps** with their loot for you, quests and entrance.
@@ -113,6 +122,9 @@ Quests, drops and vendors: ForeverDB (GPL-3.0). Bosses, loot and quests of the n
 
 **Bessere Ausrüstung beim Leveln und auf 60 – und die Quests, die sich lohnen.** GearPilot bewertet jede Quest-Belohnung, Dungeon- und Raidbeute, jeden Händlergegenstand, jede Auktion und jedes herstellbare Teil für deine Klasse und Talente. Es plant Quests und Dungeons, erstellt einen BiS-Plan für beide Talentgruppen und zeigt dir den Weg auf einer eigenen Karte.
 
+### 🆕 Neu in 3.0
+Ein neues Fenster im Stil der Blizzard-Fenster: **Upgrades, Questen, Instanzen und Ausrüstung als Reiter unten**, die Unterseiten jedes Bereichs in der Kopfzeile. **Ausrüstung** öffnet als **Charakterbild**: ein grüner Pfeil an jedem Platz mit Upgrade, ein Klick zeigt das beste und die Alternativen. Ab Stufe 48 (Allianz) bzw. 55 (Horde) kommt der Reiter **Endgame** dazu: dein Weg von Tier 0 über **Tier 0.5** zu den **Raid-Sets** von WoW Forever, die **Vorquests** mit Mindeststufe und was über den legendären Stab **Taldramir** bekannt ist. Die Beute von Tiefengrabhügel und Hyjalgipfel ist drin, und die Daten aktualisieren sich jeden Tag. Lieber die alte Seitenleiste? Einstellungen > Fensteraufbau.
+
 ### 🌍 Sprachen
 Deutsch · Englisch
 
@@ -161,6 +173,12 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 - **Reihe verfolgen:** eine Dungeon-Questreihe mit ihrem nächsten Schritt in einem eigenen kleinen Fenster.
 - **Neue Forever-Dungeons inklusive:** Versunkene Stadt, Krol'dok Stronghold, Alcaz Prison und mehr – jede Woche aktualisiert.
 - **Dungeons to go:** deine eigene Liste – alle Quests in einem Rutsch vorbereiten, Läufe zählen.
+
+### Endgame
+- **Fortschritt** von der Vorquest-Ausrüstung über Tier 0 und Tier 0.5 bis zu den Raid-Sets – Teile im Besitz, wo jedes Teil droppt und die Set-Boni so, wie das Spiel sie zeigt, Hotfixes eingeschlossen.
+- **Tier 0.5:** die ganze Questreihe zum Dungeon-Set 2 mit allen Schritten, Tracker und den Belohnungen für deine Klasse.
+- **Vorquests:** Drachenfeueramulett, Siegel des Aufstiegs und die Dungeon-Schlüssel mit Mindeststufe und nächstem Schritt.
+- **Legendär:** Taldramir, das Flüsternde Holz – was Blizzard angekündigt hat; die Schritte folgen, sobald die Questreihe im Spiel ist.
 
 ### Raids
 - **Onyxias Hort, Hyjalgipfel und Tiefengrabhügel** mit Beute für dich, Quests und Eingang.

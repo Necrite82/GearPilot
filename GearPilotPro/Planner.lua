@@ -167,6 +167,7 @@ function Planner.HeavyArmor(item, class)
 end
 
 function Planner.CanUse(item, class, level)
+    if item.classes and GP.Stats and GP.Stats.ClassListed and not GP.Stats.ClassListed(item.classes, class) then return false end
     if item.classID == 4 then
         local sub = item.subclassID
         if item.equip == "INVTYPE_SHIELD" or sub == 6 then return shields[class] == true end

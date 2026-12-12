@@ -1,0 +1,138 @@
+name: Data update
+
+# Every day: rebuild all generated data from the newest sources (AllTheThings, wago.tools client tables with
+# hotfixes, WoWSims Forever, ForeverDB). A real change becomes the pull request data/auto. When the tests pass and
+# nothing large went missing (tools/data/changes.py plausible), the pull request is merged and released as a
+# patch version to GitHub and CurseForge. Anything doubtful stays an open pull request for a review.
+#
+# Workflows a GITHUB_TOKEN push starts do not run, so this workflow starts the "lua" check on the branch and the
+# release on main itself (workflow_dispatch is the exception GitHub allows).
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Merge and release a plausible change
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: foreverfraddons/forever-db
+          path: forever-db
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+
+      - name: Rebuild every data file
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          python3 tools/dungeons/fetch_att.py --out "$RUNNER_TEMP/att"
+          att=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['commit'][:10])" "$RUNNER_TEMP/att/att.json")
+          lua5.1 tools/dungeons/build.lua "$RUNNER_TEMP/att" GearPilotPro/Data/Dungeons.lua "$att"
+          python3 tools/sets/build_sets.py "$RUNNER_TEMP/att"
+          lua5.1 tools/questvendors/build.lua forever-db GearPilotPro/Data/QuestVendors.lua
+          rm -rf forever-db
+          python3 tools/maps/build_overlays.py
+          python3 tools/bis/update.py "$(gh api repos/wowsims/forever/commits/HEAD --jq .sha)"
+
+      - name: What changed
+        id: changes
+        run: |
+          set +e
+          python3 tools/data/changes.py summary > "$RUNNER_TEMP/summary.md"
+          code=$?
+          set -e
+          if [ "$code" = 3 ]; then echo "Data unchanged"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$code" = 0 ]
+          cat "$RUNNER_TEMP/summary.md"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          if python3 tools/data/changes.py plausible > "$RUNNER_TEMP/review.txt"; then
+            echo "plausible=true" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/review.txt"
+            echo "plausible=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          find GearPilotPro tests -name '*.lua' -exec luac5.1 -p {} +
+          lua5.1 tests/run.lua
+
+      - name: Pull request
+        if: steps.changes.outputs.changed == 'true'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version=$(python3 tools/data/changes.py release)
+          python3 tools/build_release.py
+          branch=data/auto
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add -A GearPilotPro docs "dist/GearPilot-$version.zip"
+          git commit -qm "Daten aktualisiert ($version)"
+          git push -q --force -u origin "$branch"
+          {
+            echo "Automatische Datenaktualisierung für GearPilot $version."
+            echo
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            if [ "${{ steps.changes.outputs.plausible }}" = "true" ]; then
+              echo "Plausibel: wird nach dem lua-Check gemergt und veröffentlicht."
+            else
+              echo "**Zur Durchsicht** – zu viel ist weggefallen:"
+              sed 's/^/- /' "$RUNNER_TEMP/review.txt"
+            fi
+            echo
+            echo "Erzeugt von \`.github/workflows/data.yml\`."
+          } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$branch" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --title "Daten aktualisiert ($version)" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$branch" --base main --title "Daten aktualisiert ($version)" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Merge and release
+        if: steps.changes.outputs.changed == 'true' && steps.changes.outputs.plausible == 'true' && (github.event_name == 'schedule' || inputs.release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -e
+          # The required "lua" check runs on the branch, then the pull request is merged.
+          gh workflow run lua.yml --ref data/auto
+          for i in $(seq 1 30); do
+            sleep 20
+            run=$(gh run list --workflow lua.yml --branch data/auto --commit "$SHA" --json databaseId,status -q '.[0]')
+            [ -n "$run" ] && [ "$(echo "$run" | jq -r .status)" = completed ] && break
+          done
+          id=$(echo "$run" | jq -r .databaseId)
+          [ "$(gh run view "$id" --json conclusion -q .conclusion)" = success ] || { echo "lua check failed"; exit 1; }
+          gh pr merge data/auto --squash --delete-branch
+          gh workflow run release.yml --ref main

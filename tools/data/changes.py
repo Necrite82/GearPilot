@@ -1,0 +1,137 @@
+"""Compare GearPilot's generated data with the last commit, and prepare a data release.
+
+  python tools/data/changes.py summary          what changed (Markdown on stdout); exit 3 when nothing did
+  python tools/data/changes.py plausible        exit 0 when the change may be merged without a review
+  python tools/data/changes.py release          bump the patch version when the current one is published,
+                                                write docs/RELEASE_<version>.md from the summary
+
+Only real data counts as a change: a new source revision or build line with the same contents is none.
+"""
+import json
+import re
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / 'GearPilotPro/Data'
+TOC = ROOT / 'GearPilotPro/GearPilotPro.toc'
+# file: (label, lines that only name the source and are no change by themselves)
+FILES = {
+    'Dungeons.lua': ('Dungeons and raids (AllTheThings)', 'source = '),
+    'ItemSets.lua': ('Gear sets and bonuses (client tables)', 'build = '),
+    'BiSRanks.lua': ('BiS ranks (WoWSims Forever)', 'revision = '),
+    'SimWeights.lua': ('Stat weights (WoWSims Forever)', 'revision = '),
+    'QuestVendors.lua': ('Quest item vendors (ForeverDB)', 'source = '),
+    'MapOverlays.lua': ('Map pieces (client tables)', 'source = '),
+}
+# A data release may lose at most this share of items, bosses or sets; more waits for a review.
+MAX_LOSS = 0.10
+
+
+def git(*args):
+    return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True, encoding='utf-8').stdout
+
+
+def old_text(name):
+    return git('show', f'HEAD:GearPilotPro/Data/{name}')
+
+
+def changed(name):
+    label, ignore = FILES[name]
+    diff = git('diff', '-U0', '--', f'GearPilotPro/Data/{name}')
+    lines = [l for l in diff.splitlines() if l[:1] in '+-' and not l.startswith(('+++', '---')) and ignore not in l]
+    return bool(lines)
+
+
+def counts(name, text):
+    if name == 'Dungeons.lua':
+        raids = re.findall(r'name = "([^"]+)", level = \d+, raid = true', text)
+        return {'instances': len(re.findall(r'^    \{ id = ', text, re.M)),
+                'bosses': len(re.findall(r'\{ name = ', text)) - len(re.findall(r'^    \{ id = ', text, re.M)),
+                'items': sum(len(m.split(',')) for m in re.findall(r'items = \{ ([^}]*) \}', text)),
+                'raids': ', '.join(raids)}
+    if name == 'ItemSets.lua':
+        return {'sets': len(re.findall(r'^    \[\d+\] = \{ name', text, re.M)),
+                'tokens': len(re.findall(r'^    \[\d+\] = \{ "', text, re.M))}
+    if name == 'BiSRanks.lua':
+        m = re.search(r'preRaidItems = (\d+), raidDrops = (\d+)', text)
+        return {'items': int(m.group(1)) + int(m.group(2))} if m else {}
+    return {'lines': text.count('\n')}
+
+
+def summary():
+    rows = []
+    for name, (label, _) in FILES.items():
+        path = DATA / name
+        if not path.exists() or not changed(name):
+            continue
+        before, after = counts(name, old_text(name)), counts(name, path.read_text(encoding='utf-8'))
+        parts = []
+        for key, value in after.items():
+            old = before.get(key)
+            if isinstance(value, int):
+                parts.append(f'{key} {old} → {value}' if old not in (None, value) else f'{key} {value}')
+            elif value and value != old:
+                parts.append(f'{key}: {value}')
+        rows.append((name, label, before, after, '; '.join(parts)))
+    return rows
+
+
+def plausible(rows):
+    problems = []
+    for name, label, before, after, _ in rows:
+        for key, value in after.items():
+            old = before.get(key)
+            if isinstance(value, int) and isinstance(old, int) and old > 0 and value < old * (1 - MAX_LOSS):
+                problems.append(f'{label}: {key} {old} → {value}')
+    return problems
+
+
+def released(version):
+    request = urllib.request.Request(f'https://api.github.com/repos/Necrite82/GearPilot/releases/tags/v{version}',
+                                     headers={'User-Agent': 'GearPilot-data'})
+    try:
+        with urllib.request.urlopen(request, timeout=60):
+            return True
+    except Exception:
+        return False
+
+
+def release(rows):
+    text = TOC.read_text(encoding='utf-8')
+    version = re.search(r'^## Version: *(\S+)', text, re.M).group(1)
+    if released(version):
+        major, minor, patch = (int(x) for x in version.split('.'))
+        version = f'{major}.{minor}.{patch + 1}'
+        TOC.write_text(re.sub(r'^## Version: *\S+', f'## Version: {version}', text, count=1, flags=re.M),
+                       encoding='utf-8', newline='')
+    notes = [f'## GearPilot {version}', '', 'Data update, built automatically from the newest sources:', '']
+    notes += [f'- **{label}:** {detail}' if detail else f'- **{label}**' for _, label, _, _, detail in rows]
+    (ROOT / f'docs/RELEASE_{version}.md').write_text('\n'.join(notes) + '\n', encoding='utf-8')
+    print(version)
+
+
+def main():
+    sys.stdout.reconfigure(encoding='utf-8')
+    command = sys.argv[1] if len(sys.argv) > 1 else 'summary'
+    rows = summary()
+    if command == 'summary':
+        if not rows:
+            sys.exit(3)
+        for _, label, _, _, detail in rows:
+            print(f'- {label}: {detail}' if detail else f'- {label}')
+    elif command == 'plausible':
+        problems = plausible(rows)
+        for p in problems:
+            print('needs a review: ' + p)
+        sys.exit(1 if problems else 0)
+    elif command == 'release':
+        release(rows)
+    else:
+        raise SystemExit(__doc__)
+
+
+if __name__ == '__main__':
+    main()

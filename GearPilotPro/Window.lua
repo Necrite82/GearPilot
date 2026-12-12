@@ -76,6 +76,7 @@ U.pageSub:SetTextColor(.72, .70, .66)
 -- 1.3.5: close button in GearPilot's own style instead of the red default.
 local close = S.Button(header, 26, 24, "x", function() frame:Hide() end)
 close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -12)
+U.close = close
 local line = frame:CreateTexture(nil, "ARTWORK")
 line:SetHeight(1)
 line:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -94)
@@ -368,6 +369,226 @@ local function setSetting(path, value)
         s[path] = value
     end
 end
+-- 3.0 window ------------------------------------------------------------------------------------------------------
+-- Four areas as tabs below the window (and Endgame once its first access quest opens), the pages of an area as
+-- red buttons in the header, Blizzard's frame around it. The sidebar layout stays under Settings > Window layout.
+-- A page entry: { label, page, view setting, view value }.
+local AREAS = {
+    { key = "upgrades", label = "Upgrades", subs = {
+        { "All", "upgrades" }, { "Quests", "quests" }, { "Buy & craft", "shop" }, { "Auction house", "auction" },
+        { "Bags", "bags" } } },
+    { key = "questing", label = "Questing", subs = {
+        { "Route", "route", "views.route", "route" }, { "Choose quests", "route", "views.route", "pick" },
+        { "Class quests", "route", "views.route", "class" }, { "Quest log", "route", "views.route", "log" },
+        { "Remembered", "route", "views.route", "later" }, { "Skipped", "route", "views.route", "skipped" } } },
+    { key = "instances", label = "Instances", subs = {
+        { "Dungeons", "dungeons", "views.dungeons", "items" }, { "Per dungeon", "dungeons", "views.dungeons", "overview" },
+        { "To go", "dungeons", "views.dungeons", "togo" }, { "Raids", "raids" } } },
+    { key = "equipment", label = "Equipment", subs = {
+        { "Equipped", "gear", "views.gear", "paper" }, { "Weapon setup", "gear", "views.gear", "weapons" },
+        { "BiS", "bis" }, { "Wishlist", "wishlist" } } },
+    { key = "endgame", label = "Endgame", subs = {
+        { "Progress", "endgame", "views.endgame", "progress" }, { "Access quests", "endgame", "views.endgame", "access" },
+        { "Tier 0.5", "endgame", "views.endgame", "set2" }, { "Raids", "raids" },
+        { "Legendary", "endgame", "views.endgame", "legendary" } } },
+}
+U.AREAS = AREAS
+local viewDefaults = { ["views.route"] = "route", ["views.dungeons"] = "items", ["views.gear"] = "paper",
+    ["views.endgame"] = "progress" }
+function GP.NewDesign() return GP.settings ~= nil and GP.settings.layout == "wow" end
+local function subActive(sub)
+    if GP.settings.page ~= sub[2] then return false end
+    if not sub[3] then return true end
+    local value = setting(sub[3]) or viewDefaults[sub[3]]
+    if sub[3] == "views.gear" and value ~= "weapons" then value = "paper" end
+    return value == sub[4]
+end
+-- Area of the open page; the area you are in wins when a page belongs to two (Raids).
+local function areaFor()
+    local s = GP.settings
+    for pass = 1, 2 do
+        for _, area in ipairs(AREAS) do
+            if pass == 2 or area.key == s.area then
+                for _, sub in ipairs(area.subs) do
+                    if subActive(sub) then return area, sub end
+                end
+            end
+        end
+    end
+end
+U.areaFor = areaFor
+local function openSub(sub)
+    if sub[3] then setSetting(sub[3], sub[4]) end
+    GP.settings.page = sub[2]
+    GP.Render()
+end
+function GP.OpenArea(key)
+    local s = GP.settings
+    for _, area in ipairs(AREAS) do
+        if area.key == key then
+            s.area = key
+            -- Back to the page you had open in this area.
+            local last, target = s.areaPage and s.areaPage[key], area.subs[1]
+            for _, sub in ipairs(area.subs) do
+                if last and sub[1] == last then target = sub end
+            end
+            openSub(target)
+            return
+        end
+    end
+end
+U.areaTabs = {}
+for i, area in ipairs(AREAS) do
+    local ok, tab = pcall(CreateFrame, "Button", "GearPilotProAreaTab" .. i, frame, "PanelTabButtonTemplate")
+    if not ok or not tab then tab = S.Button(frame, 100, 30, "", nil) end
+    tab.gpFallback = not ok or nil
+    tab:SetText(L(area.label))
+    if not tab.gpFallback and PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, tab, 0) end
+    tab:SetScript("OnClick", function() GP.OpenArea(area.key) end)
+    tab.area = area.key
+    tab:Hide()
+    U.areaTabs[i] = tab
+end
+U.subButtons = {}
+local function subButton(i)
+    local b = U.subButtons[i]
+    if not b then
+        b = S.Button(header, 100, 24, "", function(self) if self.sub then openSub(self.sub) end end)
+        U.subButtons[i] = b
+    end
+    return b
+end
+U.logo = header:CreateTexture(nil, "ARTWORK")
+U.logo:SetSize(28, 28)
+U.logo:SetPoint("TOPLEFT", header, "TOPLEFT", 12, -7)
+U.logo:SetTexture("Interface\\AddOns\\GearPilotPro\\Media\\GearPilot")
+U.logo:Hide()
+local function special(page)
+    if GP.settings.page == page then GP.OpenArea(GP.settings.area or "upgrades") else GP.Open(page) end
+end
+U.helpButton = S.Button(header, 26, 24, "?", function() special("help") end)
+U.helpButton:SetPoint("TOPRIGHT", header, "TOPRIGHT", -42, -8)
+U.helpButton:Hide()
+U.settingsButton = S.Button(header, 26, 24, "", function() special("settings") end)
+U.settingsButton:SetPoint("TOPRIGHT", header, "TOPRIGHT", -12, -8)
+U.settingsButton.icon = U.settingsButton:CreateTexture(nil, "OVERLAY")
+U.settingsButton.icon:SetSize(16, 16)
+U.settingsButton.icon:SetPoint("CENTER", U.settingsButton, "CENTER", 0, 0)
+U.settingsButton.icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
+U.settingsButton:Hide()
+tooltip(U.helpButton, function() return L("Help") end, {})
+tooltip(U.settingsButton, function() return L("Settings") end, {})
+U.filterToggle = S.Button(U.bar, 110, 24, "", function()
+    U.filtersOpen = not U.filtersOpen
+    GP.Render()
+end)
+U.filterToggle:Hide()
+
+-- Blizzard's frame: rock ground, metal border with a title bar above the window, the round close button.
+local function setWowSkin(on)
+    if on and not U.rock then
+        U.rock = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+        U.rock:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+        if U.rock.SetHorizTile then U.rock:SetHorizTile(true); U.rock:SetVertTile(true) end
+        U.rock:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, 20)
+        U.rock:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+        U.metal = CreateFrame("Frame", nil, frame)
+        U.metal:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 22)
+        U.metal:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+        U.metal:SetFrameLevel((frame:GetFrameLevel() or 1) + 40)
+        if NineSliceUtil and NineSliceUtil.ApplyLayoutByName then
+            pcall(NineSliceUtil.ApplyLayoutByName, U.metal, "ButtonFrameTemplateNoPortrait")
+        end
+        U.wowTitle = U.metal:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        U.wowTitle:SetPoint("TOP", U.metal, "TOP", 0, -5)
+        U.wowTitle:SetText("GearPilot")
+        local ok, x = pcall(CreateFrame, "Button", nil, U.metal, "UIPanelCloseButton")
+        if ok and x then
+            x:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 3, 24)
+            x:SetScript("OnClick", function() frame:Hide() end)
+            U.wowClose = x
+        end
+    end
+    if U.rock then U.rock:SetShown(on); U.metal:SetShown(on) end
+    frame.gpWow = on or nil
+    local c = C.window
+    frame:SetBackdropColor(c[1], c[2], c[3], 1)
+    U.close:SetShown(not (on and U.wowClose))
+end
+local layoutState
+local function applyLayout(on)
+    if layoutState == on then return end
+    layoutState = on
+    S.SetWow(on)
+    setWowSkin(on)
+    side:SetShown(not on)
+    frame:SetClampRectInsets(on and 0 or -SIDE, 0, on and 22 or 0, on and -32 or 0)
+    U.profileButton:SetParent(on and header or side)
+    U.profileButton:ClearAllPoints()
+    U.profileMenu:ClearAllPoints()
+    if on then
+        U.profileButton:SetPoint("TOPLEFT", header, "TOPLEFT", 46, -8)
+        U.profileButton:SetSize(200, 24)
+        U.profileMenu:SetPoint("TOPLEFT", U.profileButton, "BOTTOMLEFT", 0, -4)
+    else
+        U.profileButton:SetPoint("TOPLEFT", side, "TOPLEFT", 8, -54)
+        U.profileButton:SetSize(SIDE - 16, 30)
+        U.profileMenu:SetPoint("TOPLEFT", U.profileButton, "TOPRIGHT", 6, 0)
+    end
+    U.logo:SetShown(on)
+    U.helpButton:SetShown(on)
+    U.settingsButton:SetShown(on)
+    U.pageTitle:SetShown(not on)
+    if not on then
+        for _, tab in ipairs(U.areaTabs) do tab:Hide() end
+        for _, b in ipairs(U.subButtons) do b:Hide() end
+    end
+    if frame.SetResizeBounds then frame:SetResizeBounds(on and 900 or W, on and 620 or H, 1400, 1000) end
+    if on and (frame:GetWidth() or 0) < 900 then frame:SetSize(900, math.max(frame:GetHeight() or 0, 640)) end
+end
+-- Tabs below the window and the page buttons of the open area.
+local function renderAreaChrome()
+    local s = GP.settings
+    local area = areaFor()
+    local x = 12
+    for i, tab in ipairs(U.areaTabs) do
+        local show = AREAS[i].key ~= "endgame" or GP.Endgame.Visible()
+        tab:SetShown(show)
+        if show then
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", x, 2)
+            local on = area ~= nil and tab.area == area.key
+            if tab.gpFallback then S.Segment(tab, on)
+            elseif on and PanelTemplates_SelectTab then pcall(PanelTemplates_SelectTab, tab)
+            elseif PanelTemplates_DeselectTab then pcall(PanelTemplates_DeselectTab, tab) end
+            x = x + (tab:GetWidth() or 100) - 2
+        end
+    end
+    for _, b in ipairs(U.subButtons) do b:Hide() end
+    if not area then return end
+    s.area = area.key
+    local bx = 18
+    for i, sub in ipairs(area.subs) do
+        local b = subButton(i)
+        b.sub = sub
+        b:SetText(L(sub[1]))
+        local label = b:GetFontString()
+        local textWidth = label and label.GetStringWidth and label:GetStringWidth() or #L(sub[1]) * 6
+        local w = math.max(72, math.floor(textWidth + 28))
+        b:SetWidth(w)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", header, "TOPLEFT", bx, -40)
+        bx = bx + w + 4
+        local on = subActive(sub)
+        S.Segment(b, on)
+        if on then
+            s.areaPage = s.areaPage or {}
+            s.areaPage[area.key] = sub[1]
+        end
+        b:Show()
+    end
+end
+
 local function pill(pages, label)
     local p = S.Surface(U.bar, "raised")
     p:SetHeight(30)
@@ -411,7 +632,7 @@ segmentPill({ "quests" }, "View", 100, { { "items", "Items" }, { "zones", "Zones
 segmentPill({ "quests" }, "Sort", 90, { { "gain", "Score" }, { "distance", "Distance" }, { "zone", "Zone" } }, "questSort", "gain")
 segmentPill({ "quests" }, "Quest chains", 100, { { "all", "All" }, { "started", "Started" } }, "chains", "all")
 segmentPill({ "quests" }, "Dungeon quests", 90, { { "show", "Show" }, { "hide", "Hide" }, { "only", "Only" } }, "dungeonQuests", "show")
-segmentPill({ "dungeons" }, "View", 110, { { "items", "Items" }, { "overview", "Per dungeon" }, { "togo", "To go" } }, "views.dungeons", "items")
+segmentPill({ "dungeons" }, "View", 110, { { "items", "Items" }, { "overview", "Per dungeon" }, { "togo", "To go" } }, "views.dungeons", "items").subView = true
 segmentPill({ "raids" }, "Show", 155, { { "forever", "WoW Forever" }, { "weekly", "This week's targets" }, { "all", "All raids" } }, "raidShow", "forever")
 local dungeonShow = segmentPill({ "dungeons" }, "Show", 120, { { "all", "All dungeons" }, { "range", "Only in range" } }, "dungeonShow", "all")
 dungeonShow.when = function() return (GP.settings.views.dungeons or "items") == "overview" end
@@ -470,7 +691,7 @@ segmentPill({ "bags" }, "View", 110, { { "upgrades", "Upgrades" }, { "clutter", 
 -- and skipped quests.
 local function routeView() return GP.settings.views.route or "route" end
 segmentPill({ "route" }, "View", 96, { { "route", "Route" }, { "pick", "Choose quests" }, { "class", "Class quests" },
-    { "log", "Quest log" }, { "later", "Remembered" }, { "skipped", "Skipped" } }, "views.route", "route")
+    { "log", "Quest log" }, { "later", "Remembered" }, { "skipped", "Skipped" } }, "views.route", "route").subView = true
 local routeMode = segmentPill({ "route" }, "Route from", 110, { { "auto", "Automatic" }, { "mine", "My quests" } }, "routeMode", "auto")
 routeMode.when = function() local v = routeView(); return v == "route" or v == "pick" end
 local routeFocus = segmentPill({ "route" }, "Focus", 110, { { "xp", "Experience" }, { "balanced", "Balanced" }, { "gear", "Gear" } }, "routeFocus", "balanced")
@@ -508,8 +729,9 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
     { "Stop", function() GP.QuestRoute.Follow(false) end },
 })
 routeActions.when = function() return routeView() == "route" end
-segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" } }, "views.gear", "worn")
-segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
+segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" } }, "views.gear", "worn").subView = true
+local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
+weaponPool.when = function() return not GP.NewDesign() or GP.settings.views.gear == "weapons" end
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
 segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
 segmentPill({ "bis", "upgrades" }, "Scoring", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "scoring", "gearpilot")
@@ -616,8 +838,16 @@ local function barRows(page, top, collapsed)
     U.bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -top)
     local available = frame:GetWidth() - 36 - 20
     local x, rows = 10, 0
+    local newDesign = GP.NewDesign()
+    local shown, hidden = 0, 0
     for _, p in ipairs(U.bar.pills) do
         local on = not collapsed and p.pages[page] == true and (not p.when or p.when())
+        if on and newDesign then
+            -- 3.0: the page buttons replace the view switch; two filters stay, the others wait behind "Filter".
+            if p.subView then on = false
+            elseif shown >= 2 and not U.filtersOpen then on = false; hidden = hidden + 1 end
+        end
+        if on then shown = shown + 1 end
         p:SetShown(on)
         if on then
             local w = p:GetWidth()
@@ -665,6 +895,15 @@ local function barRows(page, top, collapsed)
         local preset = max == 0 or max == 10000 or max == 50000 or max == 200000 or max == 1000000
         U.goldBox:SetText(preset and "" or tostring(math.floor(max / 10000)))
     end
+    local toggle = newDesign and (hidden > 0 or (U.filtersOpen and shown > 2))
+    U.filterToggle:SetShown(toggle)
+    if toggle then
+        U.filterToggle:SetText(U.filtersOpen and L("Fewer filters") or (L("Filter (%d more)")):format(hidden))
+        if rows == 0 then rows = 1 elseif x + 116 > available + 10 then rows = rows + 1; x = 10 end
+        U.filterToggle:ClearAllPoints()
+        U.filterToggle:SetPoint("TOPLEFT", U.bar, "TOPLEFT", x, -(11 + (rows - 1) * 36))
+        S.Segment(U.filterToggle, U.filtersOpen == true)
+    end
     U.bar:SetShown(rows > 0)
     U.bar:SetHeight(rows * 36 + 10)
     return rows
@@ -682,7 +921,105 @@ U.pageContent = CreateFrame("Frame", nil, U.pageScroll)
 U.pageContent:SetSize(W - 36 - 32, 10)
 U.pageScroll:SetScrollChild(U.pageContent)
 
+-- 3.0: Equipment > Equipped as a character sheet: every slot around your character, a green arrow where an
+-- upgrade waits; a click shows the best upgrade of the slot and the other options.
+U.paper = CreateFrame("Frame", nil, U.listPanel)
+U.paper:SetAllPoints(U.listPanel)
+U.paper:Hide()
+U.paperSlots = {}
+do
+    local ok, model = pcall(CreateFrame, "DressUpModel", nil, U.paper)
+    if ok and model then U.paperModel = model end
+end
+U.paperHint = S.Text(U.paper, "GameFontDisableSmall", 12, 9, 360, L("Green arrow: an upgrade waits. Click a slot."))
+local PAPER = { left = { 1, 2, 3, 15, 5, 9 }, right = { 10, 6, 7, 8, 11, 12, 13, 14 }, bottom = { 16, 17, 18 } }
+local function paperSlot(slot)
+    local b = U.paperSlots[slot]
+    if b then return b end
+    b = CreateFrame("Button", nil, U.paper)
+    b:SetSize(36, 36)
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints(b)
+    b.bg:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 1, -1)
+    b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
+    b.ring = b:CreateTexture(nil, "OVERLAY")
+    b.ring:SetPoint("TOPLEFT", b, "TOPLEFT", -6, 6)
+    b.ring:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 6, -6)
+    b.ring:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+    if b.ring.SetBlendMode then b.ring:SetBlendMode("ADD") end
+    b.arrow = b:CreateTexture(nil, "OVERLAY", nil, 2)
+    b.arrow:SetSize(16, 16)
+    b.arrow:SetPoint("TOPRIGHT", b, "TOPRIGHT", 5, 5)
+    b.arrow:SetTexture("Interface\\Buttons\\Arrow-Up-Up")
+    b.arrow:SetVertexColor(.25, 1, .25)
+    b.gain = S.Text(b, "GameFontHighlightSmall", 0, 0, 44, "", "CENTER")
+    b.gain:ClearAllPoints()
+    b.gain:SetPoint("TOP", b, "BOTTOM", 0, -1)
+    b.gain:SetTextColor(C.green[1], C.green[2], C.green[3])
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints(b)
+    hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+    if hl.SetBlendMode then hl:SetBlendMode("ADD") end
+    b:SetScript("OnClick", function()
+        if U.listState then GP.selected[U.listState.context] = "slot" .. slot end
+        GP.Render()
+    end)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if GetInventoryItemLink and GetInventoryItemLink("player", slot) and GameTooltip.SetInventoryItem then
+            GameTooltip:SetInventoryItem("player", slot)
+        else
+            GameTooltip:SetText(L(P.slotNames[slot] or ""))
+        end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    U.paperSlots[slot] = b
+    return b
+end
+local function renderPaper(list, found)
+    U.paper:Show()
+    local w, h = U.listPanel:GetWidth() or 320, U.listPanel:GetHeight() or 440
+    local bySlot = {}
+    for _, r in ipairs(list) do bySlot[r.slot] = r end
+    local top = 32
+    local step = math.max(38, math.min(48, math.floor((h - top - 64) / #PAPER.right)))
+    local function place(slot, x, y)
+        local b = paperSlot(slot)
+        local r = bySlot[slot]
+        local item = r and r.item
+        b.icon:SetTexture(item and item.icon or nil)
+        b.bg:SetShown(not (item and item.icon))
+        local up = r and r.upgrades and r.upgrades[1]
+        b.arrow:SetShown(up ~= nil)
+        b.gain:SetText(up and signed(up.gain) or "")
+        b.ring:SetShown(found ~= nil and found.slot == slot)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", U.paper, "TOPLEFT", x, -y)
+        b:Show()
+    end
+    for i, slot in ipairs(PAPER.left) do place(slot, 12, top + (i - 1) * step) end
+    for i, slot in ipairs(PAPER.right) do place(slot, w - 48, top + (i - 1) * step) end
+    for i, slot in ipairs(PAPER.bottom) do place(slot, math.floor(w / 2) - 64 + (i - 1) * 46, h - 58) end
+    if U.paperModel then
+        U.paperModel:ClearAllPoints()
+        U.paperModel:SetPoint("TOPLEFT", U.paper, "TOPLEFT", 60, -top)
+        U.paperModel:SetPoint("BOTTOMRIGHT", U.paper, "BOTTOMRIGHT", -60, 70)
+        if not U.paperModelSet and U.paperModel.SetUnit then
+            pcall(U.paperModel.SetUnit, U.paperModel, "player")
+            U.paperModelSet = true
+        end
+    end
+end
+
 -- Rows ------------------------------------------------------------------------------------------------------------
+local EG_ICONS = {
+    set = "Interface\\Icons\\INV_Chest_Plate03", set2 = "Interface\\Icons\\INV_Misc_Book_11",
+    access = "Interface\\Icons\\INV_Misc_Key_14", legendary = "Interface\\Icons\\INV_Staff_20",
+    note = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
 local row, fillRow
 -- Fills the row frames with the list entries in view (U.listState from Render).
 local function drawRows()
@@ -2523,6 +2860,19 @@ local function renderSettings()
         end
         y = y + 40
     end
+    text("GameFontNormal", L("Window layout"), C.gold)
+    text("GameFontHighlightSmall", L("New: areas as tabs below the window in Blizzard's frame, with the character sheet and Endgame. Classic: the sidebar of GearPilot 2."))
+    for i, option in ipairs({ { "wow", "New: areas" }, { "classic", "Classic with sidebar" } }) do
+        local b = control("layout" .. i, 170, L(option[2]), function()
+            s.layout = option[1]
+            GP.Render()
+        end)
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) * 178, -y)
+        S.Segment(b, s.layout == option[1])
+    end
+    y = y + 40
+
     text("GameFontNormal", L("Level range"), C.gold)
     text("GameFontHighlightSmall", L("Quests, vendors, crafting and the auction house from this many levels below to this many levels above your level are compared. Dungeons have their own range below."))
     local function stepper(key, label, field, xx, max)
@@ -2707,6 +3057,7 @@ local titles = {
     bis = { "BiS", "Best gear by slot for your selected build" },
     bags = { "Bags", "Items in your bags that beat what you wear" },
     gear = { "Equipped gear", "Your equipment and its score" },
+    endgame = { "Endgame", "Tier 0, Tier 0.5, the raid sets and the access quests" },
     route = { "Quest route", "The quests worth most at your level, in an order to do them" },
     settings = { "Settings", "Level range, stat profile, sources and helpers" },
     help = { "Help", "How GearPilot works" },
@@ -2899,11 +3250,200 @@ local function routeData(player)
     return list, false, { chosenZone = plan.chosenZone }, "route"
 end
 
+-- Details of a slot on the character sheet: its best upgrade, then the other options.
+local function showPaper(data, profile)
+    local best = data.upgrades and data.upgrades[1]
+    if not best then
+        showGear(data, profile)
+        section(L("Upgrades"))
+        detailLine("GameFontDisableSmall", L("No upgrade in your level range: what you wear is the best here."), C.muted)
+        return
+    end
+    showUpgrade(best, profile)
+    if #data.upgrades > 1 then
+        section((L("More options for %s")):format(L(P.slotNames[data.slot] or "")))
+        for i = 2, math.min(6, #data.upgrades) do
+            local option = data.upgrades[i]
+            itemLine(option.item, sourceLine(option.entry), signed(option.gain), C.green)
+        end
+    end
+end
+
+-- Details of the Endgame pages.
+local function showEndgame(data)
+    local E = GP.Endgame
+    local kind = data.egKind
+    if kind == "set" then
+        local set = data.set
+        showHead(EG_ICONS.set, E.SetName(set), (L("%d of %d pieces")):format(set.owned, #set.items) .. " · "
+            .. (set.tier == "raid" and L("Raid set") or L("Tier 0")))
+        section(L("Pieces"))
+        for _, id in ipairs(set.items) do
+            local where = L("Token from the raids")
+            if set.tier == "0" then
+                local drop = E.DropOf(id)
+                where = drop and (L(drop.instance) .. " · " .. drop.boss) or L("Dungeon drop")
+            end
+            local have = E.Count(id) > 0
+            itemLine(GP.ItemData(id), where, have and L("have") or "", have and C.green or C.muted)
+        end
+        if set.tier == "raid" then
+            local tokens = E.Tokens()
+            if #tokens > 0 then
+                section(L("Tokens in the raids"))
+                for _, t in ipairs(tokens) do itemLine(GP.ItemData(t.id), L(t.raid), "", C.muted) end
+                detailLine("GameFontDisableSmall", L("The tooltip of a token names the classes of its group."), C.muted)
+            end
+        end
+        section(L("Set bonuses"))
+        for _, bonus in ipairs(set.bonuses or {}) do
+            local text = E.BonusText(bonus[2])
+            detailLine("GameFontHighlightSmall", ("(%d) %s%s"):format(bonus[1], text or L("Loading …"),
+                bonus[3] and ("  |cff9dabb8" .. L("(one talent tree)") .. "|r") or ""), C.text, 4)
+        end
+        detailLine("GameFontDisableSmall", L("Bonuses as the game shows them, Blizzard's hotfixes included."), C.muted)
+    elseif kind == "set2" then
+        local chain = data.chain
+        showHead(EG_ICONS.set2, L("Dungeon Set 2 quest chain"), data.sub)
+        detailLine("GameFontHighlightSmall", L("From level 58. You need Honored with the Argent Dawn, about 220 gold and your full Tier 0 set, which the chain turns into Tier 0.5."), C.text)
+        detailLine("GameFontHighlightSmall", L("On the way: the Ectoplasmic Distiller, Anthion in Stratholme (Baron Rivendare within 45 minutes), Theldren in Blackrock Depths and Lord Valthalak in Upper Blackrock Spire."), C.text)
+        detailLine("GameFontDisableSmall", L("In WoW Forever every talent tree has its own set; once you are done, the sets of your other trees can be bought."), C.muted)
+        if not chain then
+            detailLine("GameFontDisableSmall", L("ForeverDB is needed for the quest steps."), C.muted)
+            return
+        end
+        if not chain.complete then
+            local buttons = {}
+            if chain.next then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(chain.next.id) end, 110 } end
+            buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(chain.id) end, 110 }
+            buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(chain) end, 130 }
+            tools(buttons)
+            chainTrackerAction(chain.id, nil, L("Dungeon Set 2 quest chain"))
+        end
+        chainSteps(chain.chain, "set2:" .. chain.id)
+    elseif kind == "access" then
+        local a = data.access
+        showHead(EG_ICONS.access, L(a.entry.label), L(a.entry.dungeon) .. " · " .. data.sub)
+        if a.entry.required then detailLine("GameFontHighlightSmall", L("Every raid member needs it to enter."), C.text) end
+        if a.entry.confirmed == false then
+            detailLine("GameFontDisableSmall", L("Classic key: not confirmed for WoW Forever yet."), C.muted)
+        end
+        if not a.complete then
+            local buttons = {}
+            if a.next then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(a.next.id) end, 110 } end
+            buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(a.id) end, 110 }
+            buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(a) end, 130 }
+            tools(buttons)
+            chainTrackerAction(a.id, a.entry.dungeon, L(a.entry.label))
+        end
+        chainSteps(a.chain, "access:" .. a.id)
+    elseif kind == "item" then
+        showItemHead(data.item or GP.ItemData(data.itemID), data.sub)
+    elseif kind == "legendary" then
+        showHead(EG_ICONS.legendary, data.title, data.sub)
+        for _, line in ipairs(E.LEGENDARY.lines) do detailLine("GameFontHighlightSmall", L(line), C.text) end
+    end
+end
+
+-- Equipped as a character sheet: your gear per slot with every upgrade of that slot, best first.
+local function paperData(s, low, high, equipped, profile, player)
+    local sources = { "Bags", "Quests", "Dungeons" }
+    for _, key in ipairs({ "Vendors", "Auction", "Crafted" }) do
+        if s.include[key] then sources[#sources + 1] = key end
+    end
+    local win = windows(player, low, high)
+    local candidates, loading, states = collect(sources, low, high, { read = win.read })
+    local results = P.Recommend(candidates, equipped, { level = player.level, below = s.below, above = s.above,
+        profile = profile, class = player.class, windows = win.score })
+    local bySlot = {}
+    for _, result in ipairs(results) do
+        bySlot[result.slot] = bySlot[result.slot] or {}
+        table.insert(bySlot[result.slot], result)
+    end
+    for slot, options in pairs(bySlot) do
+        table.sort(options, function(a, b) return a.gain > b.gain end)
+        -- One line per item: an item from several sources (auction house and crafting) shows its best one.
+        local seen, kept = {}, {}
+        for _, option in ipairs(options) do
+            local id = option.item and option.item.id
+            if not id or not seen[id] then
+                if id then seen[id] = true end
+                kept[#kept + 1] = option
+            end
+        end
+        bySlot[slot] = kept
+    end
+    local list = gearRows(equipped, profile)
+    for _, r in ipairs(list) do r.upgrades = bySlot[r.slot] or {} end
+    list.upgradeCount = #results
+    return list, loading, states, "paper"
+end
+
+-- Endgame pages: progress, access quests, Dungeon Set 2 and the legendary.
+local function accessRow(a)
+    local status = a.complete and L("done") or (L("%d of %d done")):format(a.done, a.total)
+    if a.minLevel then status = status .. " · " .. (L("from level %d")):format(a.minLevel) end
+    return { key = "eg:access:" .. a.id, egKind = "access", access = a, title = L(a.entry.label), sub = status,
+        value = a.complete and L("done") or "", done = a.complete }
+end
+local function set2Row(chain, items, owned)
+    local status = not chain and L("Needs ForeverDB") or chain.complete and L("done")
+        or (L("%d of %d done")):format(chain.done, chain.total)
+    return { key = "eg:set2", egKind = "set2", chain = chain, items = items, title = L("Dungeon Set 2 quest chain"),
+        sub = status .. " · " .. L("from level 58"), value = (L("%d/%d items")):format(owned, #items),
+        done = chain and chain.complete }
+end
+local function setRow(set, where)
+    return { key = "eg:set:" .. set.id, egKind = "set", set = set, title = GP.Endgame.SetName(set), sub = where,
+        value = set.owned .. "/" .. #set.items, done = set.owned >= #set.items }
+end
+local function endgameData(s, player)
+    local E = GP.Endgame
+    local view = s.views.endgame or "progress"
+    local list = {}
+    local function add(t) list[#list + 1] = t end
+    local items, owned = E.Set2Items(player.class)
+    if view == "progress" then
+        add({ key = "eg:h0", section = L("Tier 0 · Dungeon Set 1") })
+        for _, set in ipairs(E.Sets("0", player.class)) do
+            add(setRow(set, L("Scholomance, Stratholme, Blackrock Spire")))
+        end
+        add({ key = "eg:h05", section = L("Tier 0.5 · Dungeon Set 2") })
+        add(set2Row(E.Set2Chain(player), items, owned))
+        add({ key = "eg:hr", section = L("Raid sets") })
+        for _, set in ipairs(E.Sets("raid", player.class)) do
+            add(setRow(set, L("Barrow Deeps, Hyjal Summit, Onyxia's Lair")))
+        end
+        add({ key = "eg:ha", section = L("Access quests") })
+        for _, a in ipairs(E.Access(player)) do add(accessRow(a)) end
+    elseif view == "access" then
+        for _, a in ipairs(E.Access(player)) do add(accessRow(a)) end
+    elseif view == "set2" then
+        add(set2Row(E.Set2Chain(player), items, owned))
+        add({ key = "eg:h2", section = L("Rewards for your class") })
+        for _, id in ipairs(items) do
+            local item = GP.ItemData(id)
+            local have = E.Count(id) > 0
+            add({ key = "eg:item:" .. id, egKind = "item", item = item.name and item or nil, itemID = id,
+                title = L("Loading item data …"), sub = have and L("You have it") or "", value = have and L("have") or "",
+                done = have })
+        end
+    else
+        add({ key = "eg:legendary", egKind = "legendary", title = L(E.LEGENDARY.name),
+            sub = L("Announced · not in the game yet") })
+    end
+    return list, false, {}, "endgame"
+end
+
 local function pageData(page, s, low, high, equipped, profile, player)
     if page=="bis" then return U.BisRows(player,profile,high,equipped) end
+    if page == "endgame" then return endgameData(s, player) end
     if page == "route" then return routeData(player) end
     if page == "gear" then
-        if (s.views.gear or "worn") ~= "weapons" then return gearRows(equipped, profile), false, {}, "gear" end
+        if (s.views.gear or "worn") ~= "weapons" then
+            if s.layout == "wow" then return paperData(s, low, high, equipped, profile, player) end
+            return gearRows(equipped, profile), false, {}, "gear"
+        end
         -- Weapon setups: worn weapons and bags, optionally every source in the level range.
         local sources = { "Bags" }
         if s.weaponPool == "all" then
@@ -3246,7 +3786,15 @@ function fillRow(r, kind, data, width, list)
             r.value:SetText(selected and L("goal") or data.gap>0 and ("-"..number(data.gap)) or "")
             color(r.value,selected and C.gold or C.muted)
         end
-    elseif kind == "gear" then
+    elseif kind == "endgame" then
+        iconItem = data.egKind == "item" and item or nil
+        nameItem = iconItem
+        r.icon:SetTexture(item and item.icon or EG_ICONS[data.egKind] or EG_ICONS.note)
+        r.name:SetText(item and item.name and (S.QualityColor(item.quality) .. item.name .. "|r") or data.title or "")
+        r.sub:SetText(data.sub or "")
+        r.value:SetText(data.value or "")
+        color(r.value, data.done and C.green or C.gold)
+    elseif kind == "gear" or kind == "paper" then
         r.icon:SetTexture(item and item.icon or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
         r.name:SetText(item and (S.QualityColor(item.quality) .. (item.name or L("Loading item data …")) .. "|r")
             or ("|cff9dabb8" .. L("Empty slot") .. "|r"))
@@ -3464,9 +4012,13 @@ function GP.Render()
     local s = GP.settings
     local page = s.page
     if page == "route" and s.views.route == "zones" then s.views.route = "route" end
+    local newDesign = s.layout == "wow"
+    applyLayout(newDesign)
+    if page == "endgame" and not (newDesign and GP.Endgame.Visible()) then page = "upgrades"; s.page = page end
     local mainRoute = page == "route" and routeView() == "route"
     local compact = mainRoute or page == "upgrades"
     local headerY = compact and 73 or 94
+    if newDesign then headerY = 90 end
     U.header:SetHeight(headerY)
     U.headerLine:ClearAllPoints()
     U.headerLine:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -headerY)
@@ -3479,6 +4031,14 @@ function GP.Render()
     U.dataChip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -46, compact and -16 or -30)
     U.dungeonChip:SetShown(not compact)
     U.routeOptions:SetShown(mainRoute)
+    if newDesign then
+        U.pageSub:ClearAllPoints()
+        U.pageSub:SetPoint("TOPLEFT", U.header, "TOPLEFT", 18, -70)
+        U.dataChip:ClearAllPoints()
+        U.dataChip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -76, -9)
+        U.dungeonChip:Hide()
+        renderAreaChrome()
+    end
     if not mainRoute then U.routeHeader:HideAll() end
     local player = GP.Player()
     local profile = GP.ActiveProfile()
@@ -3515,6 +4075,7 @@ function GP.Render()
     for _, c in pairs(U.controls) do c:Hide() end
     for _, t in ipairs(pageLines) do t:Hide() end
     local top = compact and 83 or TOP
+    if newDesign then top = headerY + 8 end
     if mainRoute then
         local plan = GP.QuestRoute.Current()
         top = top + U.routeHeader:Render(plan, frame:GetWidth() - 36, top)
@@ -3608,6 +4169,13 @@ function GP.Render()
     else
         U.empty:Hide()
     end
+    if kind == "paper" then
+        U.listScroll:Hide()
+        renderPaper(list, found)
+    else
+        U.paper:Hide()
+        U.listScroll:Show()
+    end
     for _, b in ipairs(U.nav) do
         if b.key == page and page ~= "gear" and #list > 0 then b.badge:SetText(tostring(list.upgradeCount or #list)) end
     end
@@ -3625,6 +4193,10 @@ function GP.Render()
         U.detailSub:SetText("")
         detailY = 12
         detailLine("GameFontDisableSmall", loading and L("Loading item data …") or L("Select an item for details."), C.muted)
+    elseif kind == "paper" then
+        showPaper(found, profile)
+    elseif kind == "endgame" then
+        showEndgame(found)
     elseif kind == "gear" then
         showGear(found, profile)
     elseif kind == "weapons" then
@@ -3671,8 +4243,14 @@ function GP.ScheduleRefresh(delay)
 end
 
 local restored = false
+local openedOnce = false
 function GP.Open(page)
     if not restored then restored = true; GP.RestoreWindow() end
+    -- 3.0: from level 58 the first opening of a session starts on Endgame.
+    if not page and not openedOnce and GP.settings.layout == "wow" and GP.Endgame.StartPage() then
+        GP.settings.area, GP.settings.page = "endgame", "endgame"
+    end
+    openedOnce = true
     if page then GP.settings.page = page end
     if U.bisEdit and page~="bis" then U.bisEdit:Hide() end
     U.profileMenu:Hide()
@@ -3701,6 +4279,7 @@ function GP.ReleaseCaches()
 end
 frame:SetScript("OnHide", function()
     U.profileMenu:Hide(); U.slotMenu:Hide(); GP.chainOpen = {}
+    U.paperModelSet = nil
     U.routeHeader:HideAll()
     if U.bisEdit then U.bisEdit:Hide() end
     U.bisSourceChain=nil

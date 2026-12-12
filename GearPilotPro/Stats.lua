@@ -247,6 +247,31 @@ function Stats.IsTool(item)
     return tools[key]
 end
 
+-- Classes line of the tooltip ("Classes: Priest, Warlock"), read in the game so Blizzard's hotfixes count
+-- (Magician's Cord became usable by priests and warlocks on Dec 1, 2026). nil: no class restriction.
+function Stats.TooltipClasses(lines)
+    local label = type(ITEM_CLASSES_ALLOWED) == "string" and ITEM_CLASSES_ALLOWED:match("^(.-)%%s") or "Classes: "
+    for _, line in ipairs(lines or {}) do
+        if line:sub(1, #label) == label then
+            local classes = {}
+            for name in line:sub(#label + 1):gmatch("[^,]+") do classes[name:match("^%s*(.-)%s*$")] = true end
+            return classes
+        end
+    end
+    return nil
+end
+function Stats.ClassListed(classes, class)
+    if not classes then return true end
+    local names = { class }
+    for _, list in ipairs({ LOCALIZED_CLASS_NAMES_MALE or {}, LOCALIZED_CLASS_NAMES_FEMALE or {} }) do
+        if list[class] then names[#names + 1] = list[class] end
+    end
+    for _, name in ipairs(names) do
+        if classes[name] then return true end
+    end
+    return false
+end
+
 local cache = {}
 function Stats.ClearCache() cache = {} end
 function Stats.Read(link, item)
@@ -254,7 +279,9 @@ function Stats.Read(link, item)
     if cache[link] then return cache[link] end
     local raw = C_Item.GetItemStats and C_Item.GetItemStats(link)
     if not raw then return nil end
-    local values = Stats.Combine(raw, tooltipLines(link), item)
+    local lines = tooltipLines(link)
+    local values = Stats.Combine(raw, lines, item)
+    if item then item.classes = Stats.TooltipClasses(lines) end
     Stats.misses = (Stats.misses or 0) + 1
     cache[link] = values
     return values

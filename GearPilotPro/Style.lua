@@ -14,14 +14,26 @@ Style.palette = {
 local ROUND = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\AddOns\\GearPilotPro\\Media\\Round",
     edgeSize = 6, insets = { left = 6, right = 6, top = 6, bottom = 6 } }
 
+-- 3.0: the new window wears Blizzard's frame. Cool blue-grey surfaces then take the matching warm tone (red and
+-- blue swap places) and buttons become the red panel buttons.
+Style.wow = false
+Style.frames, Style.buttons = {}, {}
+function Style.Warm(r, g, b)
+    if Style.wow and b > r then return b, g, r end
+    return r, g, b
+end
+
 function Style.Round(f, hover)
     if not f or type(f.SetBackdrop) ~= "function" then return f end
     f:SetBackdrop(ROUND)
     if not rawget(f, "gpRound") then
         f.gpRound = true
+        Style.frames[#Style.frames + 1] = f
         local setColor, setBorder = f.SetBackdropColor, f.SetBackdropBorderColor
         f.SetBackdropColor = function(self, r, g, b, a)
             self.gpBase = { r, g, b, a or 1 }
+            if rawget(self, "gpWow") then setColor(self, 0, 0, 0, 0); setBorder(self, 0, 0, 0, 0); return end
+            r, g, b = Style.Warm(r, g, b)
             if self.gpHover then r, g, b = math.min(1, r + .06), math.min(1, g + .06), math.min(1, b + .07) end
             setColor(self, r, g, b, a or 1)
             setBorder(self, r, g, b, a or 1)
@@ -92,11 +104,75 @@ function Style.Button(parent, width, height, caption, callback)
     b:SetSize(width, height)
     b:SetText(caption or "")
     if callback then b:SetScript("OnClick", callback) end
+    Style.buttons[#Style.buttons + 1] = b
+    if Style.wow then Style.WowButton(b, true) end
     return b
+end
+
+-- Blizzard's red panel button, drawn in three parts so it stretches to any width.
+local RED = "Interface\\Buttons\\UI-Panel-Button-"
+local RED_PARTS = { { 0, .09375 }, { .09375, .53125 }, { .53125, .625 } }
+function Style.WowButton(b, on, pressed)
+    if on and not rawget(b, "gpParts") then
+        local parts = {}
+        for i = 1, 3 do parts[i] = b:CreateTexture(nil, "BACKGROUND", nil, 1) end
+        parts[1]:SetPoint("TOPLEFT", b, "TOPLEFT"); parts[1]:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT"); parts[1]:SetWidth(12)
+        parts[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT"); parts[3]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT"); parts[3]:SetWidth(12)
+        parts[2]:SetPoint("TOPLEFT", parts[1], "TOPRIGHT"); parts[2]:SetPoint("BOTTOMRIGHT", parts[3], "BOTTOMLEFT")
+        b.gpParts = parts
+        local glow = b:CreateTexture(nil, "HIGHLIGHT")
+        glow:SetAllPoints(b)
+        glow:SetTexture(RED .. "Highlight")
+        glow:SetTexCoord(0, .625, 0, .6875)
+        if glow.SetBlendMode then glow:SetBlendMode("ADD") end
+        b.gpGlow = glow
+    end
+    local parts = rawget(b, "gpParts")
+    if not parts then return end
+    b.gpWow = on or nil
+    b.gpPressed = pressed or nil
+    local enabled = not b.IsEnabled or b:IsEnabled() ~= false
+    local file = RED .. (not enabled and "Disabled" or pressed and "Down" or "Up")
+    for i, t in ipairs(parts) do
+        t:SetTexture(file)
+        t:SetTexCoord(RED_PARTS[i][1], RED_PARTS[i][2], 0, .6875)
+        t:SetShown(on and true or false)
+    end
+    b.gpGlow:SetShown(on and true or false)
+    local c = rawget(b, "gpBase")
+    if on then b:SetBackdropColor(0, 0, 0, 0) elseif c then b:SetBackdropColor(c[1], c[2], c[3], c[4]) end
+end
+local function wowLabel(b, r, g, bl)
+    local label = b:GetFontString()
+    if label then label:SetTextColor(r, g, bl) end
+end
+-- Switches the whole look; surfaces painted before take the new tone at once.
+function Style.SetWow(on)
+    if Style.wow == on then return end
+    Style.wow = on
+    for _, f in ipairs(Style.frames) do
+        local c = rawget(f, "gpBase")
+        if c and not rawget(f, "gpWow") then f:SetBackdropColor(c[1], c[2], c[3], c[4]) end
+    end
+    for _, b in ipairs(Style.buttons) do
+        if on or rawget(b, "gpWow") then
+            if not on then b.gpWow = nil end
+            Style.WowButton(b, on, rawget(b, "gpPressed"))
+            if not on then b:SetBackdropColor(.114, .133, .165, 1) end
+        end
+    end
 end
 
 local primaryFont
 function Style.Primary(b)
+    if rawget(b, "gpWow") then
+        -- Red main action with a white label, as on Blizzard's own panels.
+        Style.WowButton(b, true, false)
+        b:SetNormalFontObject(Style.Font("GameFontHighlightSmall", 1, 1, 1))
+        b:SetHighlightFontObject(Style.Font("GameFontHighlightSmall", 1, 1, 1))
+        wowLabel(b, 1, 1, 1)
+        return b
+    end
     local fill = Style.palette.action
     b:SetBackdropColor(fill[1], fill[2], fill[3], 1)
     -- Larger and darker than the normal button text: dark text on gold needs the weight to stay readable.
@@ -115,6 +191,15 @@ end
 
 -- One option of a segmented control: gold when selected, otherwise a quiet label on the group surface.
 function Style.Segment(b, on)
+    if rawget(b, "gpWow") then
+        -- Chosen option: pressed red button with a white label; the others gold on red.
+        Style.WowButton(b, true, on)
+        local font = on and Style.Font("GameFontHighlightSmall", 1, 1, 1) or Style.Font("GameFontNormalSmall")
+        b:SetNormalFontObject(font)
+        b:SetHighlightFontObject(Style.Font("GameFontHighlightSmall", 1, 1, 1))
+        if on then wowLabel(b, 1, 1, 1) else wowLabel(b, 1, .82, 0) end
+        return b
+    end
     if on then return Style.Primary(b) end
     b:SetBackdropColor(0, 0, 0, 0)
     local quiet = Style.Font("GameFontHighlight", .84, .83, .79)

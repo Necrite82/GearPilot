@@ -582,6 +582,43 @@ local de = {
     ["Set waypoint"] = "Wegpunkt setzen",
     ["%s points"] = "%s Punkte",
     ["Profile: %s"] = "Profil: %s",
+    -- 3.0: new window, character sheet and Endgame
+    ["Questing"] = "Questen", ["Instances"] = "Instanzen", ["Equipment"] = "Ausrüstung",
+    ["Endgame"] = "Endgame", ["Progress"] = "Fortschritt", ["Access quests"] = "Vorquests", ["Tier 0.5"] = "Tier 0.5",
+    ["Legendary"] = "Legendär", ["Fewer filters"] = "Weniger Filter", ["Filter (%d more)"] = "Filter (%d weitere)",
+    ["Window layout"] = "Fensteraufbau", ["New: areas"] = "Neu: Bereiche", ["Classic with sidebar"] = "Klassisch mit Seitenleiste",
+    ["New: areas as tabs below the window in Blizzard's frame, with the character sheet and Endgame. Classic: the sidebar of GearPilot 2."] =
+        "Neu: Bereiche als Reiter unten am Fenster im Blizzard-Rahmen, mit Charakterbild und Endgame. Klassisch: die Seitenleiste von GearPilot 2.",
+    ["Green arrow: an upgrade waits. Click a slot."] = "Grüner Pfeil: ein Upgrade wartet. Klick auf einen Platz.",
+    ["More options for %s"] = "Weitere Möglichkeiten für %s",
+    ["No upgrade in your level range: what you wear is the best here."] = "Kein Upgrade in deinem Stufenbereich: was du trägst, ist hier das Beste.",
+    ["Tier 0"] = "Tier 0", ["Tier 0 · Dungeon Set 1"] = "Tier 0 · Dungeon-Set 1", ["Tier 0.5 · Dungeon Set 2"] = "Tier 0.5 · Dungeon-Set 2",
+    ["Raid sets"] = "Raid-Sets", ["Raid set"] = "Raid-Set", ["Pieces"] = "Teile", ["Set bonuses"] = "Set-Boni",
+    ["%d of %d pieces"] = "%d von %d Teilen", ["%d/%d items"] = "%d/%d Teile", ["(one talent tree)"] = "(ein Talentbaum)",
+    ["Scholomance, Stratholme, Blackrock Spire"] = "Scholomance, Stratholme, Schwarzfelsspitze",
+    ["Barrow Deeps, Hyjal Summit, Onyxia's Lair"] = "Tiefengrabhügel, Hyjalgipfel, Onyxias Hort",
+    ["Dungeon Set 2 quest chain"] = "Questreihe Dungeon-Set 2", ["Dungeon drop"] = "Dungeon-Beute",
+    ["Token from the raids"] = "Token aus den Raids", ["Tokens in the raids"] = "Tokens in den Raids",
+    ["The tooltip of a token names the classes of its group."] = "Der Tooltip eines Tokens nennt die Klassen seiner Gruppe.",
+    ["Bonuses as the game shows them, Blizzard's hotfixes included."] = "Boni so, wie das Spiel sie zeigt – Blizzards Hotfixes eingeschlossen.",
+    ["Loading …"] = "Wird geladen …", ["Needs ForeverDB"] = "Braucht ForeverDB", ["from level 58"] = "ab Stufe 58",
+    ["from level %d"] = "ab Stufe %d", ["Rewards for your class"] = "Belohnungen für deine Klasse",
+    ["You have it"] = "Hast du", ["have"] = "vorhanden",
+    ["ForeverDB is needed for the quest steps."] = "Für die Questschritte wird ForeverDB gebraucht.",
+    ["From level 58. You need Honored with the Argent Dawn, about 220 gold and your full Tier 0 set, which the chain turns into Tier 0.5."] =
+        "Ab Stufe 58. Du brauchst wohlwollend bei der Argentumdämmerung, etwa 220 Gold und dein komplettes Tier-0-Set, das die Kette zu Tier 0.5 aufwertet.",
+    ["On the way: the Ectoplasmic Distiller, Anthion in Stratholme (Baron Rivendare within 45 minutes), Theldren in Blackrock Depths and Lord Valthalak in Upper Blackrock Spire."] =
+        "Unterwegs: der Ektoplasmadestillierer, Anthion in Stratholme (Baron Totenschwur in 45 Minuten), Theldren in den Schwarzfelstiefen und Lord Valthalak in der oberen Schwarzfelsspitze.",
+    ["In WoW Forever every talent tree has its own set; once you are done, the sets of your other trees can be bought."] =
+        "In WoW Forever hat jeder Talentbaum ein eigenes Set; danach lassen sich die Sets deiner anderen Talentbäume kaufen.",
+    ["Announced · not in the game yet"] = "Angekündigt · noch nicht im Spiel",
+    ["Taldramir, the Whispering Wood"] = "Taldramir, das Flüsternde Holz",
+    ["The first legendary of WoW Forever: a staff for healers."] = "Die erste legendäre Waffe von WoW Forever: ein Stab für Heiler.",
+    ["Blizzard announced it for a coordinated effort of a guild or raid group."] = "Laut Blizzard braucht es dafür die gemeinsame Arbeit einer Gilde oder Raidgruppe.",
+    ["Classes, stats and the quest line are not confirmed yet. Datamined hints point to priests, druids and shamans and to a branch of Nordrassil charged in Hyjal Summit."] =
+        "Klassen, Werte und Questreihe sind noch nicht bestätigt. Datamining deutet auf Priester, Druiden und Schamanen und auf einen Ast von Nordrassil, der im Hyjalgipfel aufgeladen wird.",
+    ["GearPilot shows the steps as soon as the quest line is in the game."] = "GearPilot zeigt die Schritte, sobald die Questreihe im Spiel ist.",
+    ["Tier 0, Tier 0.5, the raid sets and the access quests"] = "Tier 0, Tier 0.5, die Raid-Sets und die Vorquests",
 }
 function GP.L(key)
     return GetLocale() == "deDE" and de[key] or key
