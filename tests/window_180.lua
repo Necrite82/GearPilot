@@ -70,7 +70,7 @@ function UnitRace() return "Human", "Human", 1 end
 function UnitFactionGroup() return "Alliance" end
 C_Timer = { After = noop }
 C_QuestLog = { IsOnQuest = function() return true end, IsComplete = function() return true end }
-GearPilotProSettings = { page = "route", views = { route = "zones" } }
+GearPilotProSettings = { page = "route", layout = "classic", views = { route = "zones" } }
 
 local GP = {}
 for line in io.lines("GearPilotPro/GearPilotPro.toc") do
@@ -623,4 +623,56 @@ do
     assert(GP.settings.scoring=="gearpilot" and cleared==2)
     GP.Profiles.Clear=clearProfiles
 end
+-- 3.0 window: four areas as tabs, their pages as buttons in the header, the character sheet and Endgame.
+do
+    GP.settings.layout = "wow"
+    GP.Open("upgrades")
+    assert(GP.Style.wow, "the new window wears Blizzard's look")
+    for _, tab in ipairs({ "Upgrades", "Questing", "Instances", "Equipment" }) do assert(button(tab), "tab " .. tab) end
+    assert(not button("Endgame"), "Endgame waits for the first access quest")
+    assert(button("All") and button("Auction house"), "pages of the open area")
+    click("Questing")
+    assert(GP.settings.page == "route" and GP.settings.area == "questing")
+    click("Quest log")
+    assert(GP.settings.page == "route" and GP.settings.views.route == "log")
+    click("Equipment")
+    assert(GP.settings.page == "gear" and GP.view == "paper", "Equipped opens as the character sheet")
+    click("Weapon setup")
+    assert(GP.settings.views.gear == "weapons" and GP.view == "weapons")
+    click("Equipped")
+    assert(GP.view == "paper")
+    click("Questing")
+    assert(GP.settings.views.route == "log", "an area reopens on its last page")
+    click("Instances")
+    click("Raids")
+    assert(GP.settings.page == "raids" and GP.settings.area == "instances")
+    -- Two filters stay visible, the others wait behind the filter button.
+    click("Upgrades")
+    click("Buy & craft")
+    assert(button("Filter (2 more)"), "shop filters fold away")
+    click("Filter (2 more)")
+    assert(button("Fewer filters"))
+    click("Fewer filters")
+
+    -- Endgame from level 48 (Alliance): progress, access quests, Dungeon Set 2 and the legendary.
+    local level = UnitLevel
+    UnitLevel = function() return 58 end
+    GP.Render()
+    click("Endgame")
+    assert(GP.settings.page == "endgame" and GP.view == "endgame")
+    assert(hasText("Tier 0 · Dungeon Set 1") and hasText("Raid sets") and hasText("Access quests"))
+    click("Tier 0.5")
+    assert(GP.settings.views.endgame == "set2")
+    click("Legendary")
+    assert(hasText("Taldramir, the Whispering Wood"))
+    click("Access quests")
+    assert(GP.settings.views.endgame == "access")
+
+    -- Back to the classic window: sidebar and gold buttons again.
+    GP.settings.layout = "classic"
+    GP.Open("upgrades")
+    assert(not GP.Style.wow and not button("Questing"), "the classic layout has no tabs")
+    UnitLevel = level
+end
+
 print("PASS: TOC, route picker, dungeon loot filter, quest chains, chain tracker, native item links and dual-spec BiS")

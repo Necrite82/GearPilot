@@ -170,7 +170,7 @@ function GP.ReadCandidates(source, low, high, options)
         local info = db.item[row.itemID]
         local required = info and info[3] or 0
         if wanted and row.exclusive and GP.Sources.Excluded(row) then wanted = false end
-        local inWindow = row.level >= low and row.level <= high
+        local inWindow = (row.level or 0) >= low and (row.level or 0) <= high
         if source == "Dungeons" and row.source == source then
             inWindow = (options and options.all) or GP.DungeonInRange(byName[row.name], low, high)
         end
@@ -191,7 +191,7 @@ local function bounded(value, fallback, lower, upper)
     return math.max(lower, math.min(upper, math.floor(value)))
 end
 local chances = { [0.01] = true, [0.02] = true, [0.05] = true, [0.1] = true }
-local pages = { upgrades = true, route = true, quests = true, dungeons = true, raids = true, shop = true, auction = true, wishlist = true, bis = true, bags = true, gear = true, settings = true, help = true }
+local pages = { upgrades = true, route = true, quests = true, dungeons = true, raids = true, shop = true, auction = true, wishlist = true, bis = true, bags = true, gear = true, endgame = true, settings = true, help = true }
 local function initialize()
     local player = GP.Player()
     local saved = type(GearPilotProSettings) == "table" and GearPilotProSettings or {}
@@ -201,6 +201,8 @@ local function initialize()
     saved.profile = P.Profile(saved.profile or P.defaultProfile[player.class]).key
     saved.minChance = chances[saved.minChance] and saved.minChance or 0.02
     saved.page = pages[saved.page] and saved.page or "upgrades"
+    -- 3.0: the new window (four areas and Endgame) unless "classic" was chosen.
+    if saved.layout ~= "classic" then saved.layout = "wow" end
     if saved.tooltip == nil then saved.tooltip = true end
     if saved.tooltipSpecs == nil then saved.tooltipSpecs = true end
     if saved.tooltipReasons == nil then saved.tooltipReasons = true end

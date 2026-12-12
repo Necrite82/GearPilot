@@ -288,7 +288,8 @@ function Sources.Build(db, options)
             end
             for _, source in pairs(best) do
                 rows[#rows + 1] = {
-                    itemID = itemID, source = "Dungeons", sourceID = source.key, level = source.level or item[3],
+                    -- 3.0: new raid loot may have neither a dungeon level nor a required level in ForeverDB yet.
+                    itemID = itemID, source = "Dungeons", sourceID = source.key, level = source.level or item[3] or 1,
                     name = source.name, boss = source.npc, raid = source.raid, forever = source.forever,
                     mapID = source.mapID, chance = source.chance > 0 and source.chance / 10000 or nil,
                     estimate = source.chance == 0 and source.estimate or nil,

@@ -10,6 +10,10 @@ Quest rewards and dungeon drops need the **ForeverDB** addon ([CurseForge](https
 
 The internal name is `GearPilotPro` (folder, saved settings, window names) so it never collides with the unrelated MoP Classic addon called GearPilot. The name shown in game stays GearPilot.
 
+## Window (3.0)
+
+Upgrades, Questing, Instances and Equipment are tabs at the bottom of the window; the pages below are buttons in the header of their area. Equipment > Equipped is a character sheet (green arrow: an upgrade waits; a click shows the best one and the other options). From level 48 (Alliance) or 55 (Horde) an **Endgame** tab shows the way from Tier 0 over Tier 0.5 to the raid sets (`GearPilotPro/Data/ItemSets.lua`, pieces and bonuses read in the game), the access quests and the legendary staff; from level 58 the window opens there. Settings > Window layout switches back to the sidebar of GearPilot 2.
+
 ## Pages
 
 - **Slot filter** (menu in the filter bar): only one slot, e.g. weapons, chest or rings, on every upgrade list.
@@ -65,6 +69,12 @@ Item tooltips show **level-60 BiS ranks 1–3** for the active specialization, o
 Quest rewards (`rew`, `qrw`), quest details (`quest`, `qx`, `qg`) and drops (`drop`, `npc`, `spw`, `ind`, `dng`) come from ForeverDB, which merges QuestieDB (Forever), VMaNGOS, cMaNGOS, pfQuest, AllTheThings and in-game recordings and is published under GPL-3.0. GearPilot loads it on demand the first time the window opens. Item values come from the game client.
 
 Dungeon bosses and their loot for the new Forever dungeons (The Drowned City, Krol'dok Stronghold, Alcaz Prison, Blackmaw Hold, The Shaper's Terrace, City of Dalaran and others) come from [AllTheThings](https://github.com/ATTWoWAddon/AllTheThings) (MIT) and are shipped in `GearPilotPro/Data/Dungeons.lua`. They tell GearPilot which boss stands in which dungeon when ForeverDB has no spawn data yet, add boss loot without recorded drops and give dungeon entrances. `tools/dungeons/fetch_att.py` downloads ATT's Forever dungeon files, `tools/dungeons/build.lua` builds the data file; the daily workflow `.github/workflows/data.yml` does both (see "Data updates" below).
+
+## Data updates
+
+`.github/workflows/data.yml` runs every day: it fetches AllTheThings, the client tables on wago.tools (with the server hotfixes of the build), WoWSims Forever and ForeverDB, rebuilds every data file and compares them with `tools/data/changes.py`. A real change becomes the pull request `data/auto`; when the tests pass and no large part went missing (more than 10 % of items, bosses or sets), the workflow merges it and starts the release of the next patch version. A doubtful change stays open for a review. The release workflow refuses to publish data older than AllTheThings.
+
+Gear sets come from `tools/sets/build_sets.py`: Tier 0 by where the pieces drop, the Forever raid sets by their set IDs, the Dungeon Set 2 rewards per class and the raid tokens from AllTheThings.
 
 ## Checks
 
