@@ -628,6 +628,11 @@ do
     GP.settings.layout = "wow"
     GP.Open("upgrades")
     assert(GP.Style.wow, "the new window wears Blizzard's look")
+    local titleBar
+    for _, f in ipairs(frames) do
+        if f.scripts.OnDragStart and f.parent and f.parent.parent == GearPilotProWindow and f.anchor and f.anchor[5] == 22 then titleBar = f end
+    end
+    assert(titleBar, "the title bar above the window moves it")
     for _, tab in ipairs({ "Upgrades", "Questing", "Instances", "Equipment" }) do assert(button(tab), "tab " .. tab) end
     assert(not button("Endgame"), "Endgame waits for the first access quest")
     assert(button("All") and button("Auction house"), "pages of the open area")
