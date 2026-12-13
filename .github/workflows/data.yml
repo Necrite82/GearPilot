@@ -9,7 +9,9 @@ name: Data update
 # release on main itself (workflow_dispatch is the exception GitHub allows).
 on:
   schedule:
+    # twice a day: GitHub drops a scheduled run now and then, the second one catches up
     - cron: '23 5 * * *'
+    - cron: '47 16 * * *'
   workflow_dispatch:
     inputs:
       release:
@@ -127,12 +129,16 @@ jobs:
           set -e
           # The required "lua" check runs on the branch, then the pull request is merged.
           gh workflow run lua.yml --ref data/auto
+          # find the run for exactly this commit (older runs on the branch stay in the list), then wait for it
+          id=""
           for i in $(seq 1 30); do
-            sleep 20
-            run=$(gh run list --workflow lua.yml --branch data/auto --commit "$SHA" --json databaseId,status -q '.[0]')
-            [ -n "$run" ] && [ "$(echo "$run" | jq -r .status)" = completed ] && break
+            sleep 10
+            id=$(gh run list --workflow lua.yml --branch data/auto --event workflow_dispatch --limit 20 \
+              --json databaseId,headSha -q "map(select(.headSha == \"$SHA\"))[0].databaseId // empty")
+            [ -n "$id" ] && break
           done
-          id=$(echo "$run" | jq -r .databaseId)
-          [ "$(gh run view "$id" --json conclusion -q .conclusion)" = success ] || { echo "lua check failed"; exit 1; }
+          [ -n "$id" ] || { echo "lua check did not start"; exit 1; }
+          echo "lua check: run $id"
+          gh run watch "$id" --exit-status --interval 15 > /dev/null || { echo "lua check failed (run $id)"; exit 1; }
           gh pr merge data/auto --squash --delete-branch
           gh workflow run release.yml --ref main
