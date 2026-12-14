@@ -1,6 +1,6 @@
 # GearPilot
 
-GearPilot finds equipment upgrades for **World of Warcraft: Forever**: items in your bags, quest rewards and dungeon drops in your level range. The main upgrade list shows what you already carry first and ranks each source group by score. The window uses the same layout as CraftPilot: navigation on the left, list and details on the right. English and German.
+GearPilot finds equipment upgrades for **World of Warcraft: Forever**: items in your bags, quest rewards and dungeon drops in your level range. The main upgrade list shows what you already carry first and ranks each source group by score. The window uses the same layout as CraftPilot: navigation on the left, list and details on the right. English, German and Spanish.
 
 ## Install (development build)
 

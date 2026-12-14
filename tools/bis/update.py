@@ -1,6 +1,7 @@
 """Rebuild GearPilot's level-60 Top 3 from a pinned WoWSims Forever item snapshot."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -40,7 +41,12 @@ STATS = {
 
 
 def read_json(url):
-    with urlopen(Request(url, headers={"User-Agent": "GearPilot bis snapshot generator"}), timeout=30) as response:
+    headers = {"User-Agent": "GearPilot bis snapshot generator"}
+    # without a token the shared runners hit GitHub's hourly API limit
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    with urlopen(Request(url, headers=headers), timeout=30) as response:
         return json.load(response)
 
 
