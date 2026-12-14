@@ -11,7 +11,7 @@
 A new window in the style of Blizzard's own frames: **Upgrades, Questing, Instances and Equipment as tabs at the bottom**, with the pages of each area in the header. **Equipment** opens as a **character sheet**: a green arrow on every slot with an upgrade, one click shows the best one and the alternatives. From level 48 (Alliance) or 55 (Horde) the **Endgame** tab joins: your way from Tier 0 over **Tier 0.5** to the **raid sets** of WoW Forever, the **access quests** with their level, and what is known of the legendary staff **Taldramir**. Barrow Deeps and Hyjal Summit loot is in, and the data updates itself every day. Prefer the old sidebar? Settings > Window layout.
 
 ### 🌍 Languages
-English · German
+English · German · Spanish
 
 ### 💬 Feedback, bugs & ideas
 Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub account needed. Or open an [issue on GitHub](https://github.com/Necrite82/GearPilot/issues).
@@ -132,7 +132,7 @@ Quests, drops and vendors: ForeverDB (GPL-3.0). Bosses, loot and quests of the n
 Ein neues Fenster im Stil der Blizzard-Fenster: **Upgrades, Questen, Instanzen und Ausrüstung als Reiter unten**, die Unterseiten jedes Bereichs in der Kopfzeile. **Ausrüstung** öffnet als **Charakterbild**: ein grüner Pfeil an jedem Platz mit Upgrade, ein Klick zeigt das beste und die Alternativen. Ab Stufe 48 (Allianz) bzw. 55 (Horde) kommt der Reiter **Endgame** dazu: dein Weg von Tier 0 über **Tier 0.5** zu den **Raid-Sets** von WoW Forever, die **Vorquests** mit Mindeststufe und was über den legendären Stab **Taldramir** bekannt ist. Die Beute von Tiefengrabhügel und Hyjalgipfel ist drin, und die Daten aktualisieren sich jeden Tag. Lieber die alte Seitenleiste? Einstellungen > Fensteraufbau.
 
 ### 🌍 Sprachen
-Deutsch · Englisch
+Deutsch · Englisch · Spanisch
 
 ### 💬 Feedback, Fehler & Ideen
 Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum – auch ohne GitHub-Konto. Oder als [Issue auf GitHub](https://github.com/Necrite82/GearPilot/issues).

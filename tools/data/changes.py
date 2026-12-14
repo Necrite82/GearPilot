@@ -8,9 +8,11 @@
 Only real data counts as a change: a new source revision or build line with the same contents is none.
 """
 import json
+import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -93,13 +95,20 @@ def plausible(rows):
 
 
 def released(version):
+    headers = {'User-Agent': 'GearPilot-data'}
+    token = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN')
+    if token:
+        headers['Authorization'] = f'Bearer {token}'
     request = urllib.request.Request(f'https://api.github.com/repos/Necrite82/GearPilot/releases/tags/v{version}',
-                                     headers={'User-Agent': 'GearPilot-data'})
+                                     headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=60):
             return True
-    except Exception:
-        return False
+    except urllib.error.HTTPError as error:
+        # only a missing tag means "not released"; a rate limit must not reuse a version
+        if error.code == 404:
+            return False
+        raise
 
 
 def release(rows):
@@ -110,9 +119,16 @@ def release(rows):
         version = f'{major}.{minor}.{patch + 1}'
         TOC.write_text(re.sub(r'^## Version: *\S+', f'## Version: {version}', text, count=1, flags=re.M),
                        encoding='utf-8', newline='')
-    notes = [f'## GearPilot {version}', '', 'Data update, built automatically from the newest sources:', '']
+    path = ROOT / f'docs/RELEASE_{version}.md'
+    intro = 'Data update, built automatically from the newest sources:'
+    notes = [f'## GearPilot {version}', '']
+    # notes written by hand for a version that is not out yet stay on top, an older data section is replaced
+    if path.exists():
+        kept = path.read_text(encoding='utf-8').split(intro)[0].rstrip().splitlines()
+        notes = kept + [''] if kept else notes
+    notes += [intro, '']
     notes += [f'- **{label}:** {detail}' if detail else f'- **{label}**' for _, label, _, _, detail in rows]
-    (ROOT / f'docs/RELEASE_{version}.md').write_text('\n'.join(notes) + '\n', encoding='utf-8')
+    path.write_text('\n'.join(notes) + '\n', encoding='utf-8')
     print(version)
 
 
