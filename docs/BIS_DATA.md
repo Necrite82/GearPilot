@@ -22,6 +22,10 @@ The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs,
 - Enchants: the same build writes [Enchants.lua](../GearPilotPro/Data/Enchants.lua) with every phase-one enchant the source knows: enchanting formulas, armor kits, arcanums and librams, Argent Dawn shoulder enchants, scopes, shield spikes and counterweights, each with its stats and where it comes from (vendor, drop, quest, reputation, trainer or crafted). GearPilot ranks them in the game with the weights of the active profile, so every talent tree and both scorings get a best enchant per worn item. Procs such as Crusader count with their uptime (1 − e^(−ppm × duration / 60)), "+x weapon damage" divided by the weapon speed. One enchant effect can serve several slots, so an entry is the effect and its slot together.
 - The weapon filter keeps the hunter's ranged slot compatible with Auto Shot. At level 60, healer off-hand recommendations require healing power, shared spell power or mana per five seconds. Legal healing shields stay eligible.
 
+## For other addons
+
+`GearPilotAPI.GetRanks("SHAMAN", "Horde", "Enhancement")` returns `{ [slot] = { pre = { itemIDs }, raid = { itemIDs } } }`, the date of the data and the scoring in use. Slots follow the game's numbers; 11 stands for both rings, 13 for both trinkets and 19 for two-hand weapons. An empty raid list means that raid loot changes nothing in that slot. Class and tree names are those of the rank index.
+
 ## Refresh
 
 The **BiS data (WoWSims Forever)** GitHub workflow checks weekly and can also be started manually. When rankings change, it rebuilds and validates the data and proposes a review PR. It leaves the archives in `dist` untouched: a published version keeps its package, and the next release packs the new ranks.

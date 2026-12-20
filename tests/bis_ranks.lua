@@ -37,4 +37,31 @@ for _, index in ipairs({data, data.sims}) do
         for i = 1, #reference do assert(heads[i] == 3, "All reference builds have a Pre-Raid top three") end
     end
 end
+
+-- the public list for other addons says the same as the index
+local api = GearPilotAPI
+assert(api and api.version == 1)
+local before = GP.settings
+for _, scoring in ipairs({"gearpilot", "wowsims"}) do
+    GP.settings = { scoring = scoring }
+    local index = scoring == "wowsims" and data.sims or data
+    local slots, date, used = api.GetRanks("SHAMAN", "Horde", "Enhancement")
+    assert(date == data.date and used == scoring)
+    for _, slot in ipairs({1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 19}) do
+        assert(slots[slot] and slots[slot].pre[1] and #slots[slot].pre <= 3 and #slots[slot].raid <= 3)
+        for phase, list in pairs(slots[slot]) do
+            for rank, id in ipairs(list) do
+                local found = false
+                for _, row in ipairs(index.Horde[id]) do
+                    local profile = data.profiles[row[1]]
+                    found = found or profile[1] == "SHAMAN" and profile[2] == "Enhancement" and row[2] == slot
+                        and row[phase == "pre" and 3 or 4] == rank
+                end
+                assert(found, "The list names the item of that rank")
+            end
+        end
+    end
+end
+GP.settings = before
+assert(api.GetRanks("SHAMAN", "Horde", "Nothing") == nil and api.GetRanks("SHAMAN", "Nobody", "Enhancement") == nil)
 print("PASS: BiS snapshot across all 28 profiles, both factions and both scorings")

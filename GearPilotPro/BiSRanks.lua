@@ -42,3 +42,34 @@ function BiS.Label(row, includeClass)
     end
     return label, slot
 end
+
+-- For other addons: GearPilotAPI.GetRanks("SHAMAN", "Horde", "Enhancement") returns the level-60 top three per
+-- slot, { [slot] = { pre = { itemIDs }, raid = { itemIDs } } }, then the date of the data and the scoring in use.
+-- Slots as in the tooltips: 11 rings, 13 trinkets, 19 two-hand weapons. An empty raid list means that raid loot
+-- changes nothing in that slot. The tables belong to the caller.
+GearPilotAPI = { version = 1 }
+
+function GearPilotAPI.GetRanks(class, faction, spec)
+    local data = GP.BiSData
+    if not data then return nil end
+    local profile
+    for i, row in ipairs(data.profiles) do
+        if row[1] == class and row[2] == spec then profile = i end
+    end
+    local scoring = GP.Profiles.Scoring()
+    if scoring == "wowsims" and not data.sims then scoring = "gearpilot" end
+    local items = (scoring == "wowsims" and data.sims or data)[faction]
+    if not profile or not items then return nil end
+    local slots = {}
+    for id, rows in pairs(items) do
+        for _, row in ipairs(rows) do
+            if row[1] == profile then
+                local slot = slots[row[2]] or { pre = {}, raid = {} }
+                slots[row[2]] = slot
+                if row[3] > 0 then slot.pre[row[3]] = id end
+                if row[4] > 0 then slot.raid[row[4]] = id end
+            end
+        end
+    end
+    return slots, data.date, scoring
+end
