@@ -82,6 +82,9 @@ function Bis.Rankings(group,profile,player,high)
             or (row.raid and not GP.ForeverRaid(row.name)) or (row.raidQuest and not GP.ForeverRaid(row.dungeonQuest)) then return end
         local required=info[3] or 0
         if required<minLevel or required>maxLevel then return end
+        -- A reward you can no longer get is no target, unless you have it already.
+        if row.source=="Quests" and (GP.Sources.QuestDone(row.sourceID) or GP.Sources.Excluded(row))
+            and not (GP.Wish and GP.Wish.Owned(id)) then return end
         local previous=byID[id]
         if previous then
             if previous.entry.choiceGroup~=row.choiceGroup then previous.entry.choiceGroup=nil end

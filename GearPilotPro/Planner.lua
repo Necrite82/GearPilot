@@ -247,7 +247,14 @@ local function baseline(slot, item, equipped, profile, class, level)
     if item.equip == "INVTYPE_2HWEAPON" then
         local main, off = Planner.SlotScore(equipped[16], profile, 16), Planner.SlotScore(equipped[17], profile, 17)
         if not main or not off then return nil end
-        return main + off, equipped[16], equipped[17]
+        -- What both weapons carry beyond the cap is lost as well, just like on the new one.
+        local hit, spell = 0, 0
+        for hand = 16, 17 do
+            local stats = equipped[hand] and equipped[hand].stats
+            if stats then hit, spell = hit + (stats.HIT or 0), spell + (stats.SHIT or 0) end
+        end
+        local both = { equip = "INVTYPE_2HWEAPON", stats = { HIT = hit, SHIT = spell } }
+        return main + off - Planner.WastedHit(both, equipped, profile, class, level, 16, true), equipped[16], equipped[17]
     end
     if slot == 17 and equipped[16] and equipped[16].equip == "INVTYPE_2HWEAPON" then return nil end
     if slot == 18 and current and breaksAutoShot(current, class) then return 0, current, nil, true end
@@ -257,14 +264,21 @@ local function baseline(slot, item, equipped, profile, class, level)
 end
 
 -- Hit beyond the point where nothing misses is wasted: 5 % for swings and 3 % for spells against enemies of your
--- level, 8 % and 16 % against raid bosses. Two weapons miss so often that hit always helps. Returns what is lost
--- of an item in a slot next to the rest of the gear.
-function Planner.WastedHit(item, equipped, profile, class, level, slot)
+-- level, 8 % and 16 % against raid bosses. Two weapons miss so often that hit always helps, except for shots. For
+-- casters "hit with spells and attacks" fills the same cap as spell hit. Returns what is lost of an item in a slot
+-- next to the rest of the gear; worn: the item is the pair of weapons you hold now.
+local function isCaster(profile)
+    local kind = profile.archetype or profile.key
+    if kind == "caster" or kind == "healer" then return true end
+    return kind == "custom" and (profile.SP or profile.SHIT or 0) > 0 and (profile.DPS or 0) <= 0
+end
+function Planner.WastedHit(item, equipped, profile, class, level, slot, worn)
     local hit = item and item.stats and item.stats.HIT or 0
     local spell = item and item.stats and item.stats.SHIT or 0
     if hit <= 0 and spell <= 0 then return 0 end
     local off = equipped[17]
-    if dualWield(class, level) and off and off.classID == 2 then return 0 end
+    if dualWield(class, level) and off and off.classID == 2 and (worn or item.equip ~= "INVTYPE_2HWEAPON")
+        and (profile.DPS or 0) >= (profile.RDPS or 0) then return 0 end
     local wornHit, wornSpell = 0, 0
     for other, piece in pairs(equipped) do
         if type(other) == "number" and other ~= slot and piece.stats
@@ -275,6 +289,10 @@ function Planner.WastedHit(item, equipped, profile, class, level, slot)
     local boss = level >= 60
     local function lost(value, worn, cap, weight)
         return math.max(0, value - math.max(0, cap - worn)) * math.max(0, weight or 0)
+    end
+    if isCaster(profile) then
+        local share = (hit * math.max(0, profile.HIT or 0) + spell * math.max(0, profile.SHIT or 0)) / (hit + spell)
+        return lost(hit + spell, wornHit + wornSpell, boss and 16 or 3, share)
     end
     return lost(hit, wornHit, boss and 8 or 5, profile.HIT) + lost(spell, wornSpell, boss and 16 or 3, profile.SHIT)
 end
@@ -308,7 +326,10 @@ function Planner.BisCompatible(left,right)
     if left.entry and right.entry and left.entry.choiceGroup and left.entry.choiceGroup==right.entry.choiceGroup then return false end
     if pairedSlot(left.slot)==right.slot then return fitsPair(a,b) end
     if (left.slot==16 and right.slot==17) or (left.slot==17 and right.slot==16) then
-        return a.equip~="INVTYPE_2HWEAPON" and b.equip~="INVTYPE_2HWEAPON" and a.id~=b.id
+        if a.equip=="INVTYPE_2HWEAPON" or b.equip=="INVTYPE_2HWEAPON" then return false end
+        -- The same weapon twice is fine unless it is unique or a quest reward, which you get once.
+        local quest=left.entry and left.entry.source=="Quests" or right.entry and right.entry.source=="Quests"
+        return a.id~=b.id or a.unique==false and not quest and fitsPair(a,b)
     end
     return true
 end
@@ -328,7 +349,8 @@ function Planner.Recommend(candidates, equipped, options)
         local window = options.windows and options.windows[entry.source]
         local lo, hi = low, high
         if window then lo, hi = window[1], window[2] end
-        local inRange = bag or (sourceLevel and sourceLevel >= lo and sourceLevel <= hi)
+        -- checked: a drop whose dungeon overlaps your range. Its last boss may well stand above the range.
+        local inRange = bag or entry.checked or (sourceLevel and sourceLevel >= lo and sourceLevel <= hi)
         local targetLevel = bag and options.level or hi
         -- Proficiencies (mail and plate from level 40, dual wield) count from the level you can really wear the
         -- item: your level now, or its required level if that is higher. Never the top of the level range.

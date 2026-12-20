@@ -20,12 +20,20 @@ local function itemData(ref)
         equip = equip, icon = icon, classID = classID, subclassID = subclassID, sellPrice = sellPrice,
     }
     item.stats = GP.Stats.Read(link, item)
-    if equip == "INVTYPE_FINGER" or equip == "INVTYPE_TRINKET" then
+    if equip == "INVTYPE_FINGER" or equip == "INVTYPE_TRINKET" or equip == "INVTYPE_WEAPON" then
         item.unique, item.limitCategory, item.limitMax = GP.Stats.ItemLimits(link)
     end
     return item
 end
 GP.ItemData = itemData
+
+-- What a vendor charges: ForeverDB knows the price of most items, otherwise five times what he pays for it.
+function GP.VendorPrice(item)
+    if not item then return nil end
+    local known = type(ForeverDB) == "table" and ForeverDB.iprice and ForeverDB.iprice[item.id]
+    if known and type(known[1]) == "number" and known[1] > 0 then return known[1] end
+    return item.sellPrice and item.sellPrice > 0 and item.sellPrice * 5 or nil
+end
 
 -- 1.6.3: your gear is read once and kept until it changes (every tooltip, page and route plan asked again).
 local gearCache
@@ -178,6 +186,7 @@ function GP.ReadCandidates(source, low, high, options)
             and (source ~= "Quests" or not GP.Sources.QuestDone(row.sourceID)) then
             add({
                 source = source, sourceID = row.sourceID, name = row.name, level = row.level, row = row,
+                checked = source == "Dungeons" or nil,
                 choiceGroup = row.choiceGroup, key = ("%s:%s:%d"):format(source, tostring(row.sourceID), row.itemID),
             }, row.itemID)
         end
@@ -370,6 +379,20 @@ end
 -- Forever has these in C_SpecializationInfo; the old globals are only a fallback.
 function GP.Specialization()
     local info = C_SpecializationInfo
+    -- Forever: the column of the talent tree with the most points
+    local _, class, classID = UnitClass("player")
+    local config
+    if info and info.GetCombatConfigIDForSpecGroup then
+        local ok, id = pcall(info.GetCombatConfigIDForSpecGroup, GP.Profiles.ActiveGroup())
+        config = ok and id or nil
+    end
+    if not config and C_ClassTalents and C_ClassTalents.GetActiveConfigID then
+        local ok, id = pcall(C_ClassTalents.GetActiveConfigID)
+        config = ok and id or nil
+    end
+    local tree, role = GP.Profiles.Tree(config, class)
+    if tree then return tree, role end
+    if not GP.Profiles.RealSpecializations(classID) then return nil end
     local get = info and info.GetSpecialization or GetSpecialization
     if get then
         local ok, spec = pcall(get)
@@ -425,6 +448,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     if event=="PLAYER_LEVEL_UP" or event=="PLAYER_ENTERING_WORLD" or talentEvents[event] then
         GP.Profiles.Clear()
     end
+    if event == "QUEST_TURNED_IN" then GP.BisPlans.ClearCache() end
     if event == "ADDON_LOADED" then
         if arg ~= addonName then return end
         initialize()

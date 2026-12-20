@@ -179,7 +179,10 @@ function T.Refresh()
     local s = settings()
     fold:SetText(s.collapsed and "+" or "-")
     go:SetText(QR.following and L("Stop") or L("Go"))
-    if QR.following then go:SetBackdropColor(.114, .133, .165, 1) else S.Primary(go) end
+    if QR.following then
+        S.Segment(go, false)
+        if not rawget(go, "gpWow") then go:SetBackdropColor(.114, .133, .165, 1) end
+    else S.Primary(go) end
     local plan = QR.Current()
     title:SetText(plan and plan.mine and L("My route") or L("Quest route"))
     local open = QR.OpenTasks(plan)

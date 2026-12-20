@@ -134,6 +134,11 @@ local function objectives(db, questID, near)
 end
 QR.Objectives = objectives
 
+function QR.Outside(db, id, ctx)
+    local detail = db.qx and db.qx[id]
+    local zone = detail and detail[11]
+    return type(zone) ~= "number" or zone <= 0 or not ctx.includeDungeon and db.dng ~= nil and db.dng[zone] ~= nil
+end
 -- A quest you can take now: for you (race, class), level, not grey, prerequisites done, not excluded.
 local function available(db, id, ctx)
     local quest = db.quest and db.quest[id]
@@ -144,8 +149,8 @@ local function available(db, id, ctx)
     local level, minLevel = quest[2] or 0, quest[3] or 0
     if minLevel > ctx.level or (level > 0 and level <= ctx.grey) or level > ctx.level + 3 then return false end
     local zone = detail[11]
-    if type(zone) ~= "number" or zone <= 0 then return false end -- class, profession and holiday quests
-    if not ctx.includeDungeon and db.dng and db.dng[zone] then return false end
+    -- Class, profession and holiday quests and hidden dungeon quests only when you put them into your own route.
+    if QR.Outside(db, id, ctx) and not (ctx.picked and ctx.picked[id]) then return false end
     if type(detail[3]) == "table" and #detail[3] > 0 then
         local any = false
         for _, pre in ipairs(detail[3]) do if ctx.done(pre) then any = true end end
@@ -221,6 +226,7 @@ function QR.Candidates(db, ctx)
                     objectives = objectives(db, id, giver or ender), xp = xp, gain = gain, reward = reward,
                     rewardQuest = rewardQuest ~= id and rewardQuest or nil,
                     value = xp + gain * (ctx.weight or QR.focus.balanced),
+                    outside = not active and QR.Outside(db, id, ctx) or nil,
                     escort = QR.IsEscort(db, id), skipped = ctx.skip and ctx.skip(id) or false,
                 }
             end
@@ -377,9 +383,11 @@ function QR.Plan(db, ctx)
     -- Skipped quests and (when hidden) escort quests stay out; the picker still lists them.
     local usable = {}
     for _, q in ipairs(candidates) do
-        if not q.skipped and not (ctx.hideEscort and q.escort and not q.active) then usable[#usable + 1] = q end
+        if not q.skipped and not (ctx.hideEscort and q.escort and not q.active) and (ctx.mine or not q.outside) then usable[#usable + 1] = q end
     end
-    local zones = QR.Zones(usable, ctx.position)
+    local inZones = {}
+    for _, q in ipairs(usable) do if not q.outside then inZones[#inZones + 1] = q end end
+    local zones = QR.Zones(inZones, ctx.position)
     if ctx.mine then
         -- My route: only the quests you picked (and the follow-ups of picked quests you have done).
         local byID = {}
@@ -531,7 +539,7 @@ function QR.Current()
         includeDungeon = s.routeDungeon == true, weight = QR.focus[s.routeFocus or "balanced"] or QR.focus.balanced,
         skip = function(id) return s.routeSkip and s.routeSkip[id] == true end,
         hideEscort = s.routeEscort ~= true,
-        mine = s.routeMode == "mine" and s.routeMine or nil,
+        mine = s.routeMode == "mine" and s.routeMine or nil, picked = s.routeMine,
         zone = s.routeZone,
         rank = QR.Rank(),
         focusedQuest = QR.following and QR.currentKey and QR.current and not QR.TaskDone(QR.current) and QR.current.quest.id,

@@ -9,6 +9,7 @@ Without --partial every list must be there and must not be behind WoWSims' own p
 import argparse
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -70,11 +71,16 @@ def main():
     parser.add_argument("results", type=Path)
     parser.add_argument("data", type=Path, nargs="?")
     parser.add_argument("--partial", action="store_true")
+    parser.add_argument("--newer", action="store_true", help="stop when the lists in the addon are from the same day or later")
     parser.add_argument("--out", type=Path, default=ROOT / "GearPilotPro/Data/SimRanks.lua")
     args = parser.parse_args()
     args.data = args.data or args.results
     made = args.results / "date.txt"
     date = made.read_text().strip() if made.exists() else datetime.date.today()
+    if args.newer and args.out.exists():
+        present = re.search(r'date = "([\d-]+)"', args.out.read_text(encoding="utf-8"))
+        if present and str(date) <= present.group(1):
+            sys.exit(f"Not published: the lists of {present.group(1)} are not older than those of {date}")
     gates = {int(k): v for k, v in json.loads((args.data / "gates.json").read_text()).items()}
     version = (args.data / "version.txt").read_text().strip()
     used, body, problems, count = set(), [], [], 0

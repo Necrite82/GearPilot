@@ -235,6 +235,8 @@ function QI.Show(owner, questID, fallback, opts, reloaded)
 end
 function QI.Hide(owner)
     if QI.owner == owner then QI.owner, QI.shown = nil, nil end
+    -- never the tooltip of something else, such as an item in your bags
+    if owner and GameTooltip.IsOwned and not GameTooltip:IsOwned(owner) then return end
     GameTooltip:Hide()
 end
 

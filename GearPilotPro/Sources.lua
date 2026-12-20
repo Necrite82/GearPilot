@@ -142,6 +142,14 @@ local function attDungeon(db, instance)
         forever, forever and instance.id or map
 end
 
+-- ForeverDB writes "The Barrow Deeps", AllTheThings "Barrow Deeps": one place, one name.
+local function placeName(name, att)
+    if not name or not att or att.names[name] then return name end
+    local short = name:match("^The (.+)$")
+    return short and att.names[short] and short or name
+end
+Sources.PlaceName = placeName
+
 -- Where an NPC lives: a Forever dungeon (ForeverDB "ind"), a Classic instance map (spawn coordinates) or,
 -- failing both, AllTheThings' boss list.
 local function dungeonOf(db, npcID, att)
@@ -150,7 +158,7 @@ local function dungeonOf(db, npcID, att)
     if inside and not notDungeons[inside[1]] then
         local area = inside[1]
         local entry = (db.dng and db.dng[area]) or (db.area and db.area[area])
-        local name = entry and entry[1] or ("#" .. area)
+        local name = placeName(entry and entry[1] or ("#" .. area), att)
         local known = att and (att.areas[area] or att.names[name])
         return "a" .. area, name, known and known.raid == true or false, true,
             known and known.id > 1000 and known.id or nil
@@ -236,13 +244,15 @@ function Sources.Build(db, options)
                     local zoneID = type(detail[11]) == "number" and detail[11] > 0 and detail[11] or nil
                     local zone = zoneID and db.area and db.area[zoneID]
                     local dungeon = zoneID and db.dng and db.dng[zoneID]
+                    local dungeonName = dungeon and placeName(dungeon[1], att)
+                    local place = dungeonName and att and att.names[dungeonName]
                     rows[#rows + 1] = {
                         itemID = itemID, source = "Quests", sourceID = questID, level = level, name = quest[1],
                         minLevel = quest[3], faction = questFaction,
                         choiceGroup = choice and ("q" .. questID) or nil, giver = npcName(db, giver),
-                        giverRef = giver, zone = zone and zone[1] or (dungeon and dungeon[1]) or nil,
-                        dungeonQuest = dungeon and dungeon[1] or nil,
-                        raidQuest = dungeon and Sources.raidNames[dungeon[1]] or nil,
+                        giverRef = giver, zone = zone and zone[1] or dungeonName or nil,
+                        dungeonQuest = dungeonName or nil,
+                        raidQuest = dungeonName and (Sources.raidNames[dungeonName] or place and place.raid == true) or nil,
                         exclusive = type(detail[5]) == "table" and detail[5] or nil,
                     }
                 end
@@ -289,7 +299,7 @@ function Sources.Build(db, options)
             for _, source in pairs(best) do
                 rows[#rows + 1] = {
                     -- 3.0: new raid loot may have neither a dungeon level nor a required level in ForeverDB yet.
-                    itemID = itemID, source = "Dungeons", sourceID = source.key, level = source.level or item[3] or 1,
+                    itemID = itemID, source = "Dungeons", sourceID = source.key, level = source.level or item[3] or (source.raid and 60) or 1,
                     name = source.name, boss = source.npc, raid = source.raid, forever = source.forever,
                     mapID = source.mapID, chance = source.chance > 0 and source.chance / 10000 or nil,
                     estimate = source.chance == 0 and source.estimate or nil,
@@ -602,7 +612,8 @@ function Sources.Catalog(db, data, rows)
     end
     for id, detail in pairs(db.qx or {}) do
         local zone = type(detail[11]) == "number" and db.dng and db.dng[detail[11]]
-        if zone and byName[zone[1]] then quest(byName[zone[1]], id) end
+        local name = zone and placeName(zone[1], att)
+        if name and byName[name] then quest(byName[name], id) end
     end
     for _, d in ipairs(list) do
         d.mapID = d.mapID or classicMap(d.name)
@@ -760,7 +771,22 @@ function Sources.MapName(uiMap)
     return info and info.name or nil
 end
 
--- Classic quest <-> Forever replacement of the same name: done in either version counts as done.
+-- Does a quest build on another one, over any number of steps?
+local function buildsOn(db, id, other, seen)
+    seen = seen or {}
+    if seen[id] then return false end
+    seen[id] = true
+    local detail = db.qx and db.qx[id]
+    for field = 3, 4 do
+        for _, pre in ipairs(detail and type(detail[field]) == "table" and detail[field] or {}) do
+            if pre == other or buildsOn(db, pre, other, seen) then return true end
+        end
+    end
+    return false
+end
+
+-- Classic quest <-> Forever replacement of the same name: done in either version counts as done. Steps of one chain
+-- often share a title ("Crown of the Earth"): those are not the same quest.
 function Sources.Twins(db)
     local byTitle, twins = {}, {}
     for id, quest in pairs(db.quest or {}) do
@@ -774,7 +800,8 @@ function Sources.Twins(db)
         if #ids > 1 then
             for _, a in ipairs(ids) do
                 for _, b in ipairs(ids) do
-                    if (a < FOREVER_IDS and b >= FOREVER_IDS) or (b < FOREVER_IDS and a >= FOREVER_IDS) then
+                    if ((a < FOREVER_IDS and b >= FOREVER_IDS) or (b < FOREVER_IDS and a >= FOREVER_IDS))
+                        and not buildsOn(db, a, b) and not buildsOn(db, b, a) then
                         twins[a] = twins[a] or {}
                         table.insert(twins[a], b)
                     end

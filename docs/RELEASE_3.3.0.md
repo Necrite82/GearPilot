@@ -1,5 +1,7 @@
 ## GearPilot 3.3.0
 
+**Fixed: your talent tree.** GearPilot took the first tree of your class whatever you had learned, an Enhancement shaman was rated as Elemental. The game reports only one specialization per class in Forever. GearPilot now counts your points in each tree, for both talent groups, and tells bears from cats.
+
 ### Best gear at level 60
 
 - **New BiS lists for level 60.** The ranks of all damage trees and Restoration Shaman now come from simulated fights: whole outfits fight in WoWSims Forever, so hit caps, set bonuses and item effects count. Before, the lists added up stat weights and recommended far more hit than you need.
@@ -16,7 +18,21 @@
 
 - **Scores follow your level.** The value of a stat now depends on your level. Crit and hit in percent count less on low levels, where one percent of your damage is little, and grow until 60.
 - **Weapons count what they are worth.** One point of weapon damage per second equals 14 attack power. It was rated much too low, so a new weapon moves up in your upgrades now.
-- **No wasted hit:** hit only counts until you no longer miss, against enemies of your level while leveling and against raid bosses at 60. With two weapons it always counts.
+- **No wasted hit:** hit only counts until you no longer miss, against enemies of your level while leveling and against raid bosses at 60. With two weapons in melee it always counts; casters have their own cap, filled by every kind of hit.
 - Stamina, spirit and, for casters, intellect count a little more while leveling.
 - **WoWSims scoring** was made for raids at 60 and rated hit far too high while leveling. It follows your level now too.
 - Your own weights stay as they are.
+
+### Fixed after a full review
+
+- Dungeons from level 57: loot of bosses above level 60, such as Baron Rivendare or General Drakkisath, was missing from the upgrades.
+- Shields: the block value was read as block chance and counted far too much.
+- Barrow Deeps showed up a second time as a dungeon for everybody.
+- Steps of a quest chain with the same title ("Crown of the Earth", "Arugal's Folly") are no longer mixed up, so their rewards and the next step stay visible.
+- The BiS page leaves out rewards of quests you have already handed in.
+- Vendor prices are right now. They were shown about 20 % too low.
+- "Into my route" works for class quests and dungeon quests, and the button takes them out again.
+- An active slot or price filter always stays visible, also on the raid page. Go, tracker and map are on the route page without opening the filters.
+- Menus close when you change the page, item tooltips stay open while the window refreshes, and the wish price no longer loses what you type.
+- Spanish item texts are read: spell damage, healing, hit, crit, attack power and mana regeneration.
+- A reload or a way back from the graveyard no longer counts as another dungeon run.

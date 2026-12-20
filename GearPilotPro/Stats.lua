@@ -30,6 +30,8 @@ Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12
 local skip = {
     "use:", "benutzen:", "chance on hit", "trefferchance:", "bei treffer", "set:", "set bonus", "setbonus", "cooldown", "abklingzeit",
     " when ", " whenever ", " while ", " if you ", " each time ", " have a chance ", " has a chance ", "chance to trigger", "chance to grant",
+    "uso:", "probabilidad al acertar", "probabilidad al golpear:", "al acertar:", "conjunto:", "reutilización",
+    " cuando ", " mientras ", " si tu ", " cada vez que ", " tiene una probabilidad ", " contra ", " reduce ", " disminuye ",
     " wenn ", " nachdem ", " solange ", " während ", " mit einer chance ", " eine chance, ",
     " against ", " gegen untote", " gegen dämonen", " gegen ziele",
     "reduces ", "decreases ", "verringert ", "senkt ",
@@ -39,6 +41,8 @@ local schools = {
     { "fire", "SCHOOL_FIRE" }, { "feuer", "SCHOOL_FIRE" }, { "frost", "SCHOOL_FROST" },
     { "shadow", "SCHOOL_SHADOW" }, { "schatten", "SCHOOL_SHADOW" }, { "arcane", "SCHOOL_ARCANE" }, { "arkan", "SCHOOL_ARCANE" },
     { "nature", "SCHOOL_NATURE" }, { "natur", "SCHOOL_NATURE" }, { "holy", "SCHOOL_HOLY" }, { "heilig", "SCHOOL_HOLY" },
+    { "fuego", "SCHOOL_FIRE" }, { "escarcha", "SCHOOL_FROST" }, { "sombra", "SCHOOL_SHADOW" }, { "arcano", "SCHOOL_ARCANE" },
+    { "naturaleza", "SCHOOL_NATURE" }, { "sagrad", "SCHOOL_HOLY" },
 }
 Stats.schoolKeys = { "SCHOOL_FIRE", "SCHOOL_FROST", "SCHOOL_SHADOW", "SCHOOL_ARCANE", "SCHOOL_NATURE", "SCHOOL_HOLY" }
 
@@ -50,15 +54,15 @@ local function has(text, ...)
 end
 
 local function percentOrRating(key, number, text)
-    if not text:find("%%") and has(text, "rating", "wertung") then
+    if not text:find("%%") and has(text, "rating", "wertung", "índice") then
         number = number / Stats.ratingPerPercent[key]
     end
     return key, number
 end
 
--- One tooltip line -> key, value. English and German client texts; unknown lines give nil.
+-- One tooltip line -> key, value. English, German and Spanish client texts; unknown lines give nil.
 function Stats.Lower(text)
-    return text:gsub("[A-Z]",string.lower):gsub("Ä","ä"):gsub("Ö","ö"):gsub("Ü","ü")
+    return text:gsub("[A-Z]",string.lower):gsub("Ä","ä"):gsub("Ö","ö"):gsub("Ü","ü"):gsub("Í","í")
 end
 
 function Stats.ParseLine(line)
@@ -67,29 +71,30 @@ function Stats.ParseLine(line)
     for _, word in ipairs(skip) do
         if text:find(word, 1, true) then return nil end
     end
-    if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match("^%s*%(%d+%)")
+    if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match(" durante %d+ s") or text:match("^%s*%(%d+%)")
         or text:match("%s%-%d") then return nil end
     -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value.
-    local number = text:gsub("5 se[ck]", ""):match("(%d+[%.,]?%d*)")
+    local number = text:gsub("5 se[ck]", ""):gsub("cada 5 s", ""):match("([0-9]+[%.,]?[0-9]*)") -- not %d: in some locales it takes half of an "ó" for a digit
     if not number then return nil end
     local value = tonumber((number:gsub(",", ".")))
     if not value or value <= 0 then return nil end
-    if has(text, "fire resistance", "feuerwiderstand") then return "FIRE_RESIST", value end
-    if has(text, "mana") and has(text, "5 sec", "5 sek") then return "MP5", value end
-    if has(text, "health", "gesundheit", "leben") and has(text, "5 sec", "5 sek") then return "HP5", value end
+    if has(text, "fire resistance", "feuerwiderstand", "resistencia al fuego", "resistencia a fuego") then return "FIRE_RESIST", value end
+    if has(text, "mana", "maná") and has(text, "5 sec", "5 sek", "cada 5 s") then return "MP5", value end
+    if has(text, "health", "gesundheit", "leben", "salud") and has(text, "5 sec", "5 sek", "cada 5 s") then return "HP5", value end
     local healing = has(text, "healing done", "healing power", "damage and healing", "healing and damage",
         "heilungsmacht", "verursachte heilung", "zugefügte heilung", "schaden und heilung", "heilung und schaden",
-        "eure heilung um") or text:match("%+%d+ healing%.?%s*$") or text:match("%+%d+ heilung%.?%s*$")
-    local damage = has(text, "damage", "schaden")
-    local spells = has(text, "spell", "zauber", "magic", "magisch")
+        "eure heilung um", "sanación", "poder de curación") or text:match("%+%d+ healing%.?%s*$") or text:match("%+%d+ heilung%.?%s*$")
+    local damage = has(text, "damage", "schaden", "daño")
+    -- "Schaden und Heilung" of weapon lines aside, a Spanish line of this kind always speaks of spells ("hechizos").
+    local spells = has(text, "spell", "zauber", "magic", "magisch", "hechizo", "mágic")
     local shared = spells and has(text,"and attacks","and abilities","und angreifen","und angriffen",
-        "und angriffe","und fähigkeiten","melee and ranged","nahkampf- und distanzangriff")
+        "und angriffe","und fähigkeiten","melee and ranged","nahkampf- und distanzangriff","y ataques","y facultades","y los ataques","cuerpo a cuerpo y a distancia")
     if healing and damage then
-        local healAt=text:find("healing",1,true) or text:find("heilung",1,true)
-        local damageAt=text:find("damage",1,true) or text:find("schaden",1,true)
+        local healAt=text:find("healing",1,true) or text:find("heilung",1,true) or text:find("sanación",1,true) or text:find("curación",1,true)
+        local damageAt=text:find("damage",1,true) or text:find("schaden",1,true) or text:find("daño",1,true)
         local first,last=math.min(healAt,damageAt),math.max(healAt,damageAt)
-        local firstValue=tonumber(text:sub(first,last-1):match("(%d+)"))
-        local lastValue=tonumber(text:sub(last):match("(%d+)"))
+        local firstValue=tonumber(text:sub(first,last-1):match("([0-9]+)"))
+        local lastValue=tonumber(text:sub(last):match("([0-9]+)"))
         if firstValue and lastValue then
             if healAt<damageAt then return "HEAL",firstValue,"SPELL_DAMAGE",lastValue end
             return "HEAL",lastValue,"SPELL_DAMAGE",firstValue
@@ -103,17 +108,21 @@ function Stats.ParseLine(line)
         end
         return "SPELL_DAMAGE", value
     end
-    if has(text, "ranged attack power", "distanzangriffskraft", "fernkampfangriffskraft") then return "RAP", value end
-    if has(text, "attack power", "angriffskraft") then return "AP", value end
-    if has(text, "critical", "kritisch") then return percentOrRating(spells and not shared and "SCRIT" or "CRIT",value,text) end
-    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance", "hit rating", "trefferwertung") then
+    if has(text, "ranged attack power", "distanzangriffskraft", "fernkampfangriffskraft", "poder de ataque a distancia") then return "RAP", value end
+    if has(text, "attack power", "angriffskraft", "poder de ataque") then return "AP", value end
+    if has(text, "critical", "kritisch", "crítico") then return percentOrRating(spells and not shared and "SCRIT" or "CRIT",value,text) end
+    if has(text, "chance to hit", "trefferchance", "zu treffen", "hit chance", "hit rating", "trefferwertung",
+        "probabilidad de golpear", "índice de golpe", "probabilidad de acertar") then
         return percentOrRating(spells and not shared and "SHIT" or "HIT",value,text)
     end
-    if has(text, "defense", "verteidigung") then return "DEF", value end
-    if has(text, "dodge", "ausweichen", "ausweichwertung") then return percentOrRating("DODGE",value,text) end
-    if has(text, "parry", "parieren", "parierwertung") then return percentOrRating("PARRY",value,text) end
-    if has(text, "block value", "blockwert") then return "BLOCKVAL", value end
-    if has(text, "block", "blocken") then return percentOrRating("BLOCK",value,text) end
+    if has(text, "defense", "verteidigung", "defensa") then return "DEF", value end
+    if has(text, "dodge", "ausweichen", "ausweichwertung", "esquivar", "esquive") then return percentOrRating("DODGE",value,text) end
+    if has(text, "parry", "parieren", "parierwertung", " parar ", "parada") then return percentOrRating("PARRY",value,text) end
+    if has(text, "block value", "blockwert", "valor de bloqueo") then return "BLOCKVAL", value end
+    -- "42 Block" on a shield is how much it stops; a chance names its percent or a rating.
+    if text:match("^%s*%+?%d+ block%s*$") or text:match("^%s*%+?%d+ blocken%s*$") or text:match("^%s*%+?%d+ bloqueo%s*$")
+        or text:match("^%s*%+?%d+ p%. de bloqueo%s*$") then return "BLOCKVAL", value end
+    if has(text, "block", "blocken", "bloque") then return percentOrRating("BLOCK",value,text) end
     return nil
 end
 
@@ -272,16 +281,20 @@ function Stats.ClassListed(classes, class)
     return false
 end
 
-local cache = {}
-function Stats.ClearCache() cache = {} end
+local cache, classes = {}, {}
+function Stats.ClearCache() cache, classes = {}, {} end
 function Stats.Read(link, item)
     if not link then return nil end
-    if cache[link] then return cache[link] end
+    if cache[link] then
+        if item then item.classes = classes[link] end
+        return cache[link]
+    end
     local raw = C_Item.GetItemStats and C_Item.GetItemStats(link)
     if not raw then return nil end
     local lines = tooltipLines(link)
     local values = Stats.Combine(raw, lines, item)
-    if item then item.classes = Stats.TooltipClasses(lines) end
+    classes[link] = Stats.TooltipClasses(lines)
+    if item then item.classes = classes[link] end
     Stats.misses = (Stats.misses or 0) + 1
     cache[link] = values
     return values

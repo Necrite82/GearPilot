@@ -87,7 +87,9 @@ function GearPilotAPI.GetRanks(class, faction, spec)
         local slots, professions = {}, GP.Sim.Professions()
         for slot = 1, 18 do
             for _, phase in ipairs({ "pre", "raid" }) do
-                for i, row in ipairs(GP.Sim.Slot(class, spec, faction, phase, slot, professions) or {}) do
+                local list = GP.Sim.Slot(class, spec, faction, phase, slot, professions) or {}
+                if slot == 17 and list[1] and list[1].loss > GP.Sim.CLOSE then list = {} end
+                for i, row in ipairs(list) do
                     if i > 3 then break end
                     slots[slot] = slots[slot] or { pre = {}, raid = {} }
                     slots[slot][phase][i] = row.id

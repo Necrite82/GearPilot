@@ -36,11 +36,12 @@ function A.NextSteps(name)
     return ids
 end
 -- The whole open chain into your own route (quests you cannot take yet join when they open up).
-function A.ToMyRoute(a)
+function A.ToMyRoute(a, on)
     local count = 0
     for _, st in ipairs(a.chain) do
-        if not st.done and not st.skipped then GP.QuestRoute.SetMine(st.id, true); count = count + 1 end
+        if not st.done and not st.skipped then GP.QuestRoute.SetMine(st.id, on ~= false); count = count + 1 end
     end
+    if on == false then return end
     if DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050GearPilot|r " .. (L("%d quests of the access chain are in your own route."):format(count)))
     end

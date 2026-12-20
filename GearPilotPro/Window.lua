@@ -675,10 +675,11 @@ local prepare = actionPill({ "dungeons" }, "To go", 150, { { "Prepare all", func
 prepare.when = function() return (GP.settings.views.dungeons or "items") == "togo" end
 segmentPill({ "shop" }, "Source", 104, { { "all", "All" }, { "Vendors", "Vendors" }, { "Auction", "Auction house" }, { "Crafted", "Crafting" } }, "shopSource", "all")
 segmentPill({ "shop" }, "Sort", 90, { { "gain", "Score" }, { "price", "Price" }, { "value", "Per gold" } }, "shopSort", "gain")
-segmentPill({ "shop" }, "Max. price", 58, { { 0, "All" }, { 10000, "1g" }, { 100000, "10g" }, { 500000, "50g" } }, "shopMax", 0)
+segmentPill({ "shop" }, "Max. price", 58, { { 0, "All" }, { 10000, "1g" }, { 100000, "10g" }, { 500000, "50g" } }, "shopMax", 0).filter = true
 segmentPill({ "auction" }, "Sort", 90, { { "gain", "Score" }, { "price", "Price" }, { "value", "Per gold" } }, "ahSort", "gain")
-segmentPill({ "auction" }, "Seen", 96, { { "all", "Any time" }, { "week", "This week" }, { "today", "Today" } }, "ahAge", "all")
+segmentPill({ "auction" }, "Seen", 96, { { "all", "Any time" }, { "week", "This week" }, { "today", "Today" } }, "ahAge", "all").filter = true
 local maxPill = segmentPill({ "auction" }, "Max. price", 56, { { 0, "All" }, { 10000, "1g" }, { 50000, "5g" }, { 200000, "20g" }, { 1000000, "100g" } }, "ahMax", 0)
+maxPill.filter = true
 -- Own amount: type the gold and press Enter.
 U.goldBox = CreateFrame("EditBox", nil, maxPill, "InputBoxTemplate")
 U.goldBox:SetSize(46, 20)
@@ -739,6 +740,7 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
     { "Stop", function() GP.QuestRoute.Follow(false) end },
 })
 routeActions.when = function() return routeView() == "route" end
+routeActions.always = true -- Go, tracker and map are what the page is for
 segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" }, { "enchants", "Enchants" } },
     "views.gear", "worn").subView = true
 local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
@@ -783,7 +785,7 @@ function GP.SlotAllowed(slot)
     end
     return false
 end
-local slotPill = pill({ "upgrades", "quests", "dungeons", "shop", "auction", "bags", "wishlist", "bis" }, "Filter: slot")
+local slotPill = pill({ "upgrades", "quests", "dungeons", "raids", "shop", "auction", "bags", "wishlist", "bis" }, "Filter: slot")
 U.slotButton = S.Button(slotPill, 150, 24, "", function() U.slotMenu:SetShown(not U.slotMenu:IsShown()) end)
 U.slotButton:SetPoint("TOPLEFT", slotPill, "TOPLEFT", slotPill.captionWidth, -3)
 U.slotArrow = U.slotButton:CreateTexture(nil, "OVERLAY")
@@ -843,6 +845,19 @@ for i, entry in ipairs({ { nil }, unpack(GP.ClassQuests.classes) }) do
     b:SetPoint("TOPLEFT", U.classMenu, "TOPLEFT", 8, -6 - (i - 1) * 26)
 end
 
+-- A filter that is set to something stays in sight: a short list must never look like a fault.
+slotPill.active = function()
+    if GP.settings.page == "bis" then return Bis.View(Bis.Group()).slots ~= nil end
+    return slotGroup()[3] ~= nil
+end
+local function filtering(p)
+    if p.active then return p.active() end
+    if not p.filter then return false end
+    for _, b in ipairs(p.buttons) do
+        if (setting(b.field) or b.default) == b.value then return b.value ~= b.default end
+    end
+    return true -- an amount of your own
+end
 local function barRows(page, top, collapsed)
     U.bar:ClearAllPoints()
     U.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -top)
@@ -856,7 +871,7 @@ local function barRows(page, top, collapsed)
         if on and newDesign then
             -- 3.0: the page buttons replace the view switch; two filters stay, the others wait behind "Filter".
             if p.subView then on = false
-            elseif shown >= 2 and not U.filtersOpen then on = false; hidden = hidden + 1 end
+            elseif shown >= 2 and not U.filtersOpen and not p.always and not filtering(p) then on = false; hidden = hidden + 1 end
         end
         if on then shown = shown + 1 end
         p:SetShown(on)
@@ -1291,12 +1306,13 @@ local function actions(first, second, third)
 end
 
 -- A row of small buttons in the details (1.5.0: route order, skip, your own route).
-U.tools = {}
+U.tools, U.toolsUsed = {}, 0
 local function tools(list)
     local x = 12
-    for i, entry in ipairs(list) do
-        local b = U.tools[i]
-        if not b then b = S.Button(U.detail, 100, 24, "", nil); U.tools[i] = b end
+    for _, entry in ipairs(list) do
+        U.toolsUsed = U.toolsUsed + 1
+        local b = U.tools[U.toolsUsed]
+        if not b then b = S.Button(U.detail, 100, 24, "", nil); U.tools[U.toolsUsed] = b end
         b:SetText(entry[1])
         b:SetWidth(entry[3] or 100)
         b:SetScript("OnClick", entry[2])
@@ -1307,6 +1323,19 @@ local function tools(list)
         x = x + (entry[3] or 100) + 6
     end
     detailY = detailY + 32
+end
+
+-- Puts the open steps of a chain into your own route, or takes them out again when all of them are in it.
+local function routeButton(steps, change)
+    local open, mine = 0, 0
+    for _, step in ipairs(steps or {}) do
+        if not step.done and not step.skipped then
+            open = open + 1
+            if GP.QuestRoute.InMine(step.id) then mine = mine + 1 end
+        end
+    end
+    local all = open > 0 and mine == open
+    return { all and L("Remove from my route") or L("Into my route"), function() change(not all) end, all and 170 or 130 }
 end
 
 -- Value bars like CraftPilot: each bar grows from the middle, right for a gain and left for a loss; its length
@@ -1578,6 +1607,7 @@ local function resetDetail()
     U.action2:Hide()
     U.action3:Hide()
     for _, b in ipairs(U.tools) do b:Hide() end
+    U.toolsUsed = 0
     U.chainToggle:Hide()
     U.chainMap:Hide()
     U.wishButton:Hide()
@@ -1634,7 +1664,7 @@ local function sourceLine(entry)
         return ("%s · %s%s"):format(kind, (L("Level %d")):format(entry.level), distance)
     end
     if entry.source == "Vendors" then
-        local price = entry.item and entry.item.sellPrice and entry.item.sellPrice > 0 and (" · " .. L("approx.") .. " " .. money(entry.item.sellPrice * 4)) or ""
+        local price = GP.VendorPrice(entry.item) and (" · " .. L("approx.") .. " " .. money(GP.VendorPrice(entry.item))) or ""
         return L("Vendor: ") .. (row.name or "?") .. price
     end
     if entry.source == "Auction" then
@@ -1775,8 +1805,8 @@ local function vendorBlock(row, item)
             zone = GP.Sources.MapName((GP.Sources.MapPoint(spot))) }
     end
     table.sort(list, function(a, b) return (a.distance or math.huge) < (b.distance or math.huge) end)
-    if item.sellPrice and item.sellPrice > 0 then
-        detailLine("GameFontHighlightSmall", L("Price about ") .. money(item.sellPrice * 4) .. " |cff9dabb8" .. L("(estimate)") .. "|r")
+    if GP.VendorPrice(item) then
+        detailLine("GameFontHighlightSmall", L("Price about ") .. money(GP.VendorPrice(item)) .. " |cff9dabb8" .. L("(estimate)") .. "|r")
     end
     for i, vendor in ipairs(list) do
         if i > 6 then break end
@@ -2375,7 +2405,7 @@ local function showDungeon(dungeon, profile, equipped)
         itemLine(topQuest.item, nil, signed(topQuest.gain))
         detailLine("GameFontDisableSmall", status, C.muted)
         if nextStep then
-            actions({ L("Next step"), function() GP.Route.ToGiver(nextStep.id) end, 122 })
+            tools({ { L("Next step"), function() GP.Route.ToGiver(nextStep.id) end, 122 } })
         end
     end
     if #dungeon.results > 0 then
@@ -2483,7 +2513,7 @@ local function showDungeon(dungeon, profile, equipped)
             local buttons = {}
             if a.next then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(a.next.id) end, 110 } end
             buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(a.id) end, 110 }
-            buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(a) end, 130 }
+            buttons[#buttons + 1] = routeButton(a.chain, function(on) GP.Access.ToMyRoute(a, on) end)
             tools(buttons)
             chainTrackerAction(a.id, name, L(a.entry.label))
             chainSteps(a.chain, "access:" .. a.id)
@@ -2809,7 +2839,7 @@ local function showClassChain(data)
         local buttons = {}
         if nextStep then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(nextStep.id) end, 110 } end
         buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(chain.id) end, 110 }
-        if data.own then buttons[#buttons + 1] = { L("Into my route"), function() GP.ClassQuests.ToMyRoute(chain) end, 130 } end
+        if data.own then buttons[#buttons + 1] = routeButton(steps, function(on) GP.ClassQuests.ToMyRoute(chain, on) end) end
         buttons[#buttons + 1] = { L("Map"), function() GP.Map.Chain(chain.id) end, 80 }
         tools(buttons)
     end
@@ -3108,21 +3138,30 @@ function U.LossText(loss)
     return (GetLocale and (GetLocale()=="deDE" or GetLocale()=="esES")) and (text:gsub("%.",",")) or text
 end
 
+function U.GainText(gain,more)
+    if gain<.05 then return more and "" or L("as good") end
+    local text=(more and "> +%.1f %%" or "+%.1f %%"):format(gain)
+    return (GetLocale and (GetLocale()=="deDE" or GetLocale()=="esES")) and (text:gsub("%.",",")) or text
+end
+
 function U.BisRows(player, activeProfile, high, equipped)
     local group=Bis.Group()
     local profile=GP.Profiles.Groups(player)[group]
     if not profile and group==GP.Profiles.ActiveGroup() then profile=activeProfile end
     local gear,outfit=Bis.Outfit(group,equipped)
     local ranks,known,loading=Bis.Rankings(group,profile,player,high)
+    local now=Bis.Plan(group).phase=="now"
+    -- the plan for level 60 is compared as at 60, like its ranks
+    if profile and not now then profile=profile.at60 or profile end
     local targets=Bis.Targets(group,ranks,known,profile)
-    local level=Bis.Plan(group).phase=="now" and high or 60
+    local level=now and high or 60
     local view=Bis.View(group)
     local list,headers={},{}
     local function prepare(data,slot,pick)
         data.item=pick and pick.item
         data.entry=pick and pick.entry
         data.sourceText=sourceShort(data.entry and data.entry.row)..raidOpensText(data.entry and data.entry.row)
-        data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,player.level,slot)
+        data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,now and player.level or 60,slot)
         if data.item and profile then data.fitIssue=P.FitIssue(data.item,profile,player.class,level) end
         data.worn=gear[slot]
         data.group=group
@@ -3149,6 +3188,18 @@ function U.BisRows(player, activeProfile, high, equipped)
             h.twoHand=slot==17 and targets[16] and targets[16].item.equip=="INVTYPE_2HWEAPON"
             local roleGap=h.result and h.result.gain
             h.gain=roleGap or 0
+            -- Simulated ranks: what the worn item is behind, in percent of the whole outfit. Stat weights would
+            -- hide an item that wins by its set bonus or effect.
+            local worn=gear[slot]
+            if target and target.simulated and outfit~="unseen" then
+                local ranking,behind=ranks[slot] or {},nil
+                for _,pick in ipairs(ranking) do
+                    if worn and pick.item.id==worn.id then behind=pick.loss end
+                end
+                h.simGain=math.max(0,(behind or ranking[#ranking] and ranking[#ranking].loss or 0)-(target.loss or 0))
+                h.simMore=behind==nil
+                h.gain=h.simGain
+            end
             headers[#headers+1]=h
         end
     end
@@ -3163,10 +3214,15 @@ function U.BisRows(player, activeProfile, high, equipped)
         if h.open then
             local alternatives={}
             local ranking=ranks[h.slot] or {}
-            for n=1,math.min(5,#ranking) do
-                local pick=ranking[n]
+            -- five, and of the two ways to fight at least the best of each
+            local shown,styles={}, {}
+            for _,pick in ipairs(ranking) do
+                local style=h.slot==16 and pick.item.equip=="INVTYPE_2HWEAPON"
+                if #shown<5 or h.slot==16 and not styles[style] then shown[#shown+1]=pick;styles[style]=true end
+            end
+            for _,pick in ipairs(shown) do
                 local row=prepare({key="rank:"..h.slot..":"..pick.item.id,slot=h.slot},h.slot,pick)
-                row.gap=math.max(0,ranking[1].value-pick.value)
+                row.gap=pick.simulated and pick.loss or math.max(0,ranking[1].value-pick.value)
                 row.simulated=pick.simulated
                 alternatives[#alternatives+1]=row
             end
@@ -3406,7 +3462,7 @@ local function showEndgame(data)
             local buttons = {}
             if chain.next then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(chain.next.id) end, 110 } end
             buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(chain.id) end, 110 }
-            buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(chain) end, 130 }
+            buttons[#buttons + 1] = routeButton(chain.chain, function(on) GP.Access.ToMyRoute(chain, on) end)
             tools(buttons)
             chainTrackerAction(chain.id, nil, L("Dungeon Set 2 quest chain"))
         end
@@ -3422,7 +3478,7 @@ local function showEndgame(data)
             local buttons = {}
             if a.next then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(a.next.id) end, 110 } end
             buttons[#buttons + 1] = { L("Whole chain"), function() GP.Route.ToChain(a.id) end, 110 }
-            buttons[#buttons + 1] = { L("Into my route"), function() GP.Access.ToMyRoute(a) end, 130 }
+            buttons[#buttons + 1] = routeButton(a.chain, function(on) GP.Access.ToMyRoute(a, on) end)
             tools(buttons)
             chainTrackerAction(a.id, a.entry.dungeon, L(a.entry.label))
         end
@@ -3543,7 +3599,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
                 if s.include[key] then sources[#sources + 1] = key end
             end
         end
-        local entries, loading, states = collect(sources, low, high)
+        local entries, loading, states = collect(sources, low, high, { read = windows(player, low, high).read })
         local pool = {}
         for slot = 16, 17 do
             if equipped[slot] and equipped[slot].stats then
@@ -3699,7 +3755,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
         for _, result in ipairs(all) do
             local entry = result.entry
             local price = entry.source == "Auction" and entry.row.price
-                or entry.source == "Vendors" and result.item.sellPrice and result.item.sellPrice > 0 and result.item.sellPrice * 4 or nil
+                or entry.source == "Vendors" and GP.VendorPrice(result.item) or nil
             result.price = price
             if cap == 0 or (price and price <= cap) then list[#list + 1] = result end
         end
@@ -3867,7 +3923,8 @@ function fillRow(r, kind, data, width, list)
             color(r.sub,reached and C.muted or C.text)
             if item then I.Text(r,r.sub,{{item=item,text=item.name or L("Loading item data …"),notes=U.BisSourceNotes}})
             else r.sub:SetText(data.twoHand and L("Two-hand weapon planned") or L("No computed target")) end
-            r.value:SetText(data.status and L(data.status) or data.gain>0 and signed(data.gain) or "")
+            r.value:SetText(data.status and L(data.status) or data.simGain and U.GainText(data.simGain,data.simMore)
+                or data.gain>0 and signed(data.gain) or "")
             color(r.value,reached and C.muted or data.status and C.gold or C.green)
         else
             r.icon:SetTexture(item.icon)
@@ -3929,7 +3986,7 @@ function fillRow(r, kind, data, width, list)
         local where = data.sourceText or ""
         r.sub:SetText(slotText(item, data.slot) .. (status and (" · " .. status) or "") .. (where ~= "" and (" · " .. where) or ""))
         local result = data.result
-        if data.owned or (result and result.worn) then
+        if result and result.worn then
             r.value:SetText(L("worn"))
             color(r.value, C.muted)
         elseif result and result.usable == false then
@@ -4099,7 +4156,7 @@ function fillRow(r, kind, data, width, list)
         r.value:SetText(signed(data.gain))
         color(r.value, C.green)
     end
-    if r.gpItem ~= iconItem then I.Hide(r) end
+    if not I.Same(r.gpItem, iconItem) then I.Hide(r) end
     r.gpItem = iconItem
     r.gpItemNotes = kind=="bisplan" and U.BisSourceNotes or nil
     I.Set(r.itemIcon, iconItem, r.gpItemNotes)
@@ -4113,6 +4170,13 @@ function GP.Render()
     local s = GP.settings
     local page = s.page
     if page == "route" and s.views.route == "zones" then s.views.route = "route" end
+    -- Menus and dialogs belong to the page they were opened on.
+    local place = page .. ":" .. tostring(s.views[page])
+    if U.menuPlace ~= place then
+        U.menuPlace = place
+        U.profileMenu:Hide(); U.slotMenu:Hide(); U.classMenu:Hide()
+        if U.bisEdit then U.bisEdit:Hide() end
+    end
     local newDesign = s.layout == "wow"
     applyLayout(newDesign)
     if page == "endgame" and not (newDesign and GP.Endgame.Visible()) then page = "upgrades"; s.page = page end
@@ -4343,6 +4407,8 @@ function GP.ScheduleRefresh(delay)
     scheduled = true
     C_Timer.After(delay or 0.2, function()
         scheduled = false
+        -- Somebody is typing a wish price: a redraw would throw the number away.
+        if U.priceBox:HasFocus() then GP.ScheduleRefresh(1); return end
         GP.Render()
     end)
 end
@@ -4383,7 +4449,7 @@ function GP.ReleaseCaches()
     GP.QuestRoute.Invalidate()
 end
 frame:SetScript("OnHide", function()
-    U.profileMenu:Hide(); U.slotMenu:Hide(); GP.chainOpen = {}
+    U.profileMenu:Hide(); U.slotMenu:Hide(); U.classMenu:Hide(); GP.chainOpen = {}
     U.paperModelSet = nil
     U.routeHeader:HideAll()
     if U.bisEdit then U.bisEdit:Hide() end

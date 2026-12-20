@@ -111,7 +111,7 @@ local function checkReceived()
         if not data.got and Wish.Owned(id) then
             data.got = true
             local item = GP.ItemData(id)
-            say("|cff85d6a0" .. L("Wishlist item received: ") .. "|r" .. (item.link or item.name or ("#" .. id)))
+            if GP.settings.wishAlerts ~= false then say("|cff85d6a0" .. L("Wishlist item received: ") .. "|r" .. (item.link or item.name or ("#" .. id))) end
         end
     end
 end

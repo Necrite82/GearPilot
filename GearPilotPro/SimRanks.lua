@@ -60,6 +60,7 @@ function Sim.Slot(class, spec, faction, phase, slot, professions)
     return list, lists.style
 end
 
+Sim.CLOSE = .5 -- percent of the whole outfit that still counts as equally good
 -- Item -> rank rows as in Data/BiSRanks.lua: { profile, slot, rank before raids, rank with raids }.
 local index, indexKey
 function Sim.Index(faction, player)
@@ -75,7 +76,10 @@ function Sim.Index(faction, player)
             for slot = 1, 18 do
                 for place, phase in ipairs({ "pre", "raid" }) do
                     local shown = 0
-                    for _, row in ipairs(Sim.Slot(class, spec, faction, phase, slot, own and professions or {}) or {}) do
+                    local list = Sim.Slot(class, spec, faction, phase, slot, own and professions or {}) or {}
+                    -- The best outfit holds a two-hander and the way with an off hand is clearly behind: no "BiS" for it.
+                    if slot == 17 and list[1] and list[1].loss > Sim.CLOSE then list = {} end
+                    for _, row in ipairs(list) do
                         shown = shown + 1
                         if shown > 3 then break end
                         index[row.id] = index[row.id] or {}
