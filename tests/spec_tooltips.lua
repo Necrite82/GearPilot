@@ -1,6 +1,7 @@
 local GP=...
 do
     assert(loadfile("GearPilotPro/Profiles.lua"))("GearPilotPro", GP)
+    assert(loadfile("GearPilotPro/Leveling.lua"))("GearPilotPro", GP)
     local P, profiles = GP.Planner, GP.Profiles
     local key, amount, source = profiles.TalentEffect("Erhöht Eure Angriffskraft um 60% Eurer Intelligenz.")
     assert(key=="AP" and amount==.6 and source=="INT")

@@ -397,9 +397,11 @@ function GP.ActiveProfile()
     local s = GP.settings
     if s.autoProfile then
         local player = GP.Player()
-        return GP.Profiles.Active(player) or P.Profile(P.SpecProfile(player.class, GP.Specialization()))
+        local active = GP.Profiles.Active(player)
+        if active then return active end
+        return GP.Profiles.ForLevel(P.Profile(P.SpecProfile(player.class, GP.Specialization())), player.level)
     end
-    return P.Profile(s.profile)
+    return GP.Profiles.ForLevel(P.Profile(s.profile), GP.Player().level)
 end
 
 local events = CreateFrame("Frame")

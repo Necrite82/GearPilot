@@ -6,9 +6,9 @@ GP.Planner = Planner
 -- Provisional weights per point (crit, hit, dodge, parry and block per 1 %, weapon DPS per 1 DPS).
 Planner.profiles = {
     { key = "melee-str", name = "Melee (strength)",
-      STR = 1, AGI = 0.7, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 4, RDPS = 0.3, ARMOR = 0.01, DEF = 0.2 },
+      STR = 1, AGI = 0.7, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 7, RDPS = 0.3, ARMOR = 0.01, DEF = 0.2 },
     { key = "melee-agi", name = "Melee (agility)",
-      AGI = 1, STR = 0.6, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 4, RDPS = 0.4, ARMOR = 0.01 },
+      AGI = 1, STR = 0.6, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 5, RDPS = 0.4, ARMOR = 0.01 },
     { key = "ranged", name = "Ranged",
       AGI = 1, RAP = 0.5, AP = 0.4, INT = 0.3, STA = 0.3, SPI = 0.1, CRIT = 10, HIT = 10, RDPS = 5, DPS = 0.8, MP5 = 0.5 },
     { key = "caster", name = "Caster",
@@ -242,7 +242,7 @@ function Planner.SlotScore(item, profile, slot)
     return score
 end
 
-local function baseline(slot, item, equipped, profile, class)
+local function baseline(slot, item, equipped, profile, class, level)
     local current = equipped[slot]
     if item.equip == "INVTYPE_2HWEAPON" then
         local main, off = Planner.SlotScore(equipped[16], profile, 16), Planner.SlotScore(equipped[17], profile, 17)
@@ -252,7 +252,31 @@ local function baseline(slot, item, equipped, profile, class)
     if slot == 17 and equipped[16] and equipped[16].equip == "INVTYPE_2HWEAPON" then return nil end
     if slot == 18 and current and breaksAutoShot(current, class) then return 0, current, nil, true end
     local base = Planner.SlotScore(current, profile, slot)
+    if base and current then base = base - Planner.WastedHit(current, equipped, profile, class, level, slot) end
     return base, current
+end
+
+-- Hit beyond the point where nothing misses is wasted: 5 % for swings and 3 % for spells against enemies of your
+-- level, 8 % and 16 % against raid bosses. Two weapons miss so often that hit always helps. Returns what is lost
+-- of an item in a slot next to the rest of the gear.
+function Planner.WastedHit(item, equipped, profile, class, level, slot)
+    local hit = item and item.stats and item.stats.HIT or 0
+    local spell = item and item.stats and item.stats.SHIT or 0
+    if hit <= 0 and spell <= 0 then return 0 end
+    local off = equipped[17]
+    if dualWield(class, level) and off and off.classID == 2 then return 0 end
+    local wornHit, wornSpell = 0, 0
+    for other, piece in pairs(equipped) do
+        if type(other) == "number" and other ~= slot and piece.stats
+            and not (item.equip == "INVTYPE_2HWEAPON" and (other == 16 or other == 17)) then
+            wornHit, wornSpell = wornHit + (piece.stats.HIT or 0), wornSpell + (piece.stats.SHIT or 0)
+        end
+    end
+    local boss = level >= 60
+    local function lost(value, worn, cap, weight)
+        return math.max(0, value - math.max(0, cap - worn)) * math.max(0, weight or 0)
+    end
+    return lost(hit, wornHit, boss and 8 or 5, profile.HIT) + lost(spell, wornSpell, boss and 16 or 3, profile.SHIT)
 end
 
 local function pairedSlot(slot)
@@ -319,9 +343,10 @@ function Planner.Recommend(candidates, equipped, options)
                     -- The slot filter applies before the best slot and the best reward of a quest are chosen.
                     local allowed = (not options.slotAllowed or options.slotAllowed(slot))
                         and fitsPair(item, equipped[pairedSlot(slot)])
-                    local base, current, second = baseline(slot, item, equipped, options.profile, options.class)
+                    local base, current, second = baseline(slot, item, equipped, options.profile, options.class, options.level)
                     local worn = current and current.link and current.link == item.link
                     local inSlot = Planner.SlotScore(item, options.profile, slot)
+                        - Planner.WastedHit(item, equipped, options.profile, options.class, options.level, slot)
                     if allowed and base and not worn and inSlot > base and (not best or inSlot - base > best.gain) then
                         best = { entry = entry, item = item, slot = slot, current = current, second = second,
                             gain = inSlot - base, score = inSlot }
@@ -375,8 +400,8 @@ function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     if item.equip == "INVTYPE_WEAPON" and dualWield(class, level) then slots = {16, 17} end
     local best, worn
     for _, slot in ipairs(slots) do
-        local score = Planner.SlotScore(item, profile, slot)
-        local base, current, other, ignored = baseline(slot, item, equipped, profile, class)
+        local score = Planner.SlotScore(item, profile, slot) - Planner.WastedHit(item, equipped, profile, class, level, slot)
+        local base, current, other, ignored = baseline(slot, item, equipped, profile, class, level)
         if (not targetSlot or slot == targetSlot) and current and current.link and current.link == item.link then
             worn = { usable = true, worn = true, slot = slot, score = score }
         elseif (not targetSlot or slot == targetSlot) and base and fitsPair(item, equipped[pairedSlot(slot)]) and (not best or score - base > best.gain) then

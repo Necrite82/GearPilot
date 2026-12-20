@@ -2956,7 +2956,7 @@ local function renderSettings()
     y = y + 40
 
     text("GameFontNormal", L("Scoring"), C.gold)
-    text("GameFontHighlightSmall", L("GearPilot uses its own role weights and your learned talents. WoWSims uses the stat weights WoWSims Forever measured for each talent tree's preset build. Both apply to the automatic profile, item tooltips, upgrades and BiS. Trees without a WoWSims preset keep GearPilot's weights."))
+    text("GameFontHighlightSmall", L("GearPilot uses its own role weights and your learned talents. WoWSims uses the stat weights WoWSims Forever measured for each talent tree's preset build. Both apply to the automatic profile, item tooltips, upgrades and BiS. Trees without a WoWSims preset keep GearPilot's weights. Below level 60 both grow with you: hit and crit count less at first, your weapon more, and hit only until you no longer miss."))
     for i, option in ipairs({ { "gearpilot", "GearPilot weights" }, { "wowsims", "WoWSims weights" } }) do
         local b = control("scoring" .. i, 180, L(option[2]), function() setSetting("scoring", option[1]); GP.Render() end)
         b:ClearAllPoints()

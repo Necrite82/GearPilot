@@ -6,11 +6,11 @@ GP.Profiles = Profiles
 -- Role-based starting points per talent tree. Overrides are relative score weights.
 -- Saved builds use committed talents from their own config. Other trees use these defaults.
 local trees = {
-    WARRIOR = { {"Arms","melee-str",{DPS=5}}, {"Fury","melee-str",{HIT=12}}, {"Protection","tank"} },
+    WARRIOR = { {"Arms","melee-str",{DPS=8}}, {"Fury","melee-str",{HIT=12,DPS=6.3}}, {"Protection","tank"} },
     PALADIN = { {"Holy","healer",{INT=.65}}, {"Protection","tank",{SP=.65,BLOCKVAL=.6}}, {"Retribution","melee-str",{SP=.45,INT=.25}} },
-    HUNTER = { {"Beast Mastery","ranged",{RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=6,CRIT=11}},
-        {"Survival","melee-agi",{AGI=1.15,RAP=.4,RDPS=2,INT=.3,MP5=.35}} },
-    ROGUE = { {"Assassination","melee-agi",{HIT=12}}, {"Combat","melee-agi",{DPS=5,HIT=11}},
+    HUNTER = { {"Beast Mastery","ranged",{RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=5,CRIT=11}},
+        {"Survival","melee-agi",{AGI=1.15,DPS=6.5,RAP=.4,RDPS=2,INT=.3,MP5=.35}} },
+    ROGUE = { {"Assassination","melee-agi",{HIT=12,DPS=4.5}}, {"Combat","melee-agi",{DPS=5.5,HIT=11}},
         {"Subtlety","melee-agi",{AGI=1.15,CRIT=11}} },
     PRIEST = { {"Discipline","healer",{INT=.65,MP5=1.6}}, {"Holy","healer",{HEAL=1.15,SPI=.5}},
         {"Shadow","caster",{SCHOOL=0,SCHOOL_SHADOW=1}} },
@@ -109,9 +109,11 @@ end
 
 -- Where a profile's weights come from, for the page headers and item details.
 function Profiles.ScoringLabel(profile)
-    if profile and profile.scoring=="wowsims" then return GP.L("WoWSims weights · %s"):format(profile.preset or "") end
-    if Profiles.Scoring()=="wowsims" then return GP.L("GearPilot weights · no WoWSims preset") end
-    return GP.L("GearPilot weights")
+    local label=GP.L("GearPilot weights")
+    if profile and profile.scoring=="wowsims" then label=GP.L("WoWSims weights · %s"):format(profile.preset or "")
+    elseif Profiles.Scoring()=="wowsims" then label=GP.L("GearPilot weights · no WoWSims preset") end
+    if profile and profile.level then label=label.." · "..GP.L("Level %d"):format(profile.level) end
+    return label
 end
 
 function Profiles.Build(definition, key, name, learned, sim)
@@ -165,7 +167,8 @@ function Profiles.ForPlayer(player)
     if not list then return {} end
     local activeGroup=Profiles.ActiveGroup()
     local scoring=Profiles.Scoring()
-    if cache and cache.class==player.class and cache.activeGroup==activeGroup and cache.scoring==scoring then
+    if cache and cache.class==player.class and cache.activeGroup==activeGroup and cache.scoring==scoring
+        and cache.level==player.level then
         return cache.rows,cache.active
     end
     local api=C_SpecializationInfo or {}
@@ -204,7 +207,7 @@ function Profiles.ForPlayer(player)
         if name=="" then name=nil end
         local display=label or name or definition[1]
         local sim=scoring=="wowsims" and Profiles.SimWeights(player.class,definition[1]) or nil
-        local profile=Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned,sim)
+        local profile=Profiles.ForLevel(Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned,sim),player.level)
         return { profile=profile, active=active, saved=build and build.learned~=nil }
     end
     local rows, activeRow={},nil
@@ -257,7 +260,7 @@ function Profiles.ForPlayer(player)
     end
     planProfile(activeGroup,current)
     planProfile(otherGroup,other)
-    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup,scoring=scoring}
+    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup,scoring=scoring,level=player.level}
     return rows, activeRow
 end
 

@@ -63,6 +63,7 @@ function Bis.Rankings(group,profile,player,high)
     local db=GP.Sources.Database()
     if not db then return {},{},false end
     local target=Bis.Plan(group).phase or "now"
+    if target~="now" then profile=profile.at60 or profile end -- the plan for level 60 counts as at 60
     local maxLevel=target=="now" and high or 60
     local minLevel=target=="now" and math.max(1,player.level-10) or 45
     local rows=GP.Sources.Rows(player.class,player.faction,GP.settings.minChance,player.raceBit)

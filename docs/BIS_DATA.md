@@ -19,6 +19,15 @@ The **Scoring** setting picks the weights for every score: the automatic profile
 - **WoWSims** uses the stat weights (EP) that [WoWSims Forever](https://github.com/wowsims/forever) measured for each talent tree's preset build. The [weights file](../GearPilotPro/Data/SimWeights.lua) names the preset per tree. Rating weights are converted to GearPilot's per-percent values at level 60 (hit 10, crit 14, dodge 12, parry 15, block 5, spell hit 8). Spell damage and healing power both count for shared spell power. The weights are scaled so that the strongest main stat counts 1. Learned talents do not change them, because the preset build already includes its talents.
 - WoWSims has no measured preset for the three Mage and three Warlock trees, Holy and Protection Paladin, Restoration Shaman and Restoration Druid. These ten trees keep GearPilot's weights, and the item details say so.
 
+Below level 60 the automatic profile and the built-in ones grow with the character ([Leveling.lua](../GearPilotPro/Leveling.lua)):
+
+- One percent crit or hit is one percent of your damage, and that damage is small at first. Values in percent are scaled by the damage at a level as a share of the damage at 60 (swings: weapons of that level plus attack power, 31 % at level 20; spells: the damage of the main nukes, 15 %). WoWSims weights, measured with all raid buffs, are halved on top.
+- A point of weapon damage per second counts 14 attack power at level 20, like plain swings do, and moves to the measured value at 60.
+- Stamina, spirit and, for casters, intellect count a little more until level 50, because you rest less.
+- Hit only counts up to 5 % for swings and 3 % for spells, the point where enemies of your level are never missed. At 60 the limits are 8 % and 16 %. With two weapons hit always counts.
+
+WoWSims only simulates level 60, so the leveling part is derived from the game's formulas and not simulated. Your own weights are never changed.
+
 The rank index holds one set of ranks for each scoring.
 
 ## Data
