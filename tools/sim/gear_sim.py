@@ -152,7 +152,7 @@ def candidates(weights):
         sides = [d.get("faction", d.get("factionId", 0)) for s in item.get("sources", []) for k, d in s.items() if k != "pvp"]
         if sides and all(side not in (0, SIDE) for side in sides):
             continue
-        if item.get("quality", 0) >= 4 and all("drop" in s and s["drop"].get("otherName") == "World Drop" for s in item.get("sources", [])):
+        if item.get("quality", 0) >= 4 and item.get("sources") and all("drop" in s and s["drop"].get("otherName") == "World Drop" for s in item.get("sources", [])):
             continue
         slot, kind, sub = equip
         if slot not in EQUIP:
@@ -185,7 +185,7 @@ def candidates(weights):
             share = points(i, weights, .5) / top
             if special and ilvl >= 55 and (group in ("trinket",) or group == "ranged" and RULES.get("relic") or share > .6):
                 keep.add(i["id"])
-            if i.get("setName") and ilvl >= 60 and share > .65:
+            if i.get("setName") and ilvl >= 60 and share > .5:
                 keep.add(i["id"])
         for outfit in presets.values():
             keep.update(i for i in outfit if any(i == j["id"] for j in list_))
@@ -265,6 +265,36 @@ def climb(pool, pick, start, config, rounds=4):
     return outfit, sim(outfit, 20000)
 
 
+def with_sets(pool, pick, outfit, total, config):
+    """Try set bonuses a single swap never reaches: two to six pieces at once, the ones that cost least."""
+    pieces = {}
+    for index in range(17):
+        for item in options(pick, index, config):
+            if items[item].get("setId") and index < 14:
+                pieces.setdefault(items[item]["setId"], {}).setdefault(index, item)
+    for _ in range(4):
+        swaps = {(index, item) for group in pieces.values() for index, item in group.items() if outfit[index] != item}
+        swaps = [(index, item) for index, item in swaps if legal(outfit[:index] + [item] + outfit[index + 1:])]
+        costs = dict(zip(swaps, pool.map(lambda s: sim(outfit[:s[0]] + [s[1]] + outfit[s[0] + 1:], 1000), swaps)))
+        tries = []
+        for group in pieces.values():
+            worn = sum(outfit[index] == item for index, item in group.items())
+            order = sorted((s for s in costs if group.get(s[0]) == s[1]), key=lambda s: -costs[s])
+            new = list(outfit)
+            for count, (index, item) in enumerate(order[:8], 1):
+                new = new[:index] + [item] + new[index + 1:]
+                if worn + count >= 2 and count > 1 and legal(new):
+                    tries.append(new)
+        ranked = sorted(zip(pool.map(lambda o: sim(o, 2000), tries), range(len(tries))), reverse=True)
+        runs = [climb(pool, pick, tries[n], config, 2) for value, n in ranked[:4] if value > total * .975]
+        best = max(runs, key=lambda r: r[1], default=(outfit, 0))
+        if best[1] <= total * 1.0004:
+            break
+        outfit, total = best
+        print(f"  with {sorted({items[i]['setName'] for i in outfit if i and items[i].get('setName')})}: {total:.1f}", flush=True)
+    return outfit, total
+
+
 def measure(pool, pick, outfit, total, config):
     """what the outfit loses in every place with the next best items"""
     table = {}
@@ -323,7 +353,7 @@ def main():
             known = list(presets.values())
             if args.start:
                 old = json.load(open(args.start))
-                known = [old[config]["outfit"]] if config in old else []
+                known += [old[config]["outfit"]] if config in old else []
             for outfit in known:
                 own = starts[0]
                 mixed = [i if i in allowed or not i else own[n] for n, i in enumerate(outfit)]
@@ -332,10 +362,11 @@ def main():
                 if legal(mixed):
                     starts.append(mixed)
             # the two best starts are worth the climb
-            starts = [o for _, o in sorted(((sim(o, 4000), o) for o in starts), reverse=True)][:1 if args.start else 2]
+            starts = [o for _, o in sorted(((sim(o, 4000), o) for o in starts), reverse=True)][:2]
             runs = [climb(pool, free, start, config) for start in starts]
             outfit, total = max(runs, key=lambda r: r[1])
             print(config, [round(r[1], 1) for r in runs], f"{time.time() - started:.0f} s", flush=True)
+            outfit, total = with_sets(pool, free, outfit, total, config)
             # A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there.
             for _ in range(3):
                 table = measure(pool, pick, outfit, total, config)

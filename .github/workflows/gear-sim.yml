@@ -1,7 +1,10 @@
 name: Gear simulation
 # Finds the best whole outfit per talent tree, phase and faction with the WoWSims Forever simulator: one job per list.
-# Nothing is published from here, the results are an artifact of the run.
+# Once a week, when WoWSims has a new release, or by hand. The run only succeeds when every list is there and none is
+# behind WoWSims' own preset. The next data update (data.yml) then takes the lists of the newest successful run on main.
 on:
+  schedule:
+    - cron: '11 1 * * 1'
   workflow_dispatch:
     inputs:
       specs:
@@ -16,7 +19,26 @@ concurrency:
   group: gear-sim
   cancel-in-progress: false
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.version.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: New release?
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          newest=$(gh api repos/wowsims/forever/releases/latest --jq .tag_name)
+          ours=$(grep -oPm1 'version = "\K[^"]+' GearPilotPro/Data/SimRanks.lua || true)
+          echo "WoWSims $newest, our lists $ours"
+          if [ "$EVENT" = schedule ] && [ "$newest" = "$ours" ]; then echo "go=false"; else echo "go=true"; fi >> "$GITHUB_OUTPUT"
   prepare:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -77,10 +99,18 @@ jobs:
           pattern: list-*
           path: results
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: simdata
+      - name: Version and profession items belong to the lists
+        run: |
+          tar xzf simdata.tgz simdata/gates.json simdata/version.txt
+          cp simdata/gates.json simdata/version.txt results/
+          date -u +%F > results/date.txt
       - uses: actions/upload-artifact@v4
         with:
           name: results
-          path: results/*.json
+          path: results
           retention-days: 90
       - name: Compare with the presets
         run: python3 tools/sim/summary.py results | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"

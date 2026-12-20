@@ -19,12 +19,12 @@ CLASS_RULES = {
     "WARRIOR": {"armor": 4, "weapons": {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18}, "shield": True},
     "PALADIN": {"armor": 4, "weapons": {0, 1, 4, 5, 6, 7, 8}, "shield": True, "relic": 7},
     "HUNTER": {"armor": 3, "weapons": {0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 18}},
-    "ROGUE": {"armor": 2, "weapons": {2, 3, 4, 7, 13, 15, 16, 18}},
+    "ROGUE": {"armor": 2, "weapons": {0, 2, 3, 4, 7, 13, 15, 16, 18}},
     "PRIEST": {"armor": 1, "weapons": {4, 10, 15, 19}},
     "SHAMAN": {"armor": 3, "weapons": {0, 1, 4, 5, 10, 13, 15}, "shield": True, "relic": 9},
     "MAGE": {"armor": 1, "weapons": {7, 10, 15, 19}},
     "WARLOCK": {"armor": 1, "weapons": {7, 10, 15, 19}},
-    "DRUID": {"armor": 2, "weapons": {4, 5, 10, 13, 15}, "relic": 8},
+    "DRUID": {"armor": 2, "weapons": {4, 5, 6, 10, 13, 15}, "relic": 8},
 }
 CASTER, MELEE2 = ["two", "one"], ["two"]
 SPECS = {

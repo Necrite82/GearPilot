@@ -116,7 +116,7 @@ def stats_for(item):
 
 
 def write_candidates(path, database):
-    zones = {zone["id"]: zone["name"].lower() for zone in database["zones"]}
+    zones = {zone["id"]: zone["name"].lower().removeprefix("the ") for zone in database["zones"]}  # "The Barrow Deeps"
     raid_zones = {zone for zone, name in zones.items() if name in RAIDS}
     raid_zones.update(source["drop"].get("zoneId", 0) for item in database["items"]
                       for source in item.get("sources", []) if source.get("drop", {}).get("difficulty") == 2)

@@ -131,7 +131,7 @@ Planner.inventoryTypes = {
     [25] = "INVTYPE_THROWN", [26] = "INVTYPE_RANGEDRIGHT", [28] = "INVTYPE_RELIC",
 }
 
--- Classic proficiencies (Forever keeps the Classic ones). Armor: 1 cloth, 2 leather, 3 mail, 4 plate.
+-- Classic proficiencies, and what Forever adds: one-handed axes for rogues, polearms for druids. Armor: 1 cloth, 2 leather, 3 mail, 4 plate.
 -- Hunters and shamans wear mail, warriors and paladins plate only from level 40 (learned at the class trainer).
 local classArmor = { WARRIOR = 3, PALADIN = 3, SHAMAN = 2, HUNTER = 2, ROGUE = 2, DRUID = 2, MAGE = 1, PRIEST = 1, WARLOCK = 1 }
 local shields = { WARRIOR = true, PALADIN = true, SHAMAN = true }
@@ -147,12 +147,12 @@ local weapons = {
     WARRIOR = set(0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18),
     PALADIN = set(0, 1, 4, 5, 6, 7, 8),
     HUNTER = set(0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18),
-    ROGUE = set(2, 3, 4, 7, 13, 15, 16, 18),
+    ROGUE = set(0, 2, 3, 4, 7, 13, 15, 16, 18),
     PRIEST = set(4, 10, 15, 19),
     SHAMAN = set(0, 1, 4, 5, 10, 13, 15),
     MAGE = set(7, 10, 15, 19),
     WARLOCK = set(7, 10, 15, 19),
-    DRUID = set(4, 5, 10, 13, 15),
+    DRUID = set(4, 5, 6, 10, 13, 15),
 }
 local function dualWield(class, level)
     return (class == "ROGUE" and level >= 10) or ((class == "WARRIOR" or class == "HUNTER") and level >= 20)
