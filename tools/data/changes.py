@@ -59,7 +59,10 @@ def counts(name, text):
         return {'sets': len(re.findall(r'^    \[\d+\] = \{ name', text, re.M)),
                 'tokens': len(re.findall(r'^    \[\d+\] = \{ "', text, re.M))}
     if name == 'Enchants.lua':
-        return {'enchants': len(re.findall(r'^        \[\d+\] = \{ name', text, re.M))}
+        return {'enchants': len(re.findall(r'^        \[\d+\] = \{ name', text, re.M)),
+                'with item': len(re.findall(r', item = [1-9]', text))}
+    if name == 'SimWeights.lua':
+        return {'presets': len(re.findall(r'^    \["', text, re.M))}
     if name == 'BiSRanks.lua':
         m = re.search(r'preRaidItems = (\d+), raidDrops = (\d+)', text)
         return {'items': int(m.group(1)) + int(m.group(2))} if m else {}

@@ -1,6 +1,6 @@
 local GP = ...
 local unpack = table.unpack or unpack
-assert(loadfile("GearPilotPro/Data/BiSRanks.lua"))("GearPilotPro", GP)
+assert(shippedfile("GearPilotPro/Data/BiSRanks.lua"))("GearPilotPro", GP)
 local data = GP.BiSData
 local reference = GP.Profiles.Reference()
 assert(#data.profiles == #reference and #reference == 28 and data.preRaidItems > 1000)

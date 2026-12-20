@@ -5,7 +5,7 @@ WoW Forever client's own tables as wago.tools publishes them, so GearPilot's map
 
 Tables: UiMapXMapArt (zone -> map art), WorldMapOverlay (pieces of a map art: size and offset) and
 WorldMapOverlayTile (the texture file of each 256 px tile). Runs in GitHub Actions (.github/workflows/data.yml);
-the build is the newest Forever build (wowf), as in CraftPilot's catalog.
+the build is the newest live build (wowf, never the beta client), as in CraftPilot's catalog.
 """
 import argparse
 import csv
@@ -64,7 +64,7 @@ def main():
     ap.add_argument('--build')
     ap.add_argument('--out', type=Path, default=ROOT / 'GearPilotPro' / 'Data' / 'MapOverlays.lua')
     args = ap.parse_args()
-    build = args.build or newest(json.loads(get(BUILDS)), ('wowf', 'wow_classic_beta'), '1.6')
+    build = args.build or newest(json.loads(get(BUILDS)), ('wowf',), '1.6')
     print(f'Forever build {build}')
     links = table('UiMapXMapArt', build)
     overlays = table('WorldMapOverlay', build)
