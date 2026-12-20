@@ -94,5 +94,41 @@ assert(not QR.Available(db, 1, ctx) and QR.Available(db, 2, ctx))
 ctx.picked = { [1] = true }
 assert(QR.Available(db, 1, ctx) and QR.Outside(db, 1, ctx) and not QR.Outside(db, 2, ctx))
 
+-- Second review ------------------------------------------------------------------------------------------------------
+-- Damage on a block is no chance to block; procs and conditions are no permanent values, what stands before them is.
+line("Equip: Deals 25 damage every time you block.", nil)
+line("Equip: Chance on landing a damaging spell to deal 100 Shadow damage.", nil)
+line("Equip: Increases damage done to Undead by magical spells and effects by up to 46.", nil)
+line("Equip: Increases your pet's critical strike chance by 2%.", nil)
+line("Equip: +30 Attack Power, doubled against Mechanical units.", "AP", 30)
+line("Equip: Increases spell damage and healing by up to 18. Grants an additional 18 against Demons.", "SP", 18)
+line("Anlegen: Erhöht Eure Heilungsmacht um 90, solange Ihr Euch in Hyjal befindet.", nil)
+line("Anlegen: Erhöht Eure Chance, einem Angriff auszuweichen, um 1%.", "DODGE", 1)
+line("Equip: +140 Attack Power in Cat, Bear, and Dire Bear forms only.", "FORM_AP", 140)
+assert(P.Weight({ AP = .5, bisSpec = "Feral Combat" }, "FORM_AP") == .5 and not P.Weight({ AP = .5 }, "FORM_AP"))
+
+-- Pawn scales: percent in the Classic ones, points of rating in those of WoWSims
+near(P.ParsePawn('( Pawn: v1: "x": Strength=1, CritRating=0.72 )').CRIT, .72 * 14)
+near(P.ParsePawn('( Pawn: v1: "x": Strength=2, CritRating=20 )').CRIT, 10)
+
+-- Quests of raids that are not there, and what builds on them
+local raidDb = { quest = {}, qx = { [10] = {}, [11] = { nil, nil, { 10 } }, [12] = {}, [13] = {}, [14] = {} }, qflag = { [13] = "u" },
+    drop = { [500] = { 99, 100 }, [501] = { 98, 100 } }, spw = { c99 = { { 531, 1, 1 } }, c98 = { { 429, 1, 1 } } }, npc = {} }
+raidDb.qx[10][18], raidDb.qx[12][10], raidDb.qx[14][19] = 500, { 501 }, { 910, 0 }
+assert(S.QuestGone(raidDb, 10) and S.QuestGone(raidDb, 11) and not S.QuestGone(raidDb, 12) and S.QuestGone(raidDb, 13) and S.QuestGone(raidDb, 14))
+
+-- What the route leaves out: events, letters to finished quests, missing reputation and professions
+local function try(detail, flag, extra)
+    local one = { quest = { [1] = { "x", 20, 18 }, [2] = { "y", 20, 18 } }, qx = { [1] = detail }, qflag = { [1] = flag } }
+    detail[11] = 17
+    local c = { class = "SHAMAN", faction = "Horde", level = 20, grey = 13, done = function(id) return id == 2 end, active = function() return false end }
+    for key, value in pairs(extra or {}) do c[key] = value end
+    return QR.Available(one, 1, c)
+end
+assert(try({}) and not try({}, "eH"))
+assert(not try({ [6] = 2 }) and try({ [6] = 3 }))
+assert(not try({ [19] = { 529, 21000 } }, nil, { standing = function() return 3000 end }) and try({ [19] = { 529, 3000 } }, nil, { standing = function() return 3000 end }))
+assert(not try({ [14] = { 165, 10 } }, nil, { skill = function() return 0 end }) and try({ [14] = { 165, 10 } }, nil, { skill = function() return 10 end }))
+
 CreateFrame, C_Item, C_TooltipInfo = savedFrame, savedItem, savedTip
 print("PASS: 3.3.0 hit caps, block value, Spanish lines, quest chains, dungeon names and class quests in the route")

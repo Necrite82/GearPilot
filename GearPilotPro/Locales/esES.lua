@@ -96,6 +96,7 @@ GP.locales[locale] = {
     -- Values
     ["Strength"] = "Fuerza", ["Agility"] = "Agilidad", ["Stamina"] = "Aguante", ["Intellect"] = "Intelecto",
     ["Spirit"] = "Espíritu", ["Attack power"] = "Poder de ataque", ["Ranged attack power"] = "Poder de ataque a distancia",
+    ["Attack power in animal forms"] = "Poder de ataque en formas animales",
     ["Spell damage and healing"] = "Daño y sanación con hechizos", ["Healing"] = "Sanación",
     ["Mana per 5 sec."] = "Maná cada 5 s",
     ["Critical strike %"] = "Golpe crítico %", ["Spell critical strike %"] = "Crítico con hechizos %",

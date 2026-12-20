@@ -159,6 +159,15 @@ local function available(db, id, ctx)
     for _, pre in ipairs(type(detail[4]) == "table" and detail[4] or {}) do
         if not ctx.done(pre) then return false end
     end
+    -- Events that are not running, quests of raids that are not there, a letter to a quest you have done already,
+    -- and quests for a reputation or a profession you do not have.
+    local flag = db.qflag and db.qflag[id]
+    if type(flag) == "string" and flag:find("e", 1, true) then return false end
+    if S.QuestGone and S.QuestGone(db, id, S.AttIndex and S.AttIndex(GP.DungeonData)) then return false end
+    if type(detail[6]) == "number" and (ctx.done(detail[6]) or ctx.active(detail[6])) then return false end
+    local standing, skill = detail[19], detail[14]
+    if ctx.standing and type(standing) == "table" and (standing[2] or 0) > ctx.standing(standing[1]) then return false end
+    if ctx.skill and type(skill) == "table" and (skill[2] or 1) > ctx.skill(skill[1]) then return false end
     for _, other in ipairs(type(detail[5]) == "table" and detail[5] or {}) do
         if ctx.done(other) or ctx.active(other) then return false end
     end
@@ -395,7 +404,8 @@ function QR.Plan(db, ctx)
         for id in pairs(ctx.mine) do
             if ctx.done(id) then
                 for _, child in ipairs(QR.children and QR.children[id] or {}) do
-                    if byID[child] then ctx.mine[child] = true end
+                    -- not the ones you took out yourself
+                    if byID[child] and not (ctx.dropped and ctx.dropped[child]) then ctx.mine[child] = true end
                 end
             end
         end
@@ -532,6 +542,19 @@ function QR.Current()
     local own = QR.own
     local chainCache = {}
     local xpCache = {}
+    local professions = GP.Sim and GP.Sim.Professions() or {}
+    local standings = {}
+    local function standing(faction)
+        if standings[faction] == nil then
+            local value
+            if C_Reputation and C_Reputation.GetFactionDataByID then
+                local ok, data = pcall(C_Reputation.GetFactionDataByID, faction)
+                value = ok and type(data) == "table" and tonumber(data.currentStanding) or nil
+            end
+            standings[faction] = value or 0
+        end
+        return standings[faction]
+    end
     local ctx = {
         class = player.class, faction = player.faction, raceBit = player.raceBit, level = player.level,
         grey = GP.Planner.GreyLevel(player.level), position = QR.Position(),
@@ -539,7 +562,8 @@ function QR.Current()
         includeDungeon = s.routeDungeon == true, weight = QR.focus[s.routeFocus or "balanced"] or QR.focus.balanced,
         skip = function(id) return s.routeSkip and s.routeSkip[id] == true end,
         hideEscort = s.routeEscort ~= true,
-        mine = s.routeMode == "mine" and s.routeMine or nil, picked = s.routeMine,
+        mine = s.routeMode == "mine" and s.routeMine or nil, picked = s.routeMine, dropped = s.routeDropped,
+        standing = standing, skill = function(line) return professions[line] or 0 end,
         zone = s.routeZone,
         rank = QR.Rank(),
         focusedQuest = QR.following and QR.currentKey and QR.current and not QR.TaskDone(QR.current) and QR.current.quest.id,
@@ -582,6 +606,7 @@ local function store()
     s.routeSkip = type(s.routeSkip) == "table" and s.routeSkip or {}
     s.routeOrder = type(s.routeOrder) == "table" and s.routeOrder or {}
     s.routeMine = type(s.routeMine) == "table" and s.routeMine or {}
+    s.routeDropped = type(s.routeDropped) == "table" and s.routeDropped or {}
     return s
 end
 QR.Store = store
@@ -615,6 +640,7 @@ function QR.Ordered() return #store().routeOrder > 0 end
 function QR.Move(id, direction)
     local s = store()
     local order = s.routeOrder
+    local fresh = #order == 0
     if #order == 0 then
         local seen = {}
         for _, t in ipairs(QR.plan and QR.plan.tasks or {}) do
@@ -624,9 +650,16 @@ function QR.Move(id, direction)
     local index
     for i, other in ipairs(order) do if other == id then index = i end end
     if not index then order[#order + 1] = id; index = #order end
+    -- Finished quests and those of other zones keep their place in the list, but nobody sees them: go past them.
+    local visible = {}
+    for _, t in ipairs(QR.plan and QR.plan.tasks or {}) do if not QR.TaskDone(t) then visible[t.quest.id] = true end end
     local target = index + direction
-    if target < 1 or target > #order then return end
-    order[index], order[target] = order[target], order[index]
+    while order[target] and next(visible) and not visible[order[target]] do target = target + direction end
+    if target < 1 or target > #order then
+        if fresh then s.routeOrder = {} end -- nothing was moved, so the order stays automatic
+        return
+    end
+    table.insert(order, target, table.remove(order, index))
     changed()
 end
 function QR.ResetOrder()
@@ -634,9 +667,25 @@ function QR.ResetOrder()
     changed()
 end
 function QR.InMine(id) return store().routeMine[id] == true end
-function QR.SetMine(id, on)
+function QR.SetMine(id, on) QR.SetMineAll({ id }, on) end
+-- Several at once: one new plan, not one per quest. What you take out stays out, although its first part is done.
+function QR.SetMineAll(ids, on)
     local s = store()
-    s.routeMine[id] = on and true or nil
+    if not on and #ids > 1 then
+        -- a chain goes with the side steps it has brought along
+        local all, seen = {}, {}
+        for _, id in ipairs(ids) do all[#all + 1] = id; seen[id] = true end
+        for _, id in ipairs(ids) do
+            for _, child in ipairs(QR.children and QR.children[id] or {}) do
+                if not seen[child] and s.routeMine[child] then seen[child] = true; all[#all + 1] = child end
+            end
+        end
+        ids = all
+    end
+    for _, id in ipairs(ids) do
+        s.routeMine[id] = on and true or nil
+        s.routeDropped[id] = not on and true or nil
+    end
     changed()
 end
 function QR.SetMode(mode)

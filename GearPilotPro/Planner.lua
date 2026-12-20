@@ -84,12 +84,13 @@ Planner.pawnKeys = {
 }
 function Planner.ParsePawn(text)
     if type(text) ~= "string" then return nil end
-    local weights, found = {}, 0
+    local weights, rated, found = {}, {}, 0
     for name, value in text:gmatch("([%a]+)%s*=%s*(%-?[%d%.]+)") do
         local key = Planner.pawnKeys[name:lower()]
         local number = tonumber(value)
         if key and number then
             weights[key] = number
+            rated[key] = name:lower():find("rating", 1, true) ~= nil
             found = found + 1
         end
     end
@@ -100,6 +101,11 @@ function Planner.ParsePawn(text)
     for _, key in ipairs({ "STR", "AGI", "INT", "SP", "HEAL", "STA" }) do top = math.max(top, weights[key] or 0) end
     if top > 0 then
         for key, value in pairs(weights) do weights[key] = value / top end
+        -- "CritRating" means one percent in Classic scales and one point of rating in those of WoWSims. A percent is
+        -- always worth several points of the main stat, a point of rating never more than two.
+        for key, perPercent in pairs(GP.Stats and GP.Stats.ratingPerPercent or {}) do
+            if rated[key] and weights[key] < 2.5 then weights[key] = weights[key] * perPercent end
+        end
     end
     return weights
 end
@@ -212,6 +218,8 @@ function Planner.Weight(profile, key)
     local weight = profile and profile[key]
     if weight == nil and profile and key:sub(1, 7) == "SCHOOL_" then weight = profile.SCHOOL end
     if weight == nil and profile and key == "SPELL_DAMAGE" and not profile.HEAL then weight = profile.SP end
+    -- attack power of animal forms: for druids in the feral tree only
+    if weight == nil and profile and key == "FORM_AP" and profile.bisSpec == "Feral Combat" then weight = profile.AP end
     return type(weight) == "number" and weight or nil
 end
 

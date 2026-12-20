@@ -94,6 +94,7 @@ GP.locales.deDE = {
     -- Values
     ["Strength"] = "Stärke", ["Agility"] = "Beweglichkeit", ["Stamina"] = "Ausdauer", ["Intellect"] = "Intelligenz",
     ["Spirit"] = "Willenskraft", ["Attack power"] = "Angriffskraft", ["Ranged attack power"] = "Distanzangriffskraft",
+    ["Attack power in animal forms"] = "Angriffskraft in Tiergestalten",
     ["Spell damage and healing"] = "Zauberschaden und Heilung", ["Healing"] = "Heilung",
  ["Mana per 5 sec."] = "Mana alle 5 Sek.",
     ["Critical strike %"] = "Kritische Treffer %", ["Spell critical strike %"] = "Kritische Zaubertreffer %",

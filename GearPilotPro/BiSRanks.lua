@@ -18,7 +18,8 @@ function BiS.Find(id, player, activeSpec)
     local matches = {}
     for _, row in ipairs(faction and faction[id] or {}) do
         local profile = data.profiles[row[1]]
-        if not GP.Sim.Has(profile[1], profile[2], player.faction) then matches[#matches + 1] = row end
+        if not GP.Sim.Has(profile[1], profile[2], player.faction)
+            and (profile[1] ~= player.class or GP.Sim.Allowed(id)) then matches[#matches + 1] = row end
     end
     for _, row in ipairs(data and GP.Sim.Index(player.faction, player)[id] or {}) do matches[#matches + 1] = row end
     if #matches == 0 then return nil end

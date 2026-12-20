@@ -80,6 +80,7 @@ local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
 S.Round(menu)
 menu:SetBackdropColor(C.raised[1], C.raised[2], C.raised[3], 1)
 menu:SetFrameStrata("DIALOG")
+menu:SetClampedToScreen(true)
 menu:SetSize(150, 4 * 26 + 10)
 menu:Hide()
 menu.buttons = {}
@@ -180,8 +181,7 @@ function T.Refresh()
     fold:SetText(s.collapsed and "+" or "-")
     go:SetText(QR.following and L("Stop") or L("Go"))
     if QR.following then
-        S.Segment(go, false)
-        if not rawget(go, "gpWow") then go:SetBackdropColor(.114, .133, .165, 1) end
+        S.Plain(go)
     else S.Primary(go) end
     local plan = QR.Current()
     title:SetText(plan and plan.mine and L("My route") or L("Quest route"))

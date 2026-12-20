@@ -35,4 +35,12 @@
 - An active slot or price filter always stays visible, also on the raid page. Go, tracker and map are on the route page without opening the filters.
 - Menus close when you change the page, item tooltips stay open while the window refreshes, and the wish price no longer loses what you type.
 - Spanish item texts are read: spell damage, healing, hit, crit, attack power and mana regeneration.
+- Damage when you block, procs and conditional effects ("against Undead", "your pet's") no longer count as permanent stats. Druids get the attack power of their forms.
+- The BiS page knows quest rewards without a required level, which are most of them.
+- Gear bound to a profession you do not have is left out everywhere, not only in the simulated lists. Recipes nobody can learn are gone, too.
+- Rewards of raids that are not in Forever (Thunderfury, Atiesh, Nefarian's head) are no longer offered. Onyxia's loot is, and the Gordok Tribute has its source.
+- The quest route leaves out event quests, letters to quests you have done, and quests for a reputation or profession you do not have.
+- "Earlier" and "Later" always move a quest, taking a chain out of your route takes all of it out, and adding a long chain no longer stutters.
+- No button of the details is cut off any more.
+- Imported Pawn scales with rating values weigh crit and hit correctly.
 - A reload or a way back from the graveyard no longer counts as another dungeon run.

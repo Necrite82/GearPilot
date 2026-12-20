@@ -127,9 +127,12 @@ end
 function CQ.ToMyRoute(chain, on)
     local steps = CQ.Status(chain)
     local count = 0
+    local ids = {}
     for _, st in ipairs(steps) do
-        if not st.done and not st.skipped then GP.QuestRoute.SetMine(st.id, on ~= false); count = count + 1 end
+        -- Taking it out also forgets the finished steps, or they would bring the next one back.
+        if on == false or not st.done and not st.skipped then ids[#ids + 1] = st.id; count = count + 1 end
     end
+    GP.QuestRoute.SetMineAll(ids, on ~= false)
     if on == false then return end
     if DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050GearPilot|r " .. (L("%d quests of this chain are in your own route."):format(count)))

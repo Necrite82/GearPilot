@@ -640,13 +640,15 @@ local function segmentPill(pages, label, width, options, field, default)
 end
 segmentPill({ "quests" }, "View", 100, { { "items", "Items" }, { "zones", "Zones" } }, "views.quests", "items")
 segmentPill({ "quests" }, "Sort", 90, { { "gain", "Score" }, { "distance", "Distance" }, { "zone", "Zone" } }, "questSort", "gain")
-segmentPill({ "quests" }, "Quest chains", 100, { { "all", "All" }, { "started", "Started" } }, "chains", "all")
-segmentPill({ "quests" }, "Dungeon quests", 90, { { "show", "Show" }, { "hide", "Hide" }, { "only", "Only" } }, "dungeonQuests", "show")
+segmentPill({ "quests" }, "Quest chains", 100, { { "all", "All" }, { "started", "Started" } }, "chains", "all").filter = true
+segmentPill({ "quests" }, "Dungeon quests", 90, { { "show", "Show" }, { "hide", "Hide" }, { "only", "Only" } }, "dungeonQuests", "show").filter = true
 segmentPill({ "dungeons" }, "View", 110, { { "items", "Items" }, { "overview", "Per dungeon" }, { "togo", "To go" } }, "views.dungeons", "items").subView = true
 segmentPill({ "raids" }, "Show", 155, { { "forever", "WoW Forever" }, { "weekly", "This week's targets" }, { "all", "All raids" } }, "raidShow", "forever")
 local dungeonShow = segmentPill({ "dungeons" }, "Show", 120, { { "all", "All dungeons" }, { "range", "Only in range" } }, "dungeonShow", "all")
+dungeonShow.filter = true
 dungeonShow.when = function() return (GP.settings.views.dungeons or "items") == "overview" end
 local dungeonLoot = segmentPill({ "dungeons" }, "Boss loot", 76, { { "all", "All" }, { "relevant", "For me" } }, "dungeonLoot", "all")
+dungeonLoot.filter = true
 dungeonLoot.when = function() return (GP.settings.views.dungeons or "items") ~= "items" end
 local chainTracker = actionPill({ "dungeons", "raids" }, "Quest chain", 100, {
     { "Tracker", function() GP.ChainTracker.Toggle() end },
@@ -712,6 +714,7 @@ routeDungeon.when = function() local v = routeView(); return v == "route" or v =
 local routeEscort = segmentPill({ "route" }, "Escort quests", 110, { { false, "Hide" }, { true, "Show" } }, "routeEscort", false)
 routeEscort.when = function() return routeView() == "route" end
 local pickRange = segmentPill({ "route" }, "Show", 110, { { "near", "Nearby" }, { "all", "All zones" } }, "routePick", "near")
+pickRange.always = true
 pickRange.when = function() return routeView() == "pick" end
 local routeOrder = actionPill({ "route" }, "Own order", 120, { { "Automatic order", function() GP.QuestRoute.ResetOrder() end } })
 routeOrder.when = function() return routeView() == "route" and GP.QuestRoute.Ordered() end
@@ -744,7 +747,7 @@ routeActions.always = true -- Go, tracker and map are what the page is for
 segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" }, { "enchants", "Enchants" } },
     "views.gear", "worn").subView = true
 local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
-weaponPool.when = function() return not GP.NewDesign() or GP.settings.views.gear == "weapons" end
+weaponPool.when = function() return GP.settings.views.gear == "weapons" end
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
 segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
 segmentPill({ "bis", "upgrades" }, "Scoring", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "scoring", "gearpilot")
@@ -867,7 +870,7 @@ local function barRows(page, top, collapsed)
     local newDesign = GP.NewDesign()
     local shown, hidden = 0, 0
     for _, p in ipairs(U.bar.pills) do
-        local on = not collapsed and p.pages[page] == true and (not p.when or p.when())
+        local on = p.pages[page] == true and (not p.when or p.when()) and (not collapsed or p.always or filtering(p))
         if on and newDesign then
             -- 3.0: the page buttons replace the view switch; two filters stay, the others wait behind "Filter".
             if p.subView then on = false
@@ -898,9 +901,7 @@ local function barRows(page, top, collapsed)
         end
         U.slotButton:SetText(label)
         if (page=="bis" and not selected) or (page~="bis" and group[1]=="all") then
-            U.slotButton:SetBackdropColor(.114, .133, .165, 1)
-            local font = U.slotButton:GetFontString()
-            if font then font:SetTextColor(.84, .83, .79) end
+            S.Plain(U.slotButton)
         else
             S.Primary(U.slotButton)
         end
@@ -1277,30 +1278,34 @@ local function section(title)
     detailLine("GameFontNormal", title, C.gold)
 end
 -- Up to three buttons in a row: the first gold, the others plain (the third is usually "Map").
+-- A button that does not fit next to the others any more goes to the next row.
+local function placer(gap, step)
+    local x, right = 12, (U.detail:GetWidth() or 372) - 8
+    return function(button, width)
+        if x > 12 and x + width > right then x = 12; detailY = detailY + step end
+        button:SetWidth(width)
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", U.detail, "TOPLEFT", x, -detailY)
+        button:Show()
+        x = x + width + gap
+    end
+end
 local function actions(first, second, third)
     detailY = detailY + 4
+    local place = placer(8, 32)
     U.action:SetText(first[1])
-    U.action:SetWidth(first[3] or 170)
     S.Primary(U.action)
     U.action:SetScript("OnClick", first[2])
-    U.action:ClearAllPoints()
-    U.action:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY)
-    U.action:Show()
+    place(U.action, first[3] or 170)
     if second then
         U.action2:SetText(second[1])
-        U.action2:SetWidth(second[3] or 150)
         U.action2:SetScript("OnClick", second[2])
-        U.action2:ClearAllPoints()
-        U.action2:SetPoint("LEFT", U.action, "RIGHT", 8, 0)
-        U.action2:Show()
+        place(U.action2, second[3] or 150)
     end
     if third then
         U.action3:SetText(third[1])
-        U.action3:SetWidth(third[3] or 90)
         U.action3:SetScript("OnClick", third[2])
-        U.action3:ClearAllPoints()
-        U.action3:SetPoint("LEFT", second and U.action2 or U.action, "RIGHT", 8, 0)
-        U.action3:Show()
+        place(U.action3, third[3] or 90)
     end
     detailY = detailY + 34
 end
@@ -1308,19 +1313,15 @@ end
 -- A row of small buttons in the details (1.5.0: route order, skip, your own route).
 U.tools, U.toolsUsed = {}, 0
 local function tools(list)
-    local x = 12
+    local place = placer(6, 28)
     for _, entry in ipairs(list) do
         U.toolsUsed = U.toolsUsed + 1
         local b = U.tools[U.toolsUsed]
         if not b then b = S.Button(U.detail, 100, 24, "", nil); U.tools[U.toolsUsed] = b end
         b:SetText(entry[1])
-        b:SetWidth(entry[3] or 100)
         b:SetScript("OnClick", entry[2])
         b:SetEnabled(entry[4] ~= false)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", U.detail, "TOPLEFT", x, -detailY)
-        b:Show()
-        x = x + (entry[3] or 100) + 6
+        place(b, entry[3] or 100)
     end
     detailY = detailY + 32
 end
@@ -1679,6 +1680,12 @@ local function sourceLine(entry)
     return ("%s%s"):format(GP.Sources.DungeonName(row), chance)
 end
 
+-- A dungeon or raid in the language of the client.
+local function placeName(name)
+    local _, byName = GP.Catalog()
+    return byName[name] and GP.Sources.DungeonName(byName[name]) or L(name)
+end
+
 -- Level windows per source: quests (optionally until they turn grey), dungeons (their own range: read by the
 -- dungeon's level range, scored up to its top), everything else your level range.
 local function windows(player, low, high)
@@ -1742,7 +1749,7 @@ local function showHead(icon, name, sub, link, kicker)
     U.wishButton:SetShown(link ~= nil)
     U.wishButton:SetText(onList and L("On wishlist") or L("+ Wishlist"))
     if onList then S.Primary(U.wishButton) else
-        U.wishButton:SetBackdropColor(.114, .133, .165, 1)
+        S.Plain(U.wishButton)
         local label = U.wishButton:GetFontString()
         if label then label:SetTextColor(.88, .69, .31) end
     end
@@ -2356,7 +2363,7 @@ local function showDungeon(dungeon, profile, equipped)
     U.togoButton:SetShown(d ~= nil)
     U.togoButton:SetText(onList and L("On to go list") or L("+ To go"))
     if onList then S.Primary(U.togoButton) else
-        U.togoButton:SetBackdropColor(.114, .133, .165, 1)
+        S.Plain(U.togoButton)
         local label = U.togoButton:GetFontString()
         if label then label:SetTextColor(.88, .69, .31) end
     end
@@ -2819,7 +2826,7 @@ local function showClassChain(data)
     local chain = data.chain
     local steps, done, nextStep = GP.ClassQuests.Status(chain)
     local title = questHead(chain.id, chain.title, (L("from level %d"):format(chain.minLevel))
-        .. (chain.dungeon and (" · " .. chain.dungeon) or ""))
+        .. (chain.dungeon and (" · " .. placeName(chain.dungeon)) or ""))
     local open = {}
     for _, st in ipairs(steps) do if not st.done and not st.skipped then open[#open + 1] = { id = st.id, level = st.level } end end
     local xp = GP.QuestXP.Sum(open)
@@ -3428,7 +3435,7 @@ local function showEndgame(data)
             local where = L("Token from the raids")
             if set.tier == "0" then
                 local drop = E.DropOf(id)
-                where = drop and (L(drop.instance) .. " · " .. drop.boss) or L("Dungeon drop")
+                where = drop and (placeName(drop.instance) .. " · " .. drop.boss) or L("Dungeon drop")
             end
             local have = E.Count(id) > 0
             itemLine(GP.ItemData(id), where, have and L("have") or "", have and C.green or C.muted)
@@ -3469,7 +3476,7 @@ local function showEndgame(data)
         chainSteps(chain.chain, "set2:" .. chain.id)
     elseif kind == "access" then
         local a = data.access
-        showHead(EG_ICONS.access, L(a.entry.label), L(a.entry.dungeon) .. " · " .. data.sub)
+        showHead(EG_ICONS.access, L(a.entry.label), placeName(a.entry.dungeon) .. " · " .. data.sub)
         if a.entry.required then detailLine("GameFontHighlightSmall", L("Every raid member needs it to enter."), C.text) end
         if a.entry.confirmed == false then
             detailLine("GameFontDisableSmall", L("Classic key: not confirmed for WoW Forever yet."), C.muted)
@@ -3873,7 +3880,8 @@ local function emptyMessage(page, kind, loading, states)
     if page == "shop" and (states.noauction or states.nocraftpilot) then
         return L("No upgrades here. The auction house needs Auctionator with a scan, crafting needs CraftPilot.")
     end
-    if page ~= "route" and (GP.settings.slotFilter or "all") ~= "all" then return L("No upgrades for this slot. Choose all slots or another slot.") end
+    if page ~= "route" and (GP.settings.slotFilter or "all") ~= "all"
+        and not (page == "dungeons" and GP.settings.views.dungeons == "togo") then return L("No upgrades for this slot. Choose all slots or another slot.") end
     if kind == "clutter" then return L("Nothing to get rid of: all gear in your bags is useful.") end
     if kind == "routepick" then return L("No quests you can take here. Try All zones.") end
     if kind == "questlog" then return L("Your quest log is empty.") end
@@ -4085,7 +4093,7 @@ function fillRow(r, kind, data, width, list)
         color(r.name, early and C.muted or C.text)
         local parts = { (L("from level %d"):format(chain.minLevel)) }
         if #steps > 1 then parts[#parts + 1] = (L("%d steps"):format(#steps)) end
-        if chain.dungeon then parts[#parts + 1] = chain.dungeon end
+        if chain.dungeon then parts[#parts + 1] = placeName(chain.dungeon) end
         r.sub:SetText(table.concat(parts, " · "))
         r.value:SetText(done >= #steps and L("done") or ("%d/%d"):format(done, #steps))
         color(r.value, done >= #steps and C.green or early and C.muted or C.gold)
@@ -4178,6 +4186,7 @@ function GP.Render()
         if U.bisEdit then U.bisEdit:Hide() end
     end
     local newDesign = s.layout == "wow"
+    if not newDesign and s.views.gear == "paper" then s.views.gear = "worn" end -- the character sheet of the new window
     applyLayout(newDesign)
     if page == "endgame" and not (newDesign and GP.Endgame.Visible()) then page = "upgrades"; s.page = page end
     local mainRoute = page == "route" and routeView() == "route"
@@ -4399,6 +4408,15 @@ function GP.Render()
     local detailMax = math.max(0, detailY + 16 - (U.detailScroll:GetHeight() or 0))
     detailOffset = math.min(detailOffset, detailMax)
     if U.detailScroll:GetVerticalScroll() ~= detailOffset then U.detailScroll:SetVerticalScroll(detailOffset) end
+end
+
+-- A redraw closes the tooltip of the picture in the details; whoever is still pointing at it gets it back.
+local render = GP.Render
+function GP.Render()
+    local hover = U.detailIconHover
+    local reading = GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(hover) == true
+    render()
+    if reading and hover:IsVisible() == true and hover:IsMouseOver() == true then hover:GetScript("OnEnter")(hover) end
 end
 
 local scheduled = false

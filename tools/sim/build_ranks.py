@@ -122,7 +122,7 @@ def main():
            "    -- per slot: item, change of the whole outfit in percent, and so on; style: what a way to fight is behind the best one",
            "    trees = {", *body, "    },",
            "    -- profession items: worn with this skill line and rank, or bound to the one who makes them", "    gates = {"]
-    out += [f'        [{item}] = {{ "{gates[item][0]}", {gates[item][1]}, {gates[item][2]} }},' for item in sorted(used) if item in gates]
+    out += [f'        [{item}] = {{ "{gates[item][0]}", {gates[item][1]}, {gates[item][2]} }},' for item in sorted(gates)]
     out += ["    },", "}", ""]
     args.out.write_text("\n".join(out), encoding="utf-8", newline="\n")
     print(f"{count} lists, {len(used)} items, WoWSims {version}")

@@ -353,6 +353,11 @@ zoomIn = S.Button(header, 28, 24, "+", function() Map.Zoom(1.25) end)
 zoomOut = S.Button(header, 28, 24, "-", function() Map.Zoom(0.8) end)
 worldButton = S.Button(header, 130, 24, L("World map"), function()
     if not state.map then return end
+    if InCombatLockdown and InCombatLockdown() and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+        -- the game does not let an addon open it in a fight
+        if UIErrorsFrame and ERR_NOT_IN_COMBAT then UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, .3, .3) end
+        return
+    end
     if WorldMapFrame and WorldMapFrame.SetMapID then
         if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
         WorldMapFrame:SetMapID(state.map)

@@ -53,7 +53,7 @@ function Wish.SetGoal(id, on)
         for otherID, data in pairs(items) do
             if otherID ~= id and data.goal then
                 local other = GP.ItemData(otherID)
-                if other.equip and slots and P.targetSlots[other.equip] == slots then same[#same + 1] = otherID end
+                if other.equip and slots and P.targetSlots[other.equip] and P.targetSlots[other.equip][1] == slots[1] then same[#same + 1] = otherID end
             end
         end
         while #same >= limit do

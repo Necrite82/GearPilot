@@ -113,7 +113,8 @@ end
 function GP.DungeonInRange(d, low, high)
     if not d then return false end
     if not low then low, high = GP.DungeonRange() end
-    return (d.low or 1) <= high and (d.high or d.low or 1) >= low
+    -- Onyxia is level 63, and still for characters of level 60.
+    return math.min(60, d.low or 1) <= high and (d.high or d.low or 1) >= low
 end
 
 -- Candidates of one source ("Bags", "Quests", "Dungeons") inside the level window.
@@ -123,7 +124,10 @@ end
 function GP.ReadCandidates(source, low, high, options)
     local entries, loading = {}, false
     local player = GP.Player()
+    local professions = source ~= "Bags" and GP.Sim.Professions() or nil
     local function add(entry, ref)
+        -- bound to its maker or only worn by a profession you do not have
+        if professions and type(ref) == "number" and not GP.Sim.Allowed(ref, professions) then return end
         local item = itemData(ref)
         loading = loading or item.loading
         if item.name then
@@ -168,7 +172,8 @@ function GP.ReadCandidates(source, low, high, options)
         end
         return entries, loading, "ready"
     end
-    local dungeonQuests = GP.settings.dungeonQuests
+    -- The choice belongs to the quest page, the only one that shows it.
+    local dungeonQuests = GP.settings.page == "quests" and GP.settings.dungeonQuests or "show"
     -- The catalog once, not per row (1.6.3: was asked thousands of times per page).
     local byName = source == "Dungeons" and select(2, GP.Catalog()) or nil
     for _, row in ipairs(rows) do
@@ -178,6 +183,7 @@ function GP.ReadCandidates(source, low, high, options)
         local info = db.item[row.itemID]
         local required = info and info[3] or 0
         if wanted and row.exclusive and GP.Sources.Excluded(row) then wanted = false end
+        if row.gone then wanted = false end
         local inWindow = (row.level or 0) >= low and (row.level or 0) <= high
         if source == "Dungeons" and row.source == source then
             inWindow = (options and options.all) or GP.DungeonInRange(byName[row.name], low, high)
@@ -337,13 +343,14 @@ function GP.AuctionCandidates(fromLevel, toLevel)
     if not db then return entries, false, "missing" end
     local player = GP.Player()
     GP.equipIndex = GP.equipIndex or GP.Sources.EquipIndex(db, player.class)
-    local priced = false
+    local priced, professions = false, GP.Sim.Professions()
     for level = math.max(1, fromLevel), toLevel do
         for _, itemID in ipairs(GP.equipIndex[level] or {}) do
             local price = GP.AuctionPrice(itemID)
             if price and price > 0 then
                 priced = true
-                local item = itemData(itemID)
+                local allowed = GP.Sim.Allowed(itemID, professions)
+                local item = allowed and itemData(itemID) or {}
                 loading = loading or item.loading
                 if item.name then
                     local age = GP.AuctionAge(itemID)

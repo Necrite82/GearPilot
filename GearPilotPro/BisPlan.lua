@@ -75,13 +75,18 @@ function Bis.Rankings(group,profile,player,high)
         return found.ranks,found.items,false
     end
     local pool,byID,loading={},{},false
+    local professions=GP.Sim and GP.Sim.Professions()
     local function add(row)
         local id=row.itemID
         local info=db.item and db.item[id]
         if not info or (target~="raid" and (row.raid or row.raidQuest))
             or (row.raid and not GP.ForeverRaid(row.name)) or (row.raidQuest and not GP.ForeverRaid(row.dungeonQuest)) then return end
+        if row.gone or GP.Sim and not GP.Sim.Allowed(id,professions) then return end
+        -- Most quest rewards name no required level, some just 1: then the quest or the item level tells how far up
+        -- the item belongs.
         local required=info[3] or 0
-        if required<minLevel or required>maxLevel then return end
+        local belongs=math.max(required,row.source=="Quests" and row.level or math.min(60,(info[4] or 0)-5))
+        if belongs<minLevel or required>maxLevel then return end
         -- A reward you can no longer get is no target, unless you have it already.
         if row.source=="Quests" and (GP.Sources.QuestDone(row.sourceID) or GP.Sources.Excluded(row))
             and not (GP.Wish and GP.Wish.Owned(id)) then return end

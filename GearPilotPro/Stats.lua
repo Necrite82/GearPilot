@@ -29,6 +29,9 @@ Stats.ratingPerPercent = { CRIT = 14, SCRIT = 14, HIT = 10, SHIT = 8, DODGE = 12
 -- Lines that are not permanent item values.
 local skip = {
     "use:", "benutzen:", "chance on hit", "trefferchance:", "bei treffer", "set:", "set bonus", "setbonus", "cooldown", "abklingzeit",
+    "chance on ", "every time", "jedes mal", "jedesmal", "harmful spell", "schädlichen zauber", "your pet", "eures begleiters", "eurem begleiter",
+    "tu mascota", " to undead", " to demons", " to beasts", " undead ", " untote", " dämonen", " no-muertos", " no muertos", " demonios",
+    " doubled ", " verdoppelt ", " additional ", " zusätzlich",
     " when ", " whenever ", " while ", " if you ", " each time ", " have a chance ", " has a chance ", "chance to trigger", "chance to grant",
     "uso:", "probabilidad al acertar", "probabilidad al golpear:", "al acertar:", "conjunto:", "reutilización",
     " cuando ", " mientras ", " si tu ", " cada vez que ", " tiene una probabilidad ", " contra ", " reduce ", " disminuye ",
@@ -53,7 +56,10 @@ local function has(text, ...)
     return false
 end
 
+local needsPercent = { DODGE = true, PARRY = true, BLOCK = true }
 local function percentOrRating(key, number, text)
+    -- "Deals 25 damage ... block": a number that is neither a percent nor a rating is something else
+    if needsPercent[key] and not text:find("%%") and not has(text, "rating", "wertung", "índice") then return nil end
     if not text:find("%%") and has(text, "rating", "wertung", "índice") then
         number = number / Stats.ratingPerPercent[key]
     end
@@ -65,11 +71,31 @@ function Stats.Lower(text)
     return text:gsub("[A-Z]",string.lower):gsub("Ä","ä"):gsub("Ö","ö"):gsub("Ü","ü"):gsub("Í","í")
 end
 
-function Stats.ParseLine(line)
+function Stats.ParseLine(line, nested)
     if type(line) ~= "string" then return nil end
     local text = " " .. Stats.Lower(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. " "
+    -- "Attack Power in Cat, Bear, and Dire Bear forms only"
+    if has(text, "attack power", "angriffskraft", "poder de ataque") and has(text, "cat,", "katzen", "felin")
+        and has(text, "form", "gestalt") then
+        local amount = tonumber(text:match("([0-9]+)"))
+        if amount then return "FORM_AP", amount end
+    end
+    local cut
     for _, word in ipairs(skip) do
-        if text:find(word, 1, true) then return nil end
+        local at = text:find(word, 1, true)
+        if at and (not cut or at < cut) then cut = at end
+    end
+    if cut then
+        -- The condition belongs to the second half: "+30 Attack Power, doubled against Mechanical units." Before it
+        -- may stand a whole statement that always holds.
+        if nested then return nil end
+        local head = text:sub(1, cut)
+        local stop
+        -- a comma only ends the statement before "doubled against ..."; "by 90, while you are in Hyjal" is one condition
+        local ends = has(text:sub(cut, cut + 12), " doubled ", " verdoppelt ") and "()[%.,] " or "()%. "
+        for at in head:gmatch(ends) do stop = at end
+        if not stop then return nil end
+        return Stats.ParseLine(head:sub(1, stop - 1), true)
     end
     if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match(" durante %d+ s") or text:match("^%s*%(%d+%)")
         or text:match("%s%-%d") then return nil end
@@ -116,7 +142,7 @@ function Stats.ParseLine(line)
         return percentOrRating(spells and not shared and "SHIT" or "HIT",value,text)
     end
     if has(text, "defense", "verteidigung", "defensa") then return "DEF", value end
-    if has(text, "dodge", "ausweichen", "ausweichwertung", "esquivar", "esquive") then return percentOrRating("DODGE",value,text) end
+    if has(text, "dodge", "ausweichen", "auszuweichen", "ausweichwertung", "esquivar", "esquive") then return percentOrRating("DODGE",value,text) end
     if has(text, "parry", "parieren", "parierwertung", " parar ", "parada") then return percentOrRating("PARRY",value,text) end
     if has(text, "block value", "blockwert", "valor de bloqueo") then return "BLOCKVAL", value end
     -- "42 Block" on a shield is how much it stops; a chance names its percent or a rating.
@@ -302,12 +328,12 @@ end
 
 -- Display order and names for the comparison in the detail panel.
 Stats.order = {
-    "STR", "AGI", "STA", "INT", "SPI", "AP", "RAP", "SP", "SPELL_DAMAGE", "HEAL", "SCHOOL", "SCHOOL_FIRE", "SCHOOL_FROST",
+    "STR", "AGI", "STA", "INT", "SPI", "AP", "FORM_AP", "RAP", "SP", "SPELL_DAMAGE", "HEAL", "SCHOOL", "SCHOOL_FIRE", "SCHOOL_FROST",
     "SCHOOL_SHADOW", "SCHOOL_ARCANE", "SCHOOL_NATURE", "SCHOOL_HOLY", "MP5", "CRIT", "SCRIT",
     "HIT", "SHIT", "DEF", "DODGE", "PARRY", "BLOCK", "BLOCKVAL", "ARMOR", "DPS", "RDPS", "WAND", "HASTE", "HP5",
 }
 Stats.names = {
-    STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
+    FORM_AP = "Attack power in animal forms", STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
     AP = "Attack power", RAP = "Ranged attack power", SP = "Spell damage and healing", SPELL_DAMAGE = "Spell damage only", HEAL = "Healing",
     SCHOOL = "School spell damage", SCHOOL_FIRE = "Fire spell damage", SCHOOL_FROST = "Frost spell damage",
     SCHOOL_SHADOW = "Shadow spell damage", SCHOOL_ARCANE = "Arcane spell damage", SCHOOL_NATURE = "Nature spell damage",
