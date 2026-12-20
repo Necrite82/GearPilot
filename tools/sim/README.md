@@ -1,0 +1,10 @@
+# Gear simulation
+
+Stat weights alone rank items badly: hit counts beyond its cap, set bonuses and item effects count nothing. `gear_sim.py` lets whole outfits fight in the [WoWSims Forever](https://github.com/wowsims/forever) simulator (MIT) instead.
+
+- `prepare.py` downloads the simulator (checksum verified), its presets and item data, and the game's item table for the items only a profession can wear or make.
+- `specs.py` describes the talent trees: talents, rotation, buffs and consumables of WoWSims' own presets. Tanks, Holy Paladin, Holy and Discipline Priest and Restoration Druid are missing, the simulator has no preset for them that measures the right thing.
+- `gear_sim.py` measures the stat weights of a tree, picks the candidates per slot, swaps one slot at a time until nothing gets better and then measures what each slot loses with the next best items. Profession items are only measured beside the outfit. PvP rank items, rare epic world drops and bonuses for certain places or enemies are left out.
+- `summary.py` compares every list with the preset. A preset that is ahead means that something is missing in the item pool.
+
+The workflow **Gear simulation** runs one job per list and keeps the results as an artifact. It publishes nothing.

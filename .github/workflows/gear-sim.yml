@@ -1,0 +1,86 @@
+name: Gear simulation
+# Finds the best whole outfit per talent tree, phase and faction with the WoWSims Forever simulator: one job per list.
+# Nothing is published from here, the results are an artifact of the run.
+on:
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: Spec keys from tools/sim/specs.py separated by spaces, empty for all
+        default: ''
+      version:
+        description: WoWSims release, empty for the newest
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: gear-sim
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      specs: ${{ steps.list.outputs.specs }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulator, presets and item data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: python3 tools/sim/prepare.py simdata ${VERSION:+--version "$VERSION"}
+      - name: Every preset fights once
+        id: list
+        env:
+          WANTED: ${{ inputs.specs }}
+        run: |
+          cd tools/sim
+          keys=$(python3 -c "import os, specs; w = os.environ['WANTED'].split(); print(' '.join(k for k in specs.SPECS if not w or k in w))")
+          for key in $keys; do python3 gear_sim.py "$key" pre --data ../../simdata --out /tmp/none --check; done
+          echo "specs=$(python3 -c "import json, sys; print(json.dumps(sys.argv[1:]))" $keys)" >> "$GITHUB_OUTPUT"
+      - run: tar czf simdata.tgz simdata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simdata
+          path: simdata.tgz
+          retention-days: 3
+  search:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(needs.prepare.outputs.specs) }}
+        phase: [pre, raid]
+        faction: [Horde, Alliance]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simdata
+      - run: tar xzf simdata.tgz
+      - name: Search
+        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: list-${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}
+          path: results/*.json
+          retention-days: 14
+  collect:
+    needs: [prepare, search]
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: list-*
+          path: results
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results/*.json
+          retention-days: 90
+      - name: Compare with the presets
+        run: python3 tools/sim/summary.py results | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
