@@ -265,6 +265,26 @@ def climb(pool, pick, start, config, rounds=4):
     return outfit, sim(outfit, 20000)
 
 
+def measure(pool, pick, outfit, total, config):
+    """what the outfit loses in every place with the next best items"""
+    table = {}
+    for index in range(17):
+        swaps = []
+        for item in options(pick, index, config):
+            new = outfit[:index] + [item] + outfit[index + 1:]
+            if item != outfit[index] and legal(new):
+                swaps.append(new)
+        if not swaps and not outfit[index]:
+            continue
+        quick = sorted(zip(pool.map(lambda o: sim(o, 1000), swaps), swaps), reverse=True)
+        open_ = [q for q in quick if q[1][index] not in GATES][:5]
+        floor = open_[min(2, len(open_) - 1)][0] - total * .001 if open_ else 0
+        quick = open_ + [q for q in quick if q[1][index] in GATES and q[0] > floor][:3]
+        exact = sorted(zip(pool.map(lambda o: sim(o, 15000), [o for _, o in quick]), [o[index] for _, o in quick]), reverse=True)
+        table[SLOTS[index]] = [[outfit[index], 0]] + [[i, round(s - total, 1)] for s, i in exact]
+    return table
+
+
 def main():
     started = time.time()
     if args.check:
@@ -316,21 +336,18 @@ def main():
             runs = [climb(pool, free, start, config) for start in starts]
             outfit, total = max(runs, key=lambda r: r[1])
             print(config, [round(r[1], 1) for r in runs], f"{time.time() - started:.0f} s", flush=True)
-            table = {}
-            for index in range(17):
-                swaps = []
-                for item in options(pick, index, config):
-                    new = outfit[:index] + [item] + outfit[index + 1:]
-                    if item != outfit[index] and legal(new):
-                        swaps.append(new)
-                if not swaps and not outfit[index]:
-                    continue
-                quick = sorted(zip(pool.map(lambda o: sim(o, 1000), swaps), swaps), reverse=True)
-                open_ = [q for q in quick if q[1][index] not in GATES][:5]
-                floor = open_[min(2, len(open_) - 1)][0] - total * .001 if open_ else 0
-                quick = open_ + [q for q in quick if q[1][index] in GATES and q[0] > floor][:3]
-                exact = sorted(zip(pool.map(lambda o: sim(o, 15000), [o for _, o in quick]), [o[index] for _, o in quick]), reverse=True)
-                table[SLOTS[index]] = [[outfit[index], 0]] + [[i, round(s - total, 1)] for s, i in exact]
+            # A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there.
+            for _ in range(3):
+                table = measure(pool, pick, outfit, total, config)
+                better = [(rows[1][1], index, rows[1][0]) for index, rows in
+                          ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
+                gain, index, item = max(better)
+                if gain <= total * .0008:
+                    break
+                outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
+                print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
+            else:
+                table = measure(pool, pick, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
     result["preset"] = {k: sim(o, 15000) for k, o in presets.items()}
     args.out.mkdir(parents=True, exist_ok=True)
