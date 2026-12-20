@@ -46,6 +46,7 @@ parser.add_argument("--data", type=Path, required=True)
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--workers", type=int, default=os.cpu_count())
 parser.add_argument("--check", action="store_true", help="only let the presets fight once")
+parser.add_argument("--presets", action="store_true", help="only measure the presets again for a finished result in --out")
 parser.add_argument("--start", help="a result file to start from")
 args = parser.parse_args()
 HERE = specs.DATA = args.data.resolve()
@@ -315,8 +316,21 @@ def measure(pool, pick, outfit, total, config):
     return table
 
 
+def compare(result):
+    """The simulator's own outfits. PvP rank items are left out of our lists, so the found outfit's item takes their place."""
+    own = max((result[config] for config in spec["weapons"]), key=lambda found: found["dps"])["outfit"]
+    return {name: sim([own[n] if i and RANKED.search(items[i]["name"]) else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
+
+
 def main():
     started = time.time()
+    if args.presets:
+        path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
+        result = json.loads(path.read_text())
+        before, result["preset"] = result["preset"], compare(result)
+        path.write_text(json.dumps(result))
+        print(path.stem, {k: (round(before[k], 1), round(v, 1)) for k, v in result["preset"].items()})
+        return 0
     if args.check:
         values = {name: round(sim(outfit, 500), 1) for name, outfit in presets.items()}
         print(SPEC, values)
@@ -380,7 +394,7 @@ def main():
             else:
                 table = measure(pool, pick, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
-    result["preset"] = {k: sim(o, 15000) for k, o in presets.items()}
+    result["preset"] = compare(result)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{SPEC}_{PHASE}_{FACTION}.json").write_text(json.dumps(result))
     for config in spec["weapons"]:
