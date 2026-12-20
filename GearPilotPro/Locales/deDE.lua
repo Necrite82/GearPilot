@@ -46,7 +46,7 @@ GP.locales.deDE = {
     ["This item does not fit the slot for your class."]="Deine Klasse kann dieses Item auf diesem Platz nicht ausrüsten.",
     ["Conflicts with the target for %s."]="Passt nicht zum gespeicherten Ziel für %s.",
     ["Item not found."]="Item nicht gefunden.",
-    ["BiS ranks gear by slot for each talent group. Set your own targets and compare up to five choices per slot. The scores use stat weights and do not include set bonuses or random effects."]="BiS bewertet die Ausrüstung pro Platz und Talentgruppe. Setze eigene Ziele und vergleiche bis zu fünf Vorschläge pro Platz. Die Bewertung basiert auf den gewichteten Attributen. Set-Boni und Zufallseffekte bleiben unbewertet.",
+    ["BiS ranks gear by slot for each talent group. Set your own targets and compare up to five choices per slot. At level 60 the ranks of the damage trees come from simulated fights with whole outfits, set bonuses and effects included; the percentage is what your damage loses with that item. Your range, tanks and most healers are estimated by stat weights, without set bonuses or effects."]="BiS bewertet die Ausrüstung pro Platz und Talentgruppe. Setze eigene Ziele und vergleiche bis zu fünf Vorschläge pro Platz. Auf Stufe 60 stammen die Ränge der Schadensbäume aus simulierten Kämpfen mit ganzen Ausrüstungen, samt Set-Boni und Effekten. Die Prozentzahl sagt, wie viel Schaden dir mit dem Item fehlt. Dein Bereich, Tanks und die meisten Heiler sind nach Werten geschätzt, ohne Set-Boni und Effekte.",
     ["Best upgrades"] = "Beste Upgrades", ["Quests"] = "Quests", ["Dungeons"] = "Dungeons", ["Bags"] = "Taschen",
     ["Equipped gear"] = "Ausrüstung", ["Settings"] = "Einstellungen", ["Help"] = "Hilfe",
     ["Gear companion"] = "Ausrüstungsbegleiter",
@@ -640,4 +640,9 @@ GP.locales.deDE = {
         "Klassen, Werte und Questreihe sind noch nicht bestätigt. Datamining deutet auf Priester, Druiden und Schamanen und auf einen Ast von Nordrassil, der im Hyjalgipfel aufgeladen wird.",
     ["GearPilot shows the steps as soon as the quest line is in the game."] = "GearPilot zeigt die Schritte, sobald die Questreihe im Spiel ist.",
     ["Tier 0, Tier 0.5, the raid sets and the access quests"] = "Tier 0, Tier 0.5, die Raid-Sets und die Vorquests",
+    ["as good"] = "gleich gut",
+    ["%s with the whole outfit"] = "%s mit der ganzen Ausrüstung",
+    ["Simulated fights · WoWSims Forever %s · %s"] = "Simulierte Kämpfe · WoWSims Forever %s · %s",
+    ["Estimated by stat weights"] = "Geschätzt nach Werten",
+    ["Simulated outfits · WoWSims Forever %s (MIT, github.com/wowsims/forever) · %s"] = "Simulierte Ausrüstungen · WoWSims Forever %s (MIT, github.com/wowsims/forever) · %s",
 }

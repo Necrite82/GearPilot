@@ -68,7 +68,7 @@ function Bis.Rankings(group,profile,player,high)
     local rows=GP.Sources.Rows(player.class,player.faction,GP.settings.minChance,player.raceBit)
     local cp=GP.CraftPilot()
     local catalog=cp and cp.CatalogData
-    local key=table.concat({target,P.Signature(profile),player.level,maxLevel},":")
+    local key=table.concat({target,P.Signature(profile),player.level,maxLevel,GP.Sim and GP.Sim.ProfessionKey() or ""},":")
     local found=cache[group]
     if found and not found.loading and found.key==key and found.rows==rows and found.catalog==catalog then
         return found.ranks,found.items,false
@@ -102,7 +102,11 @@ function Bis.Rankings(group,profile,player,high)
         end
         for _,row in ipairs(GP.craftedRows or {}) do add(row) end
     end
-    local ranks=P.RankBiSSlots(pool,profile,player.class,player.level,maxLevel)
+    -- level 60 with simulated fights for this tree: those ranks, with the sources found above
+    local ranks,waiting
+    if target~="now" and GP.Sim then ranks,waiting=GP.Sim.BisRanks(profile,player,target,byID) end
+    if ranks then loading=loading or waiting
+    else ranks=P.RankBiSSlots(pool,profile,player.class,player.level,maxLevel) end
     cache[group]={key=key,rows=rows,catalog=catalog,ranks=ranks,items=byID,loading=loading}
     return ranks,byID,loading
 end

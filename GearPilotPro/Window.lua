@@ -2214,7 +2214,12 @@ function U.ShowBis(data)
     elseif data.outfit=="unseen" then
         detailLine("GameFontHighlightSmall",L("Activate this build once to record its equipment."),C.muted)
     end
-    if data.profile then detailLine("GameFontHighlightSmall",GP.Profiles.ScoringLabel(data.profile),C.muted) end
+    local simulated=data.profile and GP.Sim and Bis.Plan(data.group).phase~="now" and GP.Sim.Has(data.player.class,data.profile.bisSpec,data.player.faction)
+    if data.profile then
+        detailLine("GameFontHighlightSmall",simulated and L("Simulated fights · WoWSims Forever %s · %s"):format(GP.SimRanks.version,GP.SimRanks.date)
+            or Bis.Plan(data.group).phase~="now" and L("Estimated by stat weights").." · "..GP.Profiles.ScoringLabel(data.profile)
+            or GP.Profiles.ScoringLabel(data.profile),C.muted)
+    end
     if not data.profile then
         detailLine("GameFontHighlightSmall",L("Activate this build once to read its talents."),C.muted)
     elseif not GP.Sources.Database() then
@@ -2222,12 +2227,14 @@ function U.ShowBis(data)
     end
     if data.partner then itemLine(data.partner,L("Paired weapon slot")) end
     if data.fitIssue then detailLine("GameFontHighlightSmall",L(data.fitIssue),C.muted) end
-    if data.result and data.result.gain and not data.result.worn then
+    -- next to a simulated rank a loss by stat weights would only confuse
+    if data.result and data.result.gain and not data.result.worn and (data.result.gain>0 or not simulated) then
         detailLine("GameFontHighlightSmall",L("Score gain").."  "..signed(data.result.gain).."  "..percentText(data.result.gain,data.result.base),
             data.result.gain>=0 and C.green or C.red)
     end
     if data.gap and data.gap>0 then
-        detailLine("GameFontHighlightSmall",(L("%s points behind rank 1")):format(number(data.gap)),C.muted)
+        detailLine("GameFontHighlightSmall",(L(data.simulated and "%s with the whole outfit" or "%s points behind rank 1"))
+            :format(data.simulated and U.LossText(data.gap) or number(data.gap)),C.muted)
     end
     if item and item.name and item.id then
         showSources(item.id,item,true)
@@ -3021,6 +3028,9 @@ local function renderSettings()
 
     text("GameFontNormal", L("Data sources"), C.gold)
     text("GameFontHighlightSmall", L("BiS ranks · WoWSims Forever item data · %s"):format(GP.BiSData.date))
+    if GP.SimRanks then
+        text("GameFontHighlightSmall", L("Simulated outfits · WoWSims Forever %s (MIT, github.com/wowsims/forever) · %s"):format(GP.SimRanks.version, GP.SimRanks.date))
+    end
     if GP.BiSData.raidDrops == 0 then
         text("GameFontHighlightSmall", L("Raid loot for tooltip ranks is still missing."))
     end
@@ -3048,7 +3058,7 @@ local function renderHelp()
     text("GameFontHighlightSmall", L("To go: your own list of dungeons to run. Order it, collect every quest you need before the runs in one go (nearest first), and see how often you have been there."))
     text("GameFontHighlightSmall", L("Buy & craft: vendor gear, the auction house (Auctionator prices) and recipes from CraftPilot. Bags: upgrades, and gear that can go."))
     text("GameFontHighlightSmall", L("Add items to your wishlist in the item details or with Ctrl+Alt-click. Review known sources and share the list as text."))
-    text("GameFontHighlightSmall", L("BiS ranks gear by slot for each talent group. Set your own targets and compare up to five choices per slot. The scores use stat weights and do not include set bonuses or random effects."))
+    text("GameFontHighlightSmall", L("BiS ranks gear by slot for each talent group. Set your own targets and compare up to five choices per slot. At level 60 the ranks of the damage trees come from simulated fights with whole outfits, set bonuses and effects included; the percentage is what your damage loses with that item. Your range, tanks and most healers are estimated by stat weights, without set bonuses or effects."))
     text("GameFontHighlightSmall", L("Auction house: upgrades from your last Auctionator scan, with how old each price is, a maximum price (presets or your own amount) and a search button while the auction house is open."))
     text("GameFontHighlightSmall", L("Quest chains: steps you skipped (optional or breadcrumb quests) count as done, grey quests are marked, and quests whose alternative you have done are hidden. A Classic quest and its Forever replacement count as one."))
     text("GameFontHighlightSmall", L("Equipped gear, weapon setup: your best two-hand weapon against your best main hand and off hand, from what you wear and carry or from every source in your level range."))
@@ -3091,6 +3101,13 @@ local function raidOpensText(row)
     local opens = name and GP.RaidOpens(name)
     return opens and (" · " .. (L("opens %s (provisional)"):format(opens))) or ""
 end
+-- what the whole outfit loses with an item, for simulated ranks: "-1,3 %"
+function U.LossText(loss)
+    local text=("-%.1f %%"):format(loss)
+    if loss<.05 then return L("as good") end
+    return (GetLocale and (GetLocale()=="deDE" or GetLocale()=="esES")) and (text:gsub("%.",",")) or text
+end
+
 function U.BisRows(player, activeProfile, high, equipped)
     local group=Bis.Group()
     local profile=GP.Profiles.Groups(player)[group]
@@ -3150,6 +3167,7 @@ function U.BisRows(player, activeProfile, high, equipped)
                 local pick=ranking[n]
                 local row=prepare({key="rank:"..h.slot..":"..pick.item.id,slot=h.slot},h.slot,pick)
                 row.gap=math.max(0,ranking[1].value-pick.value)
+                row.simulated=pick.simulated
                 alternatives[#alternatives+1]=row
             end
             if view.sourceOrder[h.slot] then
@@ -3856,7 +3874,7 @@ function fillRow(r, kind, data, width, list)
             r.name:SetText("#"..data.rank.."  "..S.QualityColor(item.quality)..item.name.."|r")
             r.sub:SetText(data.sourceText)
             local selected=data.target and data.target.item.id==item.id
-            r.value:SetText(selected and L("goal") or data.gap>0 and ("-"..number(data.gap)) or "")
+            r.value:SetText(selected and L("goal") or data.gap>0 and (data.simulated and U.LossText(data.gap) or "-"..number(data.gap)) or "")
             color(r.value,selected and C.gold or C.muted)
         end
     elseif kind == "endgame" then

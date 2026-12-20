@@ -66,6 +66,7 @@ jobs:
           if [ -n "$run" ]; then
             gh run download "$run" --name results --dir "$RUNNER_TEMP/outfits"
             python3 tools/sim/build_ranks.py "$RUNNER_TEMP/outfits"
+            python3 tools/sim/build_lists.py "$RUNNER_TEMP/outfits"
           fi
 
       - name: What changed

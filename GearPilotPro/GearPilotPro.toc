@@ -4,7 +4,7 @@
 ## Notes-deDE: Ausrüstungs-Upgrades aus Taschen, Quest-Belohnungen und Dungeon-Beute für World of Warcraft: Forever.
 ## Notes-esES: Mejoras de equipo de tus bolsas, recompensas de misión y botín de mazmorra para World of Warcraft: Forever.
 ## Notes-esMX: Mejoras de equipo de tus bolsas, recompensas de misión y botín de mazmorra para World of Warcraft: Forever.
-## Version: 3.2.0
+## Version: 3.3.0
 ## OptionalDeps: ForeverDB, CraftPilotPro
 ## IconTexture: Interface\AddOns\GearPilotPro\Media\GearPilot
 ## AddonCompartmentFunc: GearPilotPro_OnAddonCompartmentClick
@@ -25,8 +25,10 @@ Planner.lua
 EnchantAdvice.lua
 Profiles.lua
 Data\BiSRanks.lua
+Data\SimRanks.lua
 Data\SimWeights.lua
 Data\Enchants.lua
+SimRanks.lua
 BiSRanks.lua
 Data\Dungeons.lua
 Data\MapOverlays.lua

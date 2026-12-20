@@ -2,6 +2,15 @@
 
 GearPilot estimates the top three items per slot for level 60, separately for Alliance and Horde. It uses its own base weights for all nine Forever classes and 28 talent profiles, including Feral damage and tank. The main BiS page and the equipped-gear comparison use the selected character profile. The tooltip rank uses the active talent tree with the reference weights.
 
+## Simulated outfits
+
+Twenty damage trees and Restoration Shaman use ranks from simulated fights instead of stat weights. Whole outfits fight in the [WoWSims Forever](https://github.com/wowsims/forever) simulator, so hit caps, set bonuses and item effects count. The [generated lists](../GearPilotPro/Data/SimRanks.lua) hold up to five items per slot for both factions, before raids and with raids, each with what the whole outfit loses in percent. The BiS page for level 60, the tooltip ranks and `GearPilotAPI` use them whatever the scoring is set to.
+
+- Holy Paladin, Holy and Discipline Priest, Restoration Druid and the tanks have no fitting simulation. They keep the estimate by stat weights described below, and the item details say so.
+- Profession items appear only for a character who can use them: gear that needs a skill to be worn (most of Engineering) with enough skill, gear bound to its maker with the profession. Other crafted gear can be bought and counts for everybody.
+- PvP rank items, rare epic world drops and bonuses for certain places or enemies are left out.
+- How the search works and how the lists are refreshed: [tools/sim](../tools/sim/README.md).
+
 ## Scoring
 
 The **Scoring** setting picks the weights for every score: the automatic profile, item tooltips, upgrades, the BiS page and the tooltip ranks.
@@ -17,7 +26,7 @@ The rank index holds one set of ranks for each scoring.
 The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs, profile and slot keys, ordinal ranks for both scorings and the upstream revision. It uses the item stats and acquisition metadata from [WoWSims Forever](https://github.com/wowsims/forever), with the original [MIT notice](../GearPilotPro/Data/LICENSE-WoWSims.txt). The current snapshot uses [0bc8bf06, 10 December 2026](https://github.com/wowsims/forever/commit/0bc8bf060bb770897c1c3d798e8fada6540f08ec). The source revision identifies the item data because the database does not carry a single client build number. The packaged index contains GearPilot's calculated ranks.
 
 - Pre-Raid uses phase-one items with a documented acquisition route such as a quest, dungeon, vendor, profession, reputation or PvP. Class and faction restrictions come from the source and GearPilot's equipment rules.
-- Raid ranks include the Pre-Raid pool and available items from Onyxia's Lair, Barrow Deeps and Hyjal Summit. Known Onyxia quest rewards and the scale cloak require raid materials even though they are turned in or crafted elsewhere. Raid ranks are marked as a preview and appear when the source has direct boss loot and that loot changes the top three in a slot. The current snapshot has seven direct boss drops from Onyxia's Lair and Hyjal Summit. Barrow Deeps is not in the source yet. [Onyxia loot and quest rewards](https://timesaver.gg/blog/wow-forever-onyxia-raid-guide)
+- Raid ranks include the Pre-Raid pool and available items from Onyxia's Lair, The Barrow Deeps and Hyjal Summit. Known Onyxia quest rewards and the scale cloak require raid materials even though they are turned in or crafted elsewhere. Raid ranks are marked as a preview and appear when the source has direct boss loot and that loot changes the top three in a slot. [Onyxia loot and quest rewards](https://timesaver.gg/blog/wow-forever-onyxia-raid-guide)
 - Rankings compare the base version of an individual item. Random suffixes, effects, full sets, hit caps and individual builds need a separate comparison or simulation. Rings and trinkets share one category each. Two-hand weapons have their own category, separate from main hand and off hand.
 - Enchants: the same build writes [Enchants.lua](../GearPilotPro/Data/Enchants.lua) with every phase-one enchant the source knows: enchanting formulas, armor kits, arcanums and librams, Argent Dawn shoulder enchants, scopes, shield spikes and counterweights, each with its stats and where it comes from (vendor, drop, quest, reputation, trainer or crafted). GearPilot ranks them in the game with the weights of the active profile, so every talent tree and both scorings get a best enchant per worn item. Procs such as Crusader count with their uptime (1 − e^(−ppm × duration / 60)), "+x weapon damage" divided by the weapon speed. One enchant effect can serve several slots, so an entry is the effect and its slot together.
 - The weapon filter keeps the hunter's ranged slot compatible with Auto Shot. At level 60, healer off-hand recommendations require healing power, shared spell power or mana per five seconds. Legal healing shields stay eligible.
@@ -25,6 +34,8 @@ The generated [rank index](../GearPilotPro/Data/BiSRanks.lua) contains item IDs,
 ## For other addons
 
 `GearPilotAPI.GetRanks("SHAMAN", "Horde", "Enhancement")` returns `{ [slot] = { pre = { itemIDs }, raid = { itemIDs } } }`, the date of the data and the scoring in use. Slots follow the game's numbers; 11 stands for both rings, 13 for both trinkets and 19 for two-hand weapons. An empty raid list means that raid loot changes nothing in that slot. Class and tree names are those of the rank index.
+
+The scoring is "simulated" for a simulated tree. `GearPilotAPI.GetOutfit("SHAMAN", "Horde", "Enhancement", "raid")` returns such a list with the percentages, `{ [slot] = { { itemID, loss }, ... }, style = { two = 0, one = 3.6 } }`, where `style` is what a way to fight is behind the best one. It returns nil for the other trees. Both leave out profession items the character cannot use, and simulated two-hand weapons are in slot 16.
 
 ## Refresh
 

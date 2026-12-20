@@ -102,10 +102,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: simdata
-      - name: Version and profession items belong to the lists
+      - name: Version, item names and profession items belong to the lists
         run: |
-          tar xzf simdata.tgz simdata/gates.json simdata/version.txt
-          cp simdata/gates.json simdata/version.txt results/
+          tar xzf simdata.tgz simdata/gates.json simdata/version.txt simdata/db.json
+          cp simdata/gates.json simdata/version.txt simdata/db.json results/
           date -u +%F > results/date.txt
       - uses: actions/upload-artifact@v4
         with:

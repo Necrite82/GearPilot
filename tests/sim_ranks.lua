@@ -1,0 +1,92 @@
+-- Ranks from simulated fights: professions, loss in percent, tooltip index, public list and the BiS page.
+local GP, shipped = {}, shippedfile
+GP.L = function(s) return s end
+for _, file in ipairs({ "Stats", "Planner", "Profiles", "Data/SimRanks", "SimRanks" }) do
+    assert(loadfile("GearPilotPro/" .. file .. ".lua"))("GearPilotPro", GP)
+end
+GP.BiSData = { date = "x", profiles = { { "SHAMAN", "Enhancement" }, { "SHAMAN", "Restoration" } },
+    Horde = { [902] = { { 1, 1, 3, 0 }, { 2, 1, 1, 0 } } } }
+assert(loadfile("GearPilotPro/BiSRanks.lua"))("GearPilotPro", GP)
+local Sim, api = GP.Sim, GearPilotAPI
+local known = {}
+GetProfessions = function() return known[1] and 1, nil, nil, nil, known[2] and 2 end
+GetProfessionInfo = function(i) return "Profession", nil, known[i][2], 300, 0, 0, known[i][1] end
+local player = { class = "SHAMAN", faction = "Horde", level = 60 }
+
+assert(Sim.Has("SHAMAN", "Enhancement", "Horde") and not Sim.Has("SHAMAN", "Enhancement", "Alliance"))
+local rows = Sim.Slot("SHAMAN", "Enhancement", "Horde", "preraid", 1)
+assert(rows[1].id == 902 and rows[1].loss == 0 and rows[2].loss == 1 and #rows == 4, "Goggles are out without Engineering")
+known = { { 202, 200 } }
+assert(Sim.Slot("SHAMAN", "Enhancement", "Horde", "pre", 1)[1].id == 902, "The skill must be high enough to wear them")
+known = { { 202, 225 } }
+rows = Sim.Slot("SHAMAN", "Enhancement", "Horde", "pre", 1)
+assert(rows[1].id == 901 and rows[1].loss == 0 and math.abs(rows[2].loss - .6) < 1e-9, "The others fall behind the goggles")
+assert(Sim.Slot("SHAMAN", "Enhancement", "Horde", "raid", 1)[1].id == 902, "Bound crafts need their own profession")
+known = { { 164, 300 }, { 165, 1 } }
+assert(Sim.Slot("SHAMAN", "Enhancement", "Horde", "raid", 1)[1].id == 906, "A second profession behind a gap counts")
+
+known = {}
+local found = GP.BiS.Find(902, player, "Enhancement")
+assert(found.own[1].pre == 1 and found.own[1].raid == 1 and #found.own == 1, "Simulated ranks replace the weight ranks")
+assert(found.alternate[1].spec == "Restoration" and found.alternate[1].pre == 1, "Trees without a simulation keep theirs")
+assert(GP.BiS.Find(904, player, "Enhancement").own[1].pre == 3 and not GP.BiS.Find(905, player, "Enhancement"))
+assert(not GP.BiS.Find(901, player, "Enhancement"))
+known = { { 202, 300 } }
+assert(GP.BiS.Find(901, player, "Enhancement").own[1].pre == 1, "A learned profession refreshes the index")
+assert(not GP.BiS.Find(901, { class = "MAGE", faction = "Horde" }, "Frost"), "Your profession says nothing about others")
+
+known = {}
+local slots, date, used = api.GetRanks("SHAMAN", "Horde", "Enhancement")
+assert(used == "simulated" and date == "2026-12-20" and slots[1].pre[1] == 902 and #slots[1].pre == 3 and slots[1].raid[1] == 902)
+local _, _, estimated = api.GetRanks("SHAMAN", "Horde", "Restoration")
+assert(estimated == "gearpilot")
+local outfit = api.GetOutfit("SHAMAN", "Horde", "Enhancement", "pre")
+assert(outfit[16][2][1] == 922 and outfit[16][2][2] == 2.5 and outfit.style.one == 2.5)
+assert(api.GetOutfit("SHAMAN", "Horde", "Restoration", "pre") == nil)
+
+local waiting
+GP.ItemData = function(id)
+    if id == waiting then return { id = id, loading = true } end
+    return { id = id, name = "Item " .. id, stats = { AGI = id }, equip = id < 910 and "INVTYPE_HEAD" or id < 920 and "INVTYPE_FINGER" or "INVTYPE_2HWEAPON" }
+end
+local profile = { bisSpec = "Enhancement", AGI = 1 }
+local ranks, loading = Sim.BisRanks(profile, player, "preraid", { [902] = { entry = { source = "Quests" } } })
+assert(not loading and ranks[1][1].item.id == 902 and ranks[1][1].entry.source == "Quests" and ranks[1][2].loss == 1 and ranks[1][2].rank == 2)
+assert(ranks[11][1].item.id == 911 and ranks[12][1].item.id == 912 and ranks[12][1].rank == 1, "Both rings of the outfit")
+waiting = 903
+ranks, loading = Sim.BisRanks(profile, player, "preraid", {})
+assert(loading and ranks[1][2].item.id == 904)
+assert(Sim.BisRanks({ bisSpec = "Restoration" }, player, "raid", {}) == nil)
+
+-- the real file: complete lists for every simulated tree, in order
+local GP2 = {}
+assert(shipped("GearPilotPro/Data/SimRanks.lua"))("GearPilotPro", GP2)
+local data, trees = GP2.SimRanks, 0
+assert(data.version:find("^v%d") and data.date:find("^%d%d%d%d%-%d%d%-%d%d$"))
+for tree, factions in pairs(data.trees) do
+    trees = trees + 1
+    for faction, phases in pairs(factions) do
+        assert(phases.pre and phases.raid, tree .. " " .. faction)
+        for phase, lists in pairs(phases) do
+            assert(next(lists.style))
+            for _, slot in ipairs({ 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16 }) do
+                local flat, last, free = lists[slot], math.huge, 0
+                assert(flat and #flat > 0 and #flat % 2 == 0, tree .. " " .. faction .. " " .. phase .. " " .. slot)
+                for i = 1, #flat, 2 do
+                    assert(flat[i] > 0 and flat[i + 1] <= last, tree .. " slot " .. slot .. " is sorted")
+                    last = flat[i + 1]
+                    if not data.gates[flat[i]] then free = free + 1 end
+                end
+                assert(free >= 1, tree .. " slot " .. slot .. " has something for everybody")
+            end
+        end
+    end
+end
+assert(trees >= 18, trees .. " simulated trees")
+GetProfessions, GetProfessionInfo, GearPilotAPI = nil, nil, nil
+
+-- Forever lets rogues use axes and druids polearms
+local function weapon(subclass, equip) return { classID = 2, subclassID = subclass, equip = equip } end
+assert(GP.Planner.CanUse(weapon(0, "INVTYPE_WEAPON"), "ROGUE", 60) and not GP.Planner.CanUse(weapon(1, "INVTYPE_2HWEAPON"), "ROGUE", 60))
+assert(GP.Planner.CanUse(weapon(6, "INVTYPE_2HWEAPON"), "DRUID", 60) and not GP.Planner.CanUse(weapon(6, "INVTYPE_2HWEAPON"), "SHAMAN", 60))
+print("PASS: simulated ranks for " .. trees .. " trees")

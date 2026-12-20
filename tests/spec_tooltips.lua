@@ -66,6 +66,7 @@ do
         Alliance={[2]={{1,1,3,0},{2,1,1,0},{3,1,0,2}}},
         Horde={[2]={{3,1,2,0}}},
     }
+    assert(loadfile("GearPilotPro/SimRanks.lua"))("GearPilotPro", GP)
     assert(loadfile("GearPilotPro/BiSRanks.lua"))("GearPilotPro", GP)
     local annotate
     Enum={TooltipDataType={Item=1}}
