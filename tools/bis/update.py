@@ -162,7 +162,8 @@ def main():
     date = commit["commit"]["committer"]["date"][:10]
     database = read_json(f"https://raw.githubusercontent.com/{REPO}/{args.revision}/assets/database/db.json")
     weights = build_weights(args.revision, lambda path: read_text(
-        f"https://raw.githubusercontent.com/{REPO}/{args.revision}/{path}")).encode("utf-8")
+        f"https://raw.githubusercontent.com/{REPO}/{args.revision}/{path}"),
+        WEIGHTS.read_text(encoding="utf-8") if WEIGHTS.exists() else "").encode("utf-8")
     with TemporaryDirectory() as temporary:
         candidates = Path(temporary) / "items.lua"
         pre, raid, drops = write_candidates(candidates, database)

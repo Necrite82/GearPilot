@@ -27,14 +27,16 @@ PSEUDO = {"HIT": (12, 24), "SHIT": (13,), "CRIT": (14, 25), "SCRIT": (15,), "HAS
 
 def stats_of(enchant):
     stats = {}
-    for index, value in enumerate(enchant.get("stats", [])):
+    # WoWSims moved the numbers into "unitStats" in December 2026
+    numbers = enchant.get("unitStats", enchant)
+    for index, value in enumerate(numbers.get("stats", [])):
         if value and index in STATS:
             name, rate = STATS[index]
             stats[name] = stats.get(name, 0) + value / rate
     if stats.get("HEAL") and stats.get("SPELL_DAMAGE") == stats["HEAL"]:
         stats["SP"] = stats.pop("SPELL_DAMAGE")
         del stats["HEAL"]
-    pseudo = enchant.get("pseudoStats", [])
+    pseudo = numbers.get("pseudoStats", [])
     for name, indexes in PSEUDO.items():
         best = max((pseudo[i] for i in indexes if i < len(pseudo)), default=0)
         if best:
@@ -61,6 +63,11 @@ def slots_of(enchant):
         return [WEAPON_TYPES.get(enchant.get("enchantType"))]
     slots = [SLOT_TYPES.get(kind) for kind in [enchant["type"], *enchant.get("extraTypes", [])]]
     return [slot for slot in slots if slot]
+
+
+def item_of(enchant):
+    """The item that applies the enchant, or the formula that teaches it."""
+    return enchant.get("itemId") or next(iter(enchant.get("recipeItemIds", [])), 0)
 
 
 def sources_of(enchant, npcs):
@@ -133,7 +140,7 @@ def build(database, revision):
                             + "}" for row in rows)
         stat_text = ", ".join(f"{name} = {lua_value(value)}" for name, value in sorted(stats.items()))
         lines.append(f'        [{key}] = {{ name = {lua_string(enchant["name"])}, effect = {enchant["effectId"]}, '
-                     f'spell = {enchant["spellId"]}, item = {enchant.get("itemId", 0)}, '
+                     f'spell = {enchant["spellId"]}, item = {item_of(enchant)}, '
                      f'formula = {"true" if formula else "false"}, '
                      f'slots = {{ {", ".join(lua_string(slot) for slot in slots)} }}, stats = {{ {stat_text} }}, '
                      f'damage = {lua_value(damage)}, sources = {{ {sources} }} }},')

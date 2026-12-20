@@ -1,3 +1,14 @@
+-- The tests run on frozen copies of the generated data, so a daily data update cannot break them.
+-- tests/shipped_data.lua and tests/bis_ranks.lua check the real files.
+shippedfile = loadfile
+function loadfile(path, ...)
+    local name = path:match("^GearPilotPro/Data/(.+)$")
+    local frozen = name and "tests/fixtures/data/" .. name
+    local file = frozen and io.open(frozen, "r")
+    if file then file:close() path = frozen end
+    return shippedfile(path, ...)
+end
+
 -- Offline checks: lua5.1 tests/run.lua
 local GP = {}
 for _, file in ipairs({ "Stats", "Planner", "Sources", "Skills" }) do
@@ -570,6 +581,7 @@ end
 assert(loadfile("tests/review_172.lua"))(GP)
 assert(loadfile("tests/spec_tooltips.lua"))(GP)
 assert(loadfile("tests/bis_ranks.lua"))(GP)
+assert(loadfile("tests/shipped_data.lua"))()
 assert(loadfile("tests/locales.lua"))()
 assert(loadfile("tests/window_180.lua"))()
 print("GearPilot checks passed")
