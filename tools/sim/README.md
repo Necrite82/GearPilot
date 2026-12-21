@@ -8,6 +8,7 @@ Stat weights alone rank items badly: hit counts beyond its cap, set bonuses and 
 - `summary.py` compares every list with the preset. A preset that is ahead means that something is missing in the item pool.
 
 - `build_ranks.py` turns the results into `GearPilotPro/Data/SimRanks.lua`. It refuses when a list is missing or behind the preset.
+- `build_site.py` writes `docs/site/data.json` for the list website, published from `docs/site` by `pages.yml`. `names_de.py` refreshes the German names in `names_de.json` from ForeverDB_Locales.
 - `gear_sim.py --presets` measures the WoWSims outfits again for a finished list. PvP rank items in them are swapped for ours, because our lists leave them out.
 - `build_lists.py` writes the same lists as pages to [docs/bis](../../docs/bis/README.md).
 

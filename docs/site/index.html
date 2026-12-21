@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>GearPilot BiS lists</title>
+<meta name="description" content="Best gear at level 60 for World of Warcraft: Forever from simulated fights, for every damage tree and Restoration Shaman, with Wowhead tooltips.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#16140f;--ink:#efe8d8;--dim:#b3a98f;--line:#39342a;--cls:#0062c4;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
+header,main,footer{padding-inline:max(16px,calc((100vw - 1200px)/2))}
+header{background:var(--cls);color:var(--on);padding-block:20px 22px}
+nav{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;margin-bottom:10px}
+nav a{color:inherit}
+h1{font:400 clamp(32px,6vw,50px)/1.05 Marcellus,Palatino,serif;margin:0 0 4px;text-wrap:balance}
+p{margin:0;max-width:70ch}
+form{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:18px;align-items:end}
+label{display:grid;gap:3px;font-size:15px}
+select{font:500 17px/1 "Alegreya Sans",Candara,sans-serif;height:46px;padding:0 12px;border:0;border-radius:4px;background:#16140f;color:#efe8d8;min-width:min(260px,80vw)}
+fieldset{border:0;padding:0;margin:0;display:flex}
+legend{font-size:15px;padding:0 0 3px}
+fieldset label{display:block;font-size:17px}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:flex;align-items:center;height:46px;padding:0 15px;box-shadow:inset 0 0 0 1.5px var(--on);cursor:pointer;font-weight:500}
+fieldset input:checked+span{background:var(--on);color:var(--cls)}
+:is(select,a,button):focus-visible,input:focus-visible+span{outline:3px solid var(--on);outline-offset:3px}
+#lang{font:500 15px/1 "Alegreya Sans",sans-serif;background:none;border:1.5px solid var(--on);color:var(--on);height:36px;padding:0 12px;border-radius:4px;cursor:pointer}
+#style{margin-top:18px;display:grid;gap:6px;max-width:640px}
+#style div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+#style i{display:block;height:12px;background:var(--on);border-radius:2px}
+#style b{text-align:end;font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:8.5em minmax(0,1.15fr) minmax(0,1fr);gap:4px 22px;padding:15px 0;border-bottom:1px solid var(--line)}
+h3{margin:2px 0 0;font:500 16px/1.3 "Alegreya Sans",Candara,sans-serif;color:var(--dim)}
+.best a{font-size:20px;line-height:1.25;font-weight:700}
+.best div+div{margin-top:10px}
+small{font-size:15px;color:var(--dim);display:block}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:2px 0}
+li b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--dim)}li b.up{color:#5fd35f}
+a{text-decoration:none}a:hover{text-decoration:underline}
+.q2{color:#1eff00}.q3{color:#3d9bff}.q4{color:#b86dff}.q5{color:#ff8000}
+#none{padding:40px 0;font-size:20px}
+footer{padding-block:22px 50px;color:var(--dim);font-size:16px}footer p+p{margin-top:8px}footer a{color:var(--ink);text-decoration:underline}
+@media(max-width:600px){#style div{grid-template-columns:minmax(0,1fr) 5.5em}#style i{grid-column:1/-1;order:3}}
+@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}section ul{margin-top:6px;padding-inline-start:12px;border-inline-start:1px solid var(--line)}}
+</style>
+<script>const whTooltips={colorLinks:true,iconizeLinks:true,renameLinks:false};</script>
+</head><body>
+<header>
+<nav><a href="https://github.com/Necrite82/GearPilot">GearPilot</a><button id="lang" type="button">Deutsch</button></nav>
+<h1 id="title">GearPilot BiS lists</h1>
+<p id="sub">Loading the lists …</p>
+<form id="pick">
+<label><span id="l-tree">Class and talent tree</span><select id="tree"></select></label>
+<fieldset><legend id="l-phase">Phase</legend><label><input type="radio" name="ph" id="ph-pre" value="pre" checked><span id="l-pre">Before raids</span></label><label><input type="radio" name="ph" id="ph-raid" value="raid"><span id="l-raid">With raids</span></label></fieldset>
+<fieldset><legend id="l-side">Faction</legend><label><input type="radio" name="fa" id="fa-h" value="Horde" checked><span>Horde</span></label><label><input type="radio" name="fa" id="fa-a" value="Alliance"><span id="l-alliance">Alliance</span></label></fieldset>
+</form>
+<div id="style"></div>
+</header>
+<main id="list"></main>
+<footer>
+<p id="f1"></p>
+<p id="f2"></p>
+<p id="f3"></p>
+</footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const T={
+en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'Before raids',raid:'With raids',side:'Faction',alliance:'Alliance',lang:'Deutsch',
+ sub:(n,d)=>`Best gear at level 60 from simulated fights. ${n} lists, ${d}.`,later:'This list is still being calculated and follows with the next update.',
+ best:'best',same:'as good',slots:['Head','Neck','Shoulders','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Rings','Trinkets','Main hand','Off hand','Ranged'],
+ offTwo:'Off hand, without a two-hander',relic:{SHAMAN:'Totem',PALADIN:'Libram',DRUID:'Idol',MAGE:'Wand',PRIEST:'Wand',WARLOCK:'Wand'},
+ style:{two:'Two-hand weapon',one:'One hand with shield or held item',dual:'Two one-hand weapons'},wear:'only with',craft:'only made by yourself,',
+ f1:'The percentage is what the whole outfit loses in damage (healing for Restoration Shaman) with that item instead of the best one. Green is better but needs the profession named.',
+ f2:v=>`Calculated with <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP rank items and rare epic world drops are left out. Raid loot is a preview until every boss is known.`,
+ f3:'The same lists are in the game with <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a>. Tooltips by <a href="https://www.wowhead.com/forever">Wowhead</a>.',
+ cls:{SHAMAN:'Shaman',HUNTER:'Hunter',WARRIOR:'Warrior',PALADIN:'Paladin',ROGUE:'Rogue',PRIEST:'Priest',MAGE:'Mage',WARLOCK:'Warlock',DRUID:'Druid'},trees:{},
+ prof:{164:'Blacksmithing',165:'Leatherworking',171:'Alchemy',182:'Herbalism',186:'Mining',197:'Tailoring',202:'Engineering',333:'Enchanting',393:'Skinning',755:'Jewelcrafting',773:'Inscription'}},
+de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
+ sub:(n,d)=>`Beste Ausrüstung auf Stufe 60 aus simulierten Kämpfen. ${n} Listen, ${d}.`,later:'Diese Liste wird noch berechnet und kommt mit dem nächsten Update.',
+ best:'am besten',same:'gleich gut',slots:['Kopf','Hals','Schultern','Rücken','Brust','Handgelenke','Hände','Taille','Beine','Füße','Ringe','Schmuckstücke','Waffenhand','Nebenhand','Distanz'],
+ offTwo:'Nebenhand, falls ohne Zweihänder',relic:{SHAMAN:'Totem',PALADIN:'Buchband',DRUID:'Götze',MAGE:'Zauberstab',PRIEST:'Zauberstab',WARLOCK:'Zauberstab'},
+ style:{two:'Zweihandwaffe',one:'Einhand mit Schild oder Nebenhand',dual:'Zwei Einhandwaffen'},wear:'nur mit',craft:'nur selbst hergestellt,',
+ f1:'Die Prozente sagen, wie viel die ganze Ausrüstung an Schaden (bei Wiederherstellung an Heilung) verliert, wenn du dieses Teil statt des besten trägst. Grün ist besser, geht aber nur mit dem genannten Beruf.',
+ f2:v=>`Berechnet mit <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP-Ranggegenstände und seltene epische Weltbeute sind weggelassen. Schlachtzugsbeute ist eine Vorschau, solange nicht jeder Boss bekannt ist.`,
+ f3:'Dieselben Listen zeigt <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a> im Spiel. Tooltips von <a href="https://www.wowhead.com/forever/de">Wowhead</a>.',
+ cls:{SHAMAN:'Schamane',HUNTER:'Jäger',WARRIOR:'Krieger',PALADIN:'Paladin',ROGUE:'Schurke',PRIEST:'Priester',MAGE:'Magier',WARLOCK:'Hexenmeister',DRUID:'Druide'},
+ trees:{Enhancement:'Verstärkung',Elemental:'Elementar',Restoration:'Wiederherstellung',Arms:'Waffen',Fury:'Furor',Retribution:'Vergeltung','Beast Mastery':'Tierherrschaft',Marksmanship:'Treffsicherheit',Survival:'Überleben',Assassination:'Meucheln',Combat:'Kampf',Subtlety:'Täuschung',Shadow:'Schatten',Arcane:'Arkan',Fire:'Feuer',Frost:'Frost',Affliction:'Gebrechen',Demonology:'Dämonologie',Destruction:'Zerstörung',Balance:'Gleichgewicht','Feral Combat':'Wilder Kampf'},
+ prof:{164:'Schmiedekunst',165:'Lederverarbeitung',171:'Alchimie',182:'Kräuterkunde',186:'Bergbau',197:'Schneiderei',202:'Ingenieurskunst',333:'Verzauberkunst',393:'Kürschnerei',755:'Juwelierskunst',773:'Inschriftenkunde'}}};
+const COLOR={SHAMAN:['#0062c4','#fff'],HUNTER:['#aad372','#16140f'],WARRIOR:['#c69b6d','#16140f'],PALADIN:['#f48cba','#16140f'],ROGUE:['#fff468','#16140f'],PRIEST:['#e9e6df','#16140f'],MAGE:['#3fc7eb','#16140f'],WARLOCK:['#7a79e0','#16140f'],DRUID:['#ff7c0a','#16140f']};
+const SLOTS=[1,2,3,15,5,9,10,6,7,8,11,13,16,17,18];
+let D,lang;
+try{lang=localStorage.getItem('gp-lang')}catch(e){}
+lang=lang||(/^de/i.test(navigator.language)?'de':'en');
+const t=()=>T[lang],val=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const pc=v=>Math.abs(v)<.05?t().same:(v>0?'+':'−')+Math.abs(v).toFixed(1).replace('.',lang==='de'?',':'.')+' %';
+const treeName=e=>t().cls[e.class]+', '+(t().trees[e.tree]||e.tree);
+const link=i=>{const it=D.items[i],own=lang==='de'?it.de:it.name;return `<a class="q${it.quality}" href="https://www.wowhead.com/forever/${lang==='de'?'de/':''}item=${i}"${own?'':' data-wh-rename-link="true"'}>${esc(own||it.name)}</a>`};
+const gate=i=>{const g=D.items[i].gate;return g?`<small>${t()[g[0]]} ${esc(t().prof[g[1]]||g[1])}${g[2]?' '+g[2]:''}</small>`:''};
+const words=()=>{
+ document.documentElement.lang=lang;document.title=t().title;
+ for(const k of['tree','phase','pre','raid','side','alliance'])$('l-'+k).textContent=t()[k];
+ $('lang').textContent=t().lang;$('f1').textContent=t().f1;$('f2').innerHTML=t().f2(D?D.version:'');$('f3').innerHTML=t().f3;
+};
+const draw=()=>{
+ const e=D.trees.find(x=>x.key===$('tree').value),c=COLOR[e.class],fa=val('fa'),l=e.lists[val('ph')+'-'+fa],src=D.items;
+ document.documentElement.style.setProperty('--cls',c[0]);document.documentElement.style.setProperty('--on',c[1]);
+ $('title').textContent=treeName(e);
+ $('sub').textContent=t().sub(D.trees.reduce((n,x)=>n+Object.keys(x.lists).length,0),D.date);
+ if(!l){$('style').innerHTML='';$('list').innerHTML=`<p id="none">${t().later}</p>`;return}
+ const st=Object.entries(l.style).sort((a,b)=>b[1]-a[1]);
+ $('style').innerHTML=st.length<2?'':st.map(([k,v])=>`<div><span>${t().style[k]}</span><i style="width:${Math.max(4,100+v*4)}%"></i><b>${v?pc(v):t().best}</b></div>`).join('');
+ $('list').innerHTML=SLOTS.filter(n=>l.slots[n]).map(n=>{
+  const r=l.slots[n],k=n===11||n===13?2:1;
+  let name=t().slots[SLOTS.indexOf(n)];if(n===18)name=t().relic[e.class]||name;if(n===17&&l.style.two===0)name=t().offTwo;
+  return `<section><h3>${name}</h3><div class="best">${r.slice(0,k).map(([i])=>`<div>${link(i)}<small>${esc((src[i].from[fa]||[])[lang==='de'?1:0]||'')}</small></div>`).join('')}</div><ul>${r.slice(k).map(([i,v])=>`<li><span>${link(i)}${gate(i)}</span><b class="${v>=.05?'up':''}">${pc(v)}</b></li>`).join('')}</ul></section>`}).join('');
+ if(window.$WowheadPower&&$WowheadPower.refreshLinks)$WowheadPower.refreshLinks();else if(window.WH&&WH.Tooltips&&WH.Tooltips.refreshLinks)WH.Tooltips.refreshLinks();
+};
+const options=()=>{const v=$('tree').value;$('tree').innerHTML=D.trees.map(e=>({k:e.key,n:treeName(e)})).sort((a,b)=>a.n.localeCompare(b.n,lang)).map(o=>`<option value="${o.k}">${esc(o.n)}</option>`).join('');if(v)$('tree').value=v};
+const route=()=>{const h=location.hash.slice(1);if(D.trees.some(e=>e.key===h))$('tree').value=h;draw()};
+words();
+$('lang').addEventListener('click',()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('gp-lang',lang)}catch(e){}words();if(D){options();draw()}});
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;words();options();$('tree').value='shaman-enhancement';
+ $('pick').addEventListener('change',v=>{if(v.target.id==='tree')history.replaceState(null,'','#'+v.target.value);draw()});
+ $('pick').addEventListener('submit',v=>v.preventDefault());addEventListener('hashchange',route);route();
+}).catch(()=>{$('sub').textContent='The lists could not be loaded. Please reload the page.'});
+}
+</script>
+<script src="https://wow.zamimg.com/js/tooltips.js"></script>
+</body></html>

@@ -1,6 +1,6 @@
 # Best gear at level 60
 
-21 talent trees, calculated 2026-12-21 with [WoWSims Forever](https://github.com/wowsims/forever) v1.0.106. GearPilot shows the same lists in the game.
+21 talent trees, calculated 2026-12-21 with [WoWSims Forever](https://github.com/wowsims/forever) v1.0.106. GearPilot shows the same lists in the game. The [list website](https://necrite82.github.io/GearPilot/) shows them with Wowhead tooltips, in English and German.
 
 | Talent tree | Before raids, Horde / Alliance | With raids, Horde / Alliance |
 |---|---|---|

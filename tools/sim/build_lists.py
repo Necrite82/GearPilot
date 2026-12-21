@@ -110,7 +110,8 @@ def main():
         (args.out / name).write_text("\n".join(page), encoding="utf-8", newline="\n")
         index.append(f"| [{title}]({name}) | {values[0]} | {values[1]} |")
     text = ["# Best gear at level 60", "",
-            f"{len(index)} talent trees, calculated {date} with [WoWSims Forever](https://github.com/wowsims/forever) {version}. GearPilot shows the same lists in the game.", "",
+            f"{len(index)} talent trees, calculated {date} with [WoWSims Forever](https://github.com/wowsims/forever) {version}. GearPilot shows the same lists in the game. "
+            "The [list website](https://necrite82.github.io/GearPilot/) shows them with Wowhead tooltips, in English and German.", "",
             "| Talent tree | Before raids, Horde / Alliance | With raids, Horde / Alliance |", "|---|---|---|", *index, "",
             "The numbers are damage per second in the simulator (healing for Restoration Shaman), with the raid buffs of its presets. They compare outfits of one tree, not classes with each other.", "",
             "## How the lists are made", "",
