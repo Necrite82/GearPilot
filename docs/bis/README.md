@@ -1,6 +1,6 @@
 # Best gear at level 60
 
-21 talent trees, calculated 2026-12-21 with [WoWSims Forever](https://github.com/wowsims/forever) v1.0.106. GearPilot shows the same lists in the game. The [list website](https://necrite82.github.io/GearPilot/) shows them with Wowhead tooltips, in English and German.
+33 talent trees, calculated 2026-12-21 with [WoWSims Forever](https://github.com/wowsims/forever) v1.0.106. GearPilot shows the same lists in the game. The [list website](https://necrite82.github.io/GearPilot/) shows them with Wowhead tooltips, in English and German.
 
 | Talent tree | Before raids, Horde / Alliance | With raids, Horde / Alliance |
 |---|---|---|
@@ -25,8 +25,20 @@
 | [Warlock – Affliction](warlock-affliction.md) | 766 / 766 | 862 / 862 |
 | [Warlock – Demonology](warlock-demonology.md) | 898 / 898 | 1011 / 1011 |
 | [Warlock – Destruction](warlock-destruction.md) | 853 / later | 962 / later |
+| [Warrior – Protection (survival)](warrior-prot-survival.md) | 57 / 57 | 101 / 101 |
+| [Warrior – Protection (threat)](warrior-prot-threat.md) | 2226 / 2226 | 2472 / 2472 |
+| [Paladin – Protection (survival)](paladin-prot-survival.md) | 24 / 24 | 52 / 52 |
+| [Paladin – Protection (threat)](paladin-prot-threat.md) | 1738 / 1739 | 1903 / 1903 |
+| [Druid – Guardian (survival)](druid-bear-survival.md) | 73 / 73 | 96 / 96 |
+| [Druid – Guardian (threat)](druid-bear-threat.md) | 2129 / 2129 | 2568 / 2568 |
+| [Priest – Holy (long raid fights)](priest-holy-long.md) | 538 / 538 | 598 / 598 |
+| [Priest – Holy (short fights)](priest-holy-short.md) | 903 / 903 | 1027 / 1027 |
+| [Priest – Discipline (long raid fights)](priest-disc-long.md) | 202 / 202 | 215 / 215 |
+| [Priest – Discipline (short fights)](priest-disc-short.md) | 470 / 470 | 514 / 514 |
+| [Paladin – Holy (long raid fights)](paladin-holy-long.md) | 395 / 395 | 469 / 469 |
+| [Paladin – Holy (short fights)](paladin-holy-short.md) | 638 / 638 | 749 / 749 |
 
-The numbers are damage per second in the simulator (healing for Restoration Shaman), with the raid buffs of its presets. They compare outfits of one tree, not classes with each other.
+The numbers are damage per second in the simulator, healing per second for healers, threat per second or 100 / TMI for tanks, with the raid buffs of the WoWSims presets. They compare outfits of one tree, not classes with each other.
 
 ## How the lists are made
 
@@ -34,7 +46,8 @@ The numbers are damage per second in the simulator (healing for Restoration Sham
 - **Every list is checked:** it must not be behind the outfit the WoWSims authors use themselves.
 - **Professions:** items only a profession can wear or make are marked with \* and never part of the best outfit.
 - **Left out:** PvP rank items, rare epic world drops and bonuses for certain places or enemies.
-- **Missing:** Holy Paladin, Holy and Discipline Priest, Restoration Druid and the tanks have no fitting simulation yet.
+- **Tanks** have a list for survival (the fewest damage spikes on WoWSims' raid boss with its healing model, crits and crushing blows included) and one for threat. **Healers** have one for long raid fights, where mana runs short, and one for short fights.
+- Holy Paladin and the priest healers use WoWSims' test builds. **Restoration Druid** has no simulation in WoWSims yet and keeps the ranks by stat weights.
 - Raid loot is a preview as long as not every boss and drop is known.
 
 The scripts are in [tools/sim](../../tools/sim/README.md). The pages are generated with every new calculation, please do not edit them by hand.
