@@ -59,6 +59,31 @@ SPECS = {
     "warlock_demonology": {"class": "WARLOCK", "tree": "Demonology", "weapons": CASTER, "from": "build", "build": "demo_fire_brand"},
     "warlock_destruction": {"class": "WARLOCK", "tree": "Destruction", "weapons": CASTER, "from": "build", "build": "destro"},
 }
+# Tanks and healers get two lists each. Tanks: "survival" ranks by TMI (the damage spikes the healing model cannot
+# catch, lower is better), "threat" by threat per second. Healers: "long" is a 6 minute raid fight where mana runs
+# short, "short" a 90 second fight where it does not.
+TANKS = {
+    "warrior_prot": {"class": "WARRIOR", "tree": "Protection", "weapons": ["one"], "melee": True, "from": "tank"},
+    "paladin_prot": {"class": "PALADIN", "tree": "Protection", "weapons": ["one"], "melee": True, "from": "siml", "base": "paladin/protection/defaults.siml",
+                     "gear": {"pre": "paladin/protection/gear_sets/default.gear.siml", "raid": "paladin/protection/gear_sets/balanced_bis.gear.siml"}},
+    "druid_bear": {"class": "DRUID", "tree": "Guardian", "weapons": ["two"], "from": "tank"},
+}
+HEALERS = {
+    "priest_holy": {"class": "PRIEST", "tree": "Holy", "from": "healer", "build": "priest/healer/builds/holy_testing.build.json",
+                    "gear": "priest/healer/gear_sets/preraid.gear.json", "talents": "HolyTalents"},
+    "priest_disc": {"class": "PRIEST", "tree": "Discipline", "from": "healer", "build": "priest/healer/builds/disc_testing.build.json",
+                    "gear": "priest/healer/gear_sets/preraid.gear.json", "talents": "DiscTalents"},
+    "paladin_holy": {"class": "PALADIN", "tree": "Holy", "from": "healer", "build": "paladin/holy/builds/holy_testing.build.json",
+                     "gear": "paladin/holy/gear_sets/default.gear.json", "talents": "HolyTalents"},
+}
+for _key, _spec in TANKS.items():
+    for _goal, _metric in (("survival", "tmi"), ("threat", "threat")):
+        SPECS[f"{_key}_{_goal}"] = _spec | {"goal": _goal, "metric": _metric, "tank": True}
+for _key, _spec in HEALERS.items():
+    for _goal, _seconds in (("long", 360), ("short", 90)):
+        SPECS[f"{_key}_{_goal}"] = _spec | {"goal": _goal, "heal": True, "seconds": _seconds, "weapons": CASTER}
+# the healing Ancient of Decay's tanks receive, WoWSims' "Raid Target" preset for every tank spec
+TANK_HEALING = {"hps": 550, "cadenceSeconds": 0.63, "cadenceVariation": 1.45, "absorbFrac": 0.033, "burstWindow": 6, "inspirationUptime": 0.53}
 PALLY = {"greaterBlessingOfKings": True, "greaterBlessingOfWisdom": 1}
 MIGHT = {"greaterBlessingOfKings": True, "greaterBlessingOfMight": 1}
 CASTER_BUFFS = {"arcaneIntellect": True, "markOfTheWild": True, "powerWordFortitude": True, "prayerOfSpirit": True, "moonkinAura": True}
@@ -157,6 +182,57 @@ def from_ts(key):
     raise KeyError(key)
 
 
+def raid_target(seconds=180):
+    """the default boss of WoWSims, with his melee: the healer builds carry it whole"""
+    base = read("priest/healer/builds/holy_testing.build.json")["encounter"]
+    base["duration"] = seconds
+    return base
+
+
+def tank(key):
+    """warrior and bear tanks keep their setups in presets.ts: written out here"""
+    common = {"reactionTimeMs": 150, "reactionTimeMaxMs": 350, "healingModel": TANK_HEALING, "inFrontOfTarget": True}
+    if key.startswith("warrior"):
+        offensive = SPECS[key]["goal"] == "threat"
+        player = {"class": "ClassWarrior", "protectionWarrior": {"options": {"classOptions": {"queueDelay": 250, "startingRage": 0, "useBattleShout": True,
+                                                                                               "defaultStance": "WarriorStanceDefensive", "stanceSnapshot": True}}},
+                  "talentsString": "3-0505000501-050032120331021351" if offensive else "04-05050005-050530120301021351",
+                  "rotation": read("warrior/protection/apls/default.apl.json"), "buffs": MIGHT, "distanceFromTarget": 0,
+                  "profession1": "Engineering", "profession2": "Blacksmithing",
+                  "consumables": ids(flaskId="FlaskOfNaturalPrecision", foodId="SmokedDesertDumplings", conjuredId="MajorHealthstone9421",
+                                     explosiveId="SAFTCleverDynamite", mhImbueId="DenseWeightstone", offensivePotId="MajorFrenzyPotion",
+                                     extraIds=["GoblinSapperCharge", "RumseyRum", "JujuPower", "JujuMight", "BoglingRoot", "ROIDS", "DragonbreathChili"],
+                                     elixirIds=["ElixirOfTheMongoose", "GiftOfArthas", "ElixirOfGreaterFortitude", "ElixirOfGreaterDefense"])}
+        kind = "offensive" if offensive else "balanced"
+        gear = {"pre": items_of(read(f"warrior/protection/gear_sets/prebis_{kind}.gear.json")), "raid": items_of(read(f"warrior/protection/gear_sets/bis_{kind}.gear.json"))}
+        buffs = {"powerWordFortitude": True, "markOfTheWild": True, "strengthOfEarthTotem": 1, "graceOfAirTotem": 1, "leaderOfThePack": True, "windfuryTotem": True}
+        debuffs = {"sunderArmor": True, "faerieFire": True, "curseOfRecklessness": True, "giftOfArthas": True}
+    else:
+        player = {"class": "ClassDruid", "feralBearDruid": {"options": {"startingRage": 0, "assumeBleedActive": True}}, "talentsString": "-50230332123110125511-055",
+                  "rotation": siml("druid/feralbear/apls/adaptive.apl.siml"), "buffs": MIGHT, "distanceFromTarget": 25,
+                  "profession1": "Engineering", "profession2": "Blacksmithing",
+                  "consumables": ids(flaskId="FlaskOfNaturalPrecision", foodId="SavoryTurtleStew", conjuredId="MajorHealthstone9421",
+                                     defensivePotId="GreaterStoneshieldPotion", offensivePotId="MightyRagePotion",
+                                     extraIds=["GoblinSapperCharge", "JujuMight", "LungJuiceCocktail", "JujuPower", "RumseyRumBlackLabel"],
+                                     elixirIds=["GiftOfArthas", "ElixirOfThePhalanx", "ElixirOfTheMongoose", "TrollsBloodElixir"])}
+        gear = {"raid": items_of(siml("druid/feralbear/gear_sets/bear.gear.siml"))}
+        buffs = {"arcaneIntellect": True, "prayerOfSpirit": True, "markOfTheWild": True, "powerWordFortitude": True, "strengthOfEarthTotem": 1,
+                 "graceOfAirTotem": 1, "windfuryTotem": True, "battleShout": 1}
+        debuffs = {"sunderArmor": True, "faerieFire": True, "curseOfRecklessness": True}
+    return {"player": player | common, "raidBuffs": buffs, "debuffs": debuffs, "encounter": raid_target(), "gear": gear}
+
+
+def healer(key):
+    """the healers' test builds of WoWSims, with the talents and gear of their presets"""
+    spec = SPECS[key]
+    data = read(spec["build"])
+    text = source(spec["build"].split("/builds/")[0] + "/presets.ts").read_text(encoding="utf-8")
+    data["player"]["talentsString"] = re.search(spec["talents"] + r" = .*?talentsString: '([\d-]+)'", text, re.S).group(1)
+    data["gear"] = {"pre": items_of(read(spec["gear"]))}
+    data["encounter"]["duration"] = spec["seconds"]
+    return data
+
+
 def restoration_shaman():
     """WoWSims keeps only talents, consumables and a rotation for the healing shaman"""
     data = siml("shaman/elemental/defaults.siml")
@@ -190,13 +266,20 @@ def load(key):
         data["gear"] = gear
     elif spec["from"] == "ts":
         data = from_ts(key)
+    elif spec["from"] == "tank":
+        data = tank(key)
+    elif spec["from"] == "healer":
+        data = healer(key)
     elif spec["from"] == "build":
         data = read(f"warlock/dps/builds/{spec['build']}.build.json")
         data["encounter"] = encounter()
         data["gear"] = {"raid": items_of(data)}
     else:
         data = restoration_shaman()
-    if spec.get("heal"):
+    if spec.get("tank") and spec["from"] == "siml":
+        data["encounter"] = raid_target()
+        data["player"].setdefault("healingModel", TANK_HEALING)
+    if spec.get("heal") and spec["from"] != "healer":
         data["encounter"] = encounter(300)
     data["encounter"].pop("areaTypes", None)
     for target in data["encounter"]["targets"]:

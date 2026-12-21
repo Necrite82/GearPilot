@@ -72,9 +72,10 @@ en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'
  best:'best',same:'as good',slots:['Head','Neck','Shoulders','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Rings','Trinkets','Main hand','Off hand','Ranged'],
  offTwo:'Off hand, without a two-hander',relic:{SHAMAN:'Totem',PALADIN:'Libram',DRUID:'Idol',MAGE:'Wand',PRIEST:'Wand',WARLOCK:'Wand'},
  style:{two:'Two-hand weapon',one:'One hand with shield or held item',dual:'Two one-hand weapons'},wear:'only with',craft:'only made by yourself,',
- f1:'The percentage is what the whole outfit loses in damage (healing for Restoration Shaman) with that item instead of the best one. Green is better but needs the profession named.',
+ f1:'The percentage is what the whole outfit loses with that item instead of the best one: damage, healing for healers, threat or survival for tanks. Green is better but needs the profession named.',
  f2:v=>`Calculated with <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP rank items and rare epic world drops are left out. Raid loot is a preview until every boss is known.`,
  f3:'The same lists are in the game with <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a>. Tooltips by <a href="https://www.wowhead.com/forever">Wowhead</a>.',
+ goals:{survival:'Survival',threat:'Threat',long:'Long fights',short:'Short fights'},
  cls:{SHAMAN:'Shaman',HUNTER:'Hunter',WARRIOR:'Warrior',PALADIN:'Paladin',ROGUE:'Rogue',PRIEST:'Priest',MAGE:'Mage',WARLOCK:'Warlock',DRUID:'Druid'},trees:{},
  prof:{164:'Blacksmithing',165:'Leatherworking',171:'Alchemy',182:'Herbalism',186:'Mining',197:'Tailoring',202:'Engineering',333:'Enchanting',393:'Skinning',755:'Jewelcrafting',773:'Inscription'}},
 de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
@@ -82,11 +83,12 @@ de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:
  best:'am besten',same:'gleich gut',slots:['Kopf','Hals','Schultern','Rücken','Brust','Handgelenke','Hände','Taille','Beine','Füße','Ringe','Schmuckstücke','Waffenhand','Nebenhand','Distanz'],
  offTwo:'Nebenhand, falls ohne Zweihänder',relic:{SHAMAN:'Totem',PALADIN:'Buchband',DRUID:'Götze',MAGE:'Zauberstab',PRIEST:'Zauberstab',WARLOCK:'Zauberstab'},
  style:{two:'Zweihandwaffe',one:'Einhand mit Schild oder Nebenhand',dual:'Zwei Einhandwaffen'},wear:'nur mit',craft:'nur selbst hergestellt,',
- f1:'Die Prozente sagen, wie viel die ganze Ausrüstung an Schaden (bei Wiederherstellung an Heilung) verliert, wenn du dieses Teil statt des besten trägst. Grün ist besser, geht aber nur mit dem genannten Beruf.',
+ f1:'Die Prozente sagen, wie viel die ganze Ausrüstung verliert, wenn du dieses Teil statt des besten trägst: Schaden, bei Heilern Heilung, bei Tanks Bedrohung oder Überleben. Grün ist besser, geht aber nur mit dem genannten Beruf.',
  f2:v=>`Berechnet mit <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP-Ranggegenstände und seltene epische Weltbeute sind weggelassen. Schlachtzugsbeute ist eine Vorschau, solange nicht jeder Boss bekannt ist.`,
  f3:'Dieselben Listen zeigt <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a> im Spiel. Tooltips von <a href="https://www.wowhead.com/forever/de">Wowhead</a>.',
+ goals:{survival:'Überleben',threat:'Bedrohung',long:'Lange Kämpfe',short:'Kurze Kämpfe'},
  cls:{SHAMAN:'Schamane',HUNTER:'Jäger',WARRIOR:'Krieger',PALADIN:'Paladin',ROGUE:'Schurke',PRIEST:'Priester',MAGE:'Magier',WARLOCK:'Hexenmeister',DRUID:'Druide'},
- trees:{Enhancement:'Verstärkung',Elemental:'Elementar',Restoration:'Wiederherstellung',Arms:'Waffen',Fury:'Furor',Retribution:'Vergeltung','Beast Mastery':'Tierherrschaft',Marksmanship:'Treffsicherheit',Survival:'Überleben',Assassination:'Meucheln',Combat:'Kampf',Subtlety:'Täuschung',Shadow:'Schatten',Arcane:'Arkan',Fire:'Feuer',Frost:'Frost',Affliction:'Gebrechen',Demonology:'Dämonologie',Destruction:'Zerstörung',Balance:'Gleichgewicht','Feral Combat':'Wilder Kampf'},
+ trees:{Enhancement:'Verstärkung',Elemental:'Elementar',Restoration:'Wiederherstellung',Arms:'Waffen',Fury:'Furor',Retribution:'Vergeltung',Protection:'Schutz',Holy:'Heilig',Discipline:'Disziplin',Guardian:'Bär','Beast Mastery':'Tierherrschaft',Marksmanship:'Treffsicherheit',Survival:'Überleben',Assassination:'Meucheln',Combat:'Kampf',Subtlety:'Täuschung',Shadow:'Schatten',Arcane:'Arkan',Fire:'Feuer',Frost:'Frost',Affliction:'Gebrechen',Demonology:'Dämonologie',Destruction:'Zerstörung',Balance:'Gleichgewicht','Feral Combat':'Wilder Kampf'},
  prof:{164:'Schmiedekunst',165:'Lederverarbeitung',171:'Alchimie',182:'Kräuterkunde',186:'Bergbau',197:'Schneiderei',202:'Ingenieurskunst',333:'Verzauberkunst',393:'Kürschnerei',755:'Juwelierskunst',773:'Inschriftenkunde'}}};
 const COLOR={SHAMAN:['#0062c4','#fff'],HUNTER:['#aad372','#16140f'],WARRIOR:['#c69b6d','#16140f'],PALADIN:['#f48cba','#16140f'],ROGUE:['#fff468','#16140f'],PRIEST:['#e9e6df','#16140f'],MAGE:['#3fc7eb','#16140f'],WARLOCK:['#7a79e0','#16140f'],DRUID:['#ff7c0a','#16140f']};
 const SLOTS=[1,2,3,15,5,9,10,6,7,8,11,13,16,17,18];
@@ -95,7 +97,7 @@ try{lang=localStorage.getItem('gp-lang')}catch(e){}
 lang=lang||(/^de/i.test(navigator.language)?'de':'en');
 const t=()=>T[lang],val=n=>document.querySelector(`input[name=${n}]:checked`).value;
 const pc=v=>Math.abs(v)<.05?t().same:(v>0?'+':'−')+Math.abs(v).toFixed(1).replace('.',lang==='de'?',':'.')+' %';
-const treeName=e=>t().cls[e.class]+', '+(t().trees[e.tree]||e.tree);
+const treeName=e=>t().cls[e.class]+', '+(t().trees[e.tree]||e.tree)+(e.goal?' · '+t().goals[e.goal]:'');
 const link=i=>{const it=D.items[i],own=lang==='de'?it.de:it.name;return `<a class="q${it.quality}" href="https://www.wowhead.com/forever/${lang==='de'?'de/':''}item=${i}"${own?'':' data-wh-rename-link="true"'}>${esc(own||it.name)}</a>`};
 const gate=i=>{const g=D.items[i].gate;return g?`<small>${t()[g[0]]} ${esc(t().prof[g[1]]||g[1])}${g[2]?' '+g[2]:''}</small>`:''};
 const words=()=>{

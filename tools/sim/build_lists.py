@@ -18,6 +18,7 @@ PHASES = {"pre": "Before raids", "raid": "With raids"}
 STYLES = {"two": "two-hand weapon", "one": "one hand with shield or held item", "dual": "two one-hand weapons"}
 PROFESSIONS = {1: "Alchemy", 2: "Blacksmithing", 3: "Enchanting", 4: "Engineering", 5: "Herbalism", 6: "Inscription",
                7: "Jewelcrafting", 8: "Leatherworking", 9: "Mining", 10: "Skinning", 11: "Tailoring"}
+GOALS = {"survival": "survival", "threat": "threat", "long": "long raid fights", "short": "short fights"}
 STANDING = {4: "Neutral", 5: "Friendly", 6: "Honored", 7: "Revered", 8: "Exalted"}
 
 
@@ -92,8 +93,9 @@ def main():
         sides = [side for side in ("Horde", "Alliance") if all(files[phase, side].exists() for phase in PHASES)]
         if not sides:
             continue
-        title = f"{spec['class'].title()} – {spec['tree']}"
-        unit = "healing" if spec.get("heal") else "damage"
+        title = f"{spec['class'].title()} – {spec['tree']}" + (f" ({GOALS[spec['goal']]})" if spec.get("goal") else "")
+        unit = {"tmi": "survival (100 / TMI, the damage spikes the healers cannot catch)", "threat": "threat"}.get(spec.get("metric")) or (
+            "healing" if spec.get("heal") else "damage")
         page = [f"# {title}", "", f"Best gear at level 60 from simulated fights with WoWSims Forever {version}, {date}. "
                 f"The percentage is what the whole outfit loses in {unit} with that item. \\* needs a profession. "
                 "[All lists and how they are made](README.md)", ""]
@@ -113,13 +115,15 @@ def main():
             f"{len(index)} talent trees, calculated {date} with [WoWSims Forever](https://github.com/wowsims/forever) {version}. GearPilot shows the same lists in the game. "
             "The [list website](https://necrite82.github.io/GearPilot/) shows them with Wowhead tooltips, in English and German.", "",
             "| Talent tree | Before raids, Horde / Alliance | With raids, Horde / Alliance |", "|---|---|---|", *index, "",
-            "The numbers are damage per second in the simulator (healing for Restoration Shaman), with the raid buffs of its presets. They compare outfits of one tree, not classes with each other.", "",
+            "The numbers are damage per second in the simulator, healing per second for healers, threat per second or 100 / TMI for tanks, with the raid buffs of the WoWSims presets. "
+            "They compare outfits of one tree, not classes with each other.", "",
             "## How the lists are made", "",
             "- **Whole outfits fight**, not single items. Hit caps, set bonuses and item effects count as far as the simulator knows them.",
             "- **Every list is checked:** it must not be behind the outfit the WoWSims authors use themselves.",
             "- **Professions:** items only a profession can wear or make are marked with \\* and never part of the best outfit.",
             "- **Left out:** PvP rank items, rare epic world drops and bonuses for certain places or enemies.",
-            "- **Missing:** Holy Paladin, Holy and Discipline Priest, Restoration Druid and the tanks have no fitting simulation yet.",
+            "- **Tanks** have a list for survival (the fewest damage spikes on WoWSims' raid boss with its healing model, crits and crushing blows included) and one for threat. **Healers** have one for long raid fights, where mana runs short, and one for short fights.",
+            "- Holy Paladin and the priest healers use WoWSims' test builds. **Restoration Druid** has no simulation in WoWSims yet and keeps the ranks by stat weights.",
             "- Raid loot is a preview as long as not every boss and drop is known.", "",
             "The scripts are in [tools/sim](../../tools/sim/README.md). The pages are generated with every new calculation, please do not edit them by hand.", ""]
     (args.out / "README.md").write_text("\n".join(text), encoding="utf-8", newline="\n")

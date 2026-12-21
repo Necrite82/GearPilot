@@ -750,6 +750,20 @@ local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn
 weaponPool.when = function() return GP.settings.views.gear == "weapons" end
 segmentPill({ "bis" }, "Talent group", 80, { {1,"Build 1"}, {2,"Build 2"} }, "bisGroup", 1)
 segmentPill({ "bis" }, "BIS for", 96, { { "now", "Your range" }, { "preraid", "60 pre-raid" }, { "raid", "60 with raids" } }, "bisPhase", "now")
+-- tanks and healers: which of their two simulated lists
+local function bisGoals()
+    if Bis.Plan(Bis.Group()).phase == "now" or not GP.Sim then return nil end
+    local player = GP.Player()
+    local profile = GP.Profiles.Groups(player)[Bis.Group()]
+    if not profile and Bis.Group() == GP.Profiles.ActiveGroup() then profile = GP.Profiles.Active(player) end
+    return profile and GP.Sim.Goals(player.class, profile.bisSpec)
+end
+segmentPill({ "bis" }, "List", 96, { { "survival", "Survival" }, { "threat", "Threat" } }, "tankGoal", "survival").when = function()
+    return select(2, bisGoals()) == "tank"
+end
+segmentPill({ "bis" }, "List", 96, { { "long", "Long fights" }, { "short", "Short fights" } }, "healGoal", "long").when = function()
+    return select(2, bisGoals()) == "heal"
+end
 segmentPill({ "bis", "upgrades" }, "Scoring", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "scoring", "gearpilot")
 segmentPill({ "bis" }, "Sort", 98, { {"slot","Slot"}, {"gain","Upgrade"} }, "bisSort", "slot")
 actionPill({ "bis" }, "Slots", 132, {
@@ -2253,7 +2267,9 @@ function U.ShowBis(data)
     end
     local simulated=data.profile and GP.Sim and Bis.Plan(data.group).phase~="now" and GP.Sim.Has(data.player.class,data.profile.bisSpec,data.player.faction)
     if data.profile then
-        detailLine("GameFontHighlightSmall",simulated and L("Simulated fights · WoWSims Forever %s · %s"):format(GP.SimRanks.version,GP.SimRanks.date)
+        local goal=simulated and GP.Sim.Goal(data.player.class,data.profile.bisSpec)
+        local goals={survival="Survival",threat="Threat",long="Long fights",short="Short fights"}
+        detailLine("GameFontHighlightSmall",simulated and L("Simulated fights · WoWSims Forever %s · %s"):format(GP.SimRanks.version,GP.SimRanks.date)..(goal and " · "..L(goals[goal]) or "")
             or Bis.Plan(data.group).phase~="now" and L("Estimated by stat weights").." · "..GP.Profiles.ScoringLabel(data.profile)
             or GP.Profiles.ScoringLabel(data.profile),C.muted)
     end

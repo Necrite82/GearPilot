@@ -76,7 +76,8 @@ def main():
     out = {"date": made.read_text().strip() if made.exists() else str(datetime.date.today()),
            "version": (folder / "version.txt").read_text().strip(), "trees": [], "items": {}}
     for key, spec in SPECS.items():
-        tree = {"key": key.replace("_", "-"), "class": spec["class"], "tree": spec["tree"], "heal": bool(spec.get("heal")), "lists": {}}
+        tree = {"key": key.replace("_", "-"), "class": spec["class"], "tree": spec["tree"], "goal": spec.get("goal"), "metric": spec.get("metric") or
+                ("hps" if spec.get("heal") else "dps"), "lists": {}}
         for side, number in SIDES.items():
             for phase in PHASES:
                 path = args.results / f"{key}_{phase}_{side}.json"

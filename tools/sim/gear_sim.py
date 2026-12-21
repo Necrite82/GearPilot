@@ -78,7 +78,9 @@ for outfit in settings["gear"].values():
             enchants.setdefault(group, entry["enchant"])
 enchants.setdefault("one", 1900 if spec.get("melee") else 8217)
 enchants.setdefault("two", 1900 if spec.get("melee") else 7662)
-METRIC = "hps" if spec.get("heal") else "dps"
+METRIC = spec.get("metric") or ("hps" if spec.get("heal") else "dps")
+if spec.get("tank"):
+    STATS = STATS | {"STA": (2, 40), "DEF": (22, 30), "BV": (24, 30), "DODGE": (25, 30), "PARRY": (26, 30), "ARMOR": (27, 400)}
 
 cache = {}
 tmp = Path(tempfile.mkdtemp(prefix="sim_", dir=HERE))
@@ -108,6 +110,10 @@ def sim(outfit, iterations, bonus=None):
     request = {"raid": {"parties": [{"players": [player], "buffs": settings.get("partyBuffs", {})}] + [{}] * 4,
                         "buffs": settings.get("raidBuffs", {}), "debuffs": settings.get("debuffs", {}), "targetDummies": 9 if spec.get("heal") else 0},
                "encounter": settings["encounter"], "simOptions": {"iterations": iterations, "randomSeed": "4711"}, "type": "SimTypeIndividual"}
+    if spec.get("tank"):
+        request["raid"]["tanks"] = [{"type": "Player", "index": 0}]
+    if settings.get("healingSettings"):
+        request["raid"]["healingSettings"] = settings["healingSettings"]
     name = tmp / f"{abs(hash(key))}.json"
     name.write_text(json.dumps(request))
     done = subprocess.run([str(specs.binary()), "sim", "--infile", str(name)], capture_output=True, env=env,
@@ -115,7 +121,7 @@ def sim(outfit, iterations, bonus=None):
     name.unlink(missing_ok=True)
     try:
         data = json.loads(done.stdout)
-        value = data["raidMetrics"][METRIC]["avg"] if not data.get("error") else -1
+        value = score(data) if not data.get("error") else -1
         if data.get("error"):
             print("SIM ERROR", str(data["error"])[:300], flush=True)
     except (ValueError, KeyError):
@@ -123,6 +129,14 @@ def sim(outfit, iterations, bonus=None):
         value = -1
     cache[key] = value
     return value
+
+
+def score(data):
+    """bigger is better: damage, healing or threat per second; for TMI, where less is better, 100 / TMI"""
+    if METRIC not in ("tmi", "threat"):
+        return data["raidMetrics"][METRIC]["avg"]
+    value = data["raidMetrics"]["parties"][0]["players"][0][METRIC]["avg"]
+    return 100 / max(value, .01) if METRIC == "tmi" else value
 
 
 def points(item, weights, hit=1.0):
@@ -334,7 +348,8 @@ def main():
     if args.check:
         values = {name: round(sim(outfit, 500), 1) for name, outfit in presets.items()}
         print(SPEC, values)
-        return 0 if values and min(values.values()) > 300 else 1
+        # 100 / TMI is small, damage, healing and threat are not
+        return 0 if values and min(values.values()) > (1 if METRIC == "tmi" else 100) else 1
     with ThreadPoolExecutor(args.workers) as pool:
         base = next(iter([o for k, o in presets.items() if k == PHASE] or presets.values()))
         zero = sim(base, 8000)
