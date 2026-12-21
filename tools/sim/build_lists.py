@@ -89,7 +89,8 @@ def main():
     index = []
     for key, spec in SPECS.items():
         files = {(phase, side): args.results / f"{key}_{phase}_{side}.json" for phase in PHASES for side in ("Horde", "Alliance")}
-        if not all(path.exists() for path in files.values()):
+        sides = [side for side in ("Horde", "Alliance") if all(files[phase, side].exists() for phase in PHASES)]
+        if not sides:
             continue
         title = f"{spec['class'].title()} – {spec['tree']}"
         unit = "healing" if spec.get("heal") else "damage"
@@ -98,12 +99,13 @@ def main():
                 "[All lists and how they are made](README.md)", ""]
         values = []
         for phase, label in PHASES.items():
-            both = {side: json.loads(files[phase, side].read_text()) for side in ("Horde", "Alliance")}
+            both = {side: json.loads(files[phase, side].read_text()) for side in sides}
             tables = {side: table(both[side], spec, names, gates, 2 if side == "Horde" else 1) for side in both}
-            values.append(" / ".join(f"{max(both[side][w]['dps'] for w in spec['weapons']):.0f}" for side in both))
+            values.append(" / ".join(f"{max(both[side][w]['dps'] for w in spec['weapons']):.0f}" if side in both else "later"
+                                     for side in ("Horde", "Alliance")))
             page += [f"## {label}", ""]
-            for side in both:
-                page += [f"### {side}", "", *tables[side], ""]
+            for side in ("Horde", "Alliance"):
+                page += [f"### {side}", "", *(tables[side] if side in tables else ["Still being calculated, it follows with the next update."]), ""]
         name = key.replace("_", "-") + ".md"
         (args.out / name).write_text("\n".join(page), encoding="utf-8", newline="\n")
         index.append(f"| [{title}]({name}) | {values[0]} | {values[1]} |")
