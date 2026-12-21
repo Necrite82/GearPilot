@@ -81,6 +81,36 @@ function Sim.Slot(class, spec, faction, phase, slot, professions)
     return list, lists.style
 end
 
+local function lists(class, spec, faction, phase)
+    local found = tree(class, spec)
+    return found and found[faction] and found[faction][PHASES[phase] or phase]
+end
+
+-- Enchants measured in the simulated outfit: { { key = key of Data/Enchants.lua, loss = percent }, ... }, best first.
+function Sim.Enchants(class, spec, faction, phase, slot)
+    local data = lists(class, spec, faction, phase)
+    local flat = data and data.enchants and data.enchants[slot]
+    if not flat then return nil end
+    local list = {}
+    for i = 1, #flat, 2 do list[#list + 1] = { key = flat[i], loss = -flat[i + 1] } end
+    return list
+end
+
+-- Consumables per kind (flask, food, elixirs, extras, mainHand, potion, ...): { { id, change in percent }, ... }.
+-- Elixirs and extras stack, their change is what each adds on its own; the other kinds hold one and lose against the best.
+Sim.CONSUMABLE_KINDS = { "flask", "elixirs", "food", "extras", "mainHand", "mainHandImbue", "offHand", "offHandImbue", "potion",
+    "resourcePotion", "defensivePotion", "explosive", "conjured" }
+function Sim.Consumables(class, spec, faction, phase)
+    local data = lists(class, spec, faction, phase)
+    if not (data and data.consumables) then return nil end
+    local out = {}
+    for kind, flat in pairs(data.consumables) do
+        out[kind] = {}
+        for i = 1, #flat, 2 do out[kind][#out[kind] + 1] = { id = flat[i], change = flat[i + 1] } end
+    end
+    return out
+end
+
 Sim.CLOSE = .5 -- percent of the whole outfit that still counts as equally good
 -- Item -> rank rows as in Data/BiSRanks.lua: { profile, slot, rank before raids, rank with raids }.
 local index, indexKey

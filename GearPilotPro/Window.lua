@@ -386,7 +386,7 @@ local AREAS = {
         { "To go", "dungeons", "views.dungeons", "togo" }, { "Raids", "raids" } } },
     { key = "equipment", label = "Equipment", subs = {
         { "Equipped", "gear", "views.gear", "paper" }, { "Weapon setup", "gear", "views.gear", "weapons" },
-        { "Enchants", "gear", "views.gear", "enchants" },
+        { "Enchants", "gear", "views.gear", "enchants" }, { "Consumables", "gear", "views.gear", "consumables" },
         { "BiS", "bis" }, { "Wishlist", "wishlist" } } },
     { key = "endgame", label = "Endgame", subs = {
         { "Progress", "endgame", "views.endgame", "progress" }, { "Access quests", "endgame", "views.endgame", "access" },
@@ -401,7 +401,7 @@ local function subActive(sub)
     if GP.settings.page ~= sub[2] then return false end
     if not sub[3] then return true end
     local value = setting(sub[3]) or viewDefaults[sub[3]]
-    if sub[3] == "views.gear" and value ~= "weapons" and value ~= "enchants" then value = "paper" end
+    if sub[3] == "views.gear" and value ~= "weapons" and value ~= "enchants" and value ~= "consumables" then value = "paper" end
     return value == sub[4]
 end
 -- Area of the open page; the area you are in wins when a page belongs to two (Raids).
@@ -744,7 +744,7 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
 })
 routeActions.when = function() return routeView() == "route" end
 routeActions.always = true -- Go, tracker and map are what the page is for
-segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" }, { "enchants", "Enchants" } },
+segmentPill({ "gear" }, "View", 110, { { "worn", "Equipped" }, { "weapons", "Weapon setup" }, { "enchants", "Enchants" }, { "consumables", "Consumables" } },
     "views.gear", "worn").subView = true
 local weaponPool = segmentPill({ "gear" }, "Weapons from", 110, { { "own", "Worn & bags" }, { "all", "All sources" } }, "weaponPool", "own")
 weaponPool.when = function() return GP.settings.views.gear == "weapons" end
@@ -3386,11 +3386,15 @@ local function enchantSection(slot, item, profile)
     local now = info.effect == 0 and L("none") or info.known and A.Name(info.known.entry) or L("an enchant GearPilot does not know")
     detailLine("GameFontHighlightSmall", (L("Now: %s")):format(now), info.state == "best" and C.green or C.gold)
     detailLine("GameFontDisableSmall", L(ENCHANT_STATE[info.state] or ""), C.muted)
+    if info.best.simulated then
+        detailLine("GameFontDisableSmall", L("Measured in the simulated outfit of your talent tree."), C.muted)
+    end
     local faction = GP.Player().faction
     for i, row in ipairs(info.ranked) do
         local entry = row.entry
         local worn = entry.effect == info.effect and ("  |cff6fd38a" .. L("on it") .. "|r") or ""
-        detailLine("GameFontHighlightSmall", (i == 1 and (L("Best") .. ": ") or "") .. A.Name(entry) .. worn,
+        local loss = row.simulated and i > 1 and ("  |cff9dabb8" .. U.LossText(row.loss) .. "|r") or ""
+        detailLine("GameFontHighlightSmall", (i == 1 and (L("Best") .. ": ") or "") .. A.Name(entry) .. worn .. loss,
             i == 1 and C.gold or C.text, 4)
         detailLine("GameFontDisableSmall", enchantStats(entry), C.muted, 16)
         for _, line in ipairs(A.Sources(entry, faction)) do detailLine("GameFontDisableSmall", line, C.muted, 16) end
@@ -3437,6 +3441,52 @@ local function enchantData(equipped, profile)
     list.upgradeCount = open
     return list, false, {}, "enchants"
 end
+
+-- Consumables page: the best of each kind for the simulated outfit of the build's tree at level 60.
+local CONSUMABLE_NAMES = { flask = "Flask", elixirs = "Elixirs", food = "Food", extras = "More buffs", mainHand = "Main hand: stone or oil",
+    mainHandImbue = "Main hand: poison or stone", offHand = "Off hand: stone or oil", offHandImbue = "Off hand: poison or stone",
+    potion = "Potion in the fight", resourcePotion = "Mana or rage potion", defensivePotion = "Defensive potion", explosive = "Explosive",
+    conjured = "Rune or healthstone" }
+U.CONSUMABLE_NAMES = CONSUMABLE_NAMES
+function U.ConsumablePhase()
+    local ok, plan = pcall(function() return Bis.Plan(Bis.Group()) end)
+    return ok and plan and plan.phase == "raid" and "raid" or "pre"
+end
+function U.ConsumableData(profile, player)
+    local list = {}
+    local spec = profile and profile.bisSpec
+    local all = spec and GP.Sim and (player.level or 0) >= 60 and GP.Sim.Consumables(player.class, spec, player.faction, U.ConsumablePhase())
+    if not all then
+        local text = (player.level or 0) < 60 and "Consumables are measured for level 60." or
+            spec and "No simulated list for this talent tree yet." or "Activate this build once to read its talents."
+        return list, false, { message = L(text) }, "consumables"
+    end
+    for _, kind in ipairs(GP.Sim.CONSUMABLE_KINDS) do
+        local rows = all[kind]
+        if rows and rows[1] then
+            list[#list + 1] = { key = "consumable:" .. kind, kind = kind, rows = rows, item = GP.ItemData(rows[1].id) }
+        end
+    end
+    return list, false, {}, "consumables"
+end
+local function stacks(kind) return kind == "elixirs" or kind == "extras" end
+local function showConsumables(found)
+    local kind = found.kind
+    showHead(found.item and found.item.icon, L(CONSUMABLE_NAMES[kind] or kind), found.item and found.item.name, found.item and found.item.link)
+    detailLine("GameFontDisableSmall", stacks(kind) and L("Each adds this on its own. They stack unless two give the same buff.")
+        or L("The best first, the others with what the outfit loses against it."), C.muted)
+    local cp = GP.CraftPilot()
+    for i, row in ipairs(found.rows) do
+        local item = GP.ItemData(row.id)
+        local value = stacks(kind) and U.GainText(row.change) or (i == 1 and L("Best") or U.LossText(-row.change))
+        itemLine(item, i == 1 and L("Recommended") or "", value, i == 1 and C.green or C.muted)
+        if cp and cp.OpenItemInDB then
+            tools({ { L("Recipe and source in CraftPilot"), function() pcall(cp.OpenItemInDB, cp, row.id) end, 220 } })
+        end
+    end
+    detailLine("GameFontDisableSmall", L("Measured in the simulated outfit of your talent tree."), C.muted)
+end
+U.ShowConsumables = showConsumables
 
 -- Details of the Endgame pages.
 local function showEndgame(data)
@@ -3610,6 +3660,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
     if page == "route" then return routeData(player) end
     if page == "gear" then
         if s.views.gear == "enchants" then return enchantData(equipped, profile) end
+        if s.views.gear == "consumables" then return U.ConsumableData(profile, player) end
         if (s.views.gear or "worn") ~= "weapons" then
             if s.layout == "wow" then return paperData(s, low, high, equipped, profile, player) end
             return gearRows(equipped, profile), false, {}, "gear"
@@ -3883,6 +3934,7 @@ local function emptyMessage(page, kind, loading, states)
         return L("ForeverDB is not installed. Quests and dungeons need it; the CurseForge app installs it with GearPilot. Bag upgrades work without it.")
     end
     if loading then return L("Loading item data …") end
+    if kind == "consumables" then return states.message or L("No simulated list for this talent tree yet.") end
     if page == "wishlist" then
         if (GP.settings.slotFilter or "all") ~= "all" then return L("No wishlist items for this slot.") end
         return L("Your wishlist is empty. Add items with the button in any item details or with Ctrl+Alt-click on an item.")
@@ -3973,6 +4025,15 @@ function fillRow(r, kind, data, width, list)
         r.sub:SetText(L(P.slotNames[data.slot] or ""))
         r.value:SetText(data.score and number(data.score) or "")
         color(r.value, C.gold)
+    elseif kind == "consumables" then
+        iconItem, nameItem = item, item
+        r.icon:SetTexture(item and item.icon or "Interface\\Icons\\INV_Potion_93")
+        r.name:SetText(L(U.CONSUMABLE_NAMES[data.kind] or data.kind) .. ": " .. (item and item.name or L("Loading item data …")))
+        local first = data.rows[1]
+        local more = #data.rows > 1 and (data.kind == "elixirs" or data.kind == "extras") and (" · " .. (L("%d more")):format(#data.rows - 1)) or ""
+        r.sub:SetText(L("Recommended") .. more)
+        r.value:SetText((data.kind == "elixirs" or data.kind == "extras") and U.GainText(first.change) or L("best"))
+        color(r.value, C.green)
     elseif kind == "enchants" then
         local info = data.enchant
         iconItem, nameItem = item, item
@@ -4391,6 +4452,8 @@ function GP.Render()
         showGear(found, profile)
     elseif kind == "weapons" then
         showWeapons(found, profile)
+    elseif kind == "consumables" then
+        showConsumables(found)
     elseif kind == "enchants" then
         showHead(found.item and found.item.icon, L(P.slotNames[found.slot] or ""), found.item and found.item.name,
             found.item and found.item.link)

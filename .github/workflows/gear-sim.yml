@@ -13,8 +13,13 @@ on:
       version:
         description: WoWSims release, empty for the newest
         default: ''
+      outfits:
+        description: Run ids whose lists to keep, separated by spaces; then only enchants and consumables are measured
+        default: ''
+
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: gear-sim
   cancel-in-progress: false
@@ -82,7 +87,22 @@ jobs:
           name: simdata
       - run: tar xzf simdata.tgz
       - name: Search
+        if: inputs.outfits == '' || inputs.outfits == null
         run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results
+      - name: Outfits of an earlier run
+        if: inputs.outfits != '' && inputs.outfits != null
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.outfits }}
+          NAME: ${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}
+        run: |
+          mkdir -p results
+          for run in $RUNS; do
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "list-$NAME" -D results 2>/dev/null && break
+          done
+          ls results/*.json
+      - name: Enchants and consumables
+        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results --extras
       - uses: actions/upload-artifact@v4
         with:
           name: list-${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}

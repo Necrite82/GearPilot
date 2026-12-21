@@ -647,6 +647,9 @@ do
     click("Enchants")
     assert(GP.settings.views.gear == "enchants" and GP.view == "enchants", "Enchants is a page of Equipment")
     assert(button("Enchants") and button("Equipped"), "the Equipment tab keeps its pages on the enchant page")
+    click("Consumables")
+    assert(GP.settings.views.gear == "consumables" and GP.view == "consumables", "Consumables is a page of Equipment")
+    assert(hasText("Consumables are measured for level 60.") or hasText("No simulated list for this talent tree yet."), "explained when empty")
     click("Equipped")
     assert(GP.view == "paper")
     click("Questing")
@@ -681,6 +684,28 @@ do
     GP.Open("upgrades")
     assert(not GP.Style.wow and not button("Questing"), "the classic layout has no tabs")
     UnitLevel = level
+end
+
+-- At 60 with a simulated list: enchants in the order the simulation measured, consumables per kind.
+do
+    local A, real, player = GP.EnchantAdvice, GP.SimRanks, GP.Player
+    local back = {}
+    for key, entry in pairs(GP.Enchants.list) do
+        if entry.slots[1] == "BACK" and #back < 2 then back[#back + 1] = key end
+    end
+    table.sort(back)
+    GP.SimRanks = { date = "x", version = "v", gates = {}, trees = { ["WARRIOR:Arms"] = { Horde = { pre = {
+        enchants = { [15] = { back[2], 0, back[1], -1.5 } },
+        consumables = { flask = { 13510, 0, 9088, -2 }, elixirs = { 13452, 2.5, 9187, 1 } } } } } } }
+    GP.Player = function() return { class = "WARRIOR", faction = "Horde", level = 60 } end
+    local rows = A.Ranked(15, { equip = "INVTYPE_CLOAK" }, { bisSpec = "Arms" }, 3)
+    assert(rows[1].key == back[2] and rows[1].simulated and rows[2].key == back[1] and rows[2].loss == 1.5, "simulated order")
+    assert(A.Ranked(15, { equip = "INVTYPE_CLOAK" }, { bisSpec = "Fury", AGI = 1 }, 3)[1].simulated == nil, "weights without a list")
+    local all = GP.Sim.Consumables("WARRIOR", "Arms", "Horde", "pre")
+    assert(all.flask[1].id == 13510 and all.flask[2].change == -2 and all.elixirs[2].change == 1)
+    GP.Player = function() return { class = "WARRIOR", faction = "Horde", level = 40 } end
+    assert(not A.Ranked(15, { equip = "INVTYPE_CLOAK" }, { bisSpec = "Arms", AGI = 1 }, 3)[1].simulated, "below 60 by weights")
+    GP.SimRanks, GP.Player = real, player
 end
 
 -- Best enchants: ranked with the profile's weights, the right group per slot, sources for the faction.

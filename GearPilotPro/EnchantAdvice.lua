@@ -61,12 +61,36 @@ function A.Score(entry, profile, slot, item)
     return score
 end
 
+-- At level 60 with a simulated list for the tree: the enchants measured in its outfit, before raids or with raids
+-- as the BiS plan of the active build says. Nil otherwise.
+function A.Simulated(slot, profile)
+    local player = GP.Player and GP.Player()
+    if not (GP.Sim and profile and profile.bisSpec and player and (player.level or 0) >= 60) then return nil end
+    local phase = "pre"
+    local Bis = GP.BisPlans
+    local ok, plan = pcall(function() return Bis.Plan(Bis.Group()) end)
+    if ok and plan and plan.phase == "raid" then phase = "raid" end
+    local source = slot == 12 and 11 or slot == 14 and 13 or slot
+    return GP.Sim.Enchants(player.class, profile.bisSpec, player.faction, phase, source)
+end
+
 -- Best first, one line per enchant name, at most "limit".
 function A.Ranked(slot, item, profile, limit)
     local data = GP.Enchants and GP.Enchants.list
     if not data or not item then return {} end
     local wanted = {}
     for _, kind in ipairs(A.Kinds(slot, item)) do wanted[kind] = true end
+    local simulated = A.Simulated(slot, profile)
+    if simulated then
+        local list = {}
+        for _, row in ipairs(simulated) do
+            local entry = data[row.key]
+            if entry and #list < (limit or 3) then
+                list[#list + 1] = { key = row.key, entry = entry, score = 100 - row.loss, loss = row.loss, simulated = true }
+            end
+        end
+        if list[1] then return list end
+    end
     local list = {}
     for key, entry in pairs(data) do
         local fits = false
@@ -124,7 +148,17 @@ function A.Slot(slot, item, profile)
         elseif best.entry.effect == effect then state = "best"
         else
             local current = known and A.Score(known.entry, profile, slot, item) or 0
-            state = current >= best.score - 0.01 and "best" or "better"
+            if best.simulated then
+                -- the worn one counts as fitting when it is in the list and close to the best
+                current = -1
+                for _, row in ipairs(A.Simulated(slot, profile) or {}) do
+                    local entry = GP.Enchants.list[row.key]
+                    if entry and entry.effect == effect then current = 100 - row.loss end
+                end
+                state = current >= best.score - GP.Sim.CLOSE and "best" or "better"
+            else
+                state = current >= best.score - 0.01 and "best" or "better"
+            end
         end
     end
     return { slot = slot, item = item, ranked = ranked, best = best, effect = effect, known = known, state = state }
