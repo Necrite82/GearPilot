@@ -9,16 +9,22 @@ import re
 import sys
 from pathlib import Path
 
-KINDS = {"area": "zones", "map": "zones", "npc": "npcs", "faction": "factions", "quest": "quests", "item": "items"}
+KINDS = {"area": "zones", "map": "zones", "npc": "npcs", "faction": "factions", "quest": "quests", "item": "items", "spell": "spells"}
 SECTION = re.compile(r'local t = D\.loc\["deDE"\]\["([a-z]+)"\]')
 ENTRY = re.compile(r'^t\[(\d+)\]="((?:[^"\\]|\\.)*)"$')
 
 
 def main():
     folder, database = Path(sys.argv[1]), json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    wanted = {kind: set() for kind in ("zones", "npcs", "factions", "quests", "items")}
+    wanted = {kind: set() for kind in ("zones", "npcs", "factions", "quests", "items", "spells")}
     for item in database["items"]:
         wanted["items"].add(item["id"])
+    # consumables and enchants: their items and the enchanting spells
+    wanted["items"].update(c["id"] for c in database.get("consumables", []))
+    for enchant in database.get("enchants", []):
+        wanted["items"].update([enchant.get("itemId", 0), *enchant.get("recipeItemIds", [])])
+        wanted["spells"].add(enchant.get("spellId"))
+    for item in [*database["items"], *database.get("consumables", []), *database.get("enchants", [])]:
         for source in item.get("sources", []):
             for kind, d in source.items():
                 wanted["zones"].add(d.get("zoneId"))

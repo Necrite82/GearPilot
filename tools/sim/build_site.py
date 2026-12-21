@@ -10,7 +10,7 @@ import datetime
 import json
 from pathlib import Path
 
-from build_ranks import outfit, shortlist
+from build_ranks import CONSUMABLES, outfit, shortlist
 from specs import SPECS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,15 +27,38 @@ STANDING = {4: ("Neutral", "neutral"), 5: ("Friendly", "freundlich"), 6: ("Honor
 class Sources:
     def __init__(self, database, german):
         self.items = {i["id"]: i for i in database["items"]}
+        self.enchants = {e["effectId"] * 100 + e["type"]: e for e in database.get("enchants", [])}
+        self.consumables = {c["id"]: c for c in database.get("consumables", [])}
         self.en = {key: {x["id"]: x["name"] for x in database[key]} for key in ("zones", "npcs", "factions")}
         self.de = {key: {int(k): v for k, v in german.get(key, {}).items()} for key in ("zones", "npcs", "factions", "quests", "items")}
 
     def name(self, kind, key, english, de):
         return self.de[kind].get(key, english) if de else english
 
-    def text(self, item, side, de):
-        """the first way to get an item that is open to the faction, in English or German"""
-        for source in self.items[item].get("sources", []):
+    def totals(self, outfit, enchants):
+        """the stats of the items and of the best enchant per place, by the numbers of the simulator's Stat enum"""
+        total = {}
+        for item in outfit:
+            for index, value in self.items.get(item, {}).get("scalingOptions", {}).get("0", {}).get("stats", {}).items():
+                total[int(index)] = total.get(int(index), 0) + value
+        for found in enchants.values():
+            if found:
+                for index, value in enumerate(self.enchants[found[0][0]].get("unitStats", {}).get("stats", [])):
+                    if value:
+                        total[index] = total.get(index, 0) + value
+        return {str(k): round(v, 1) for k, v in sorted(total.items()) if v}
+
+    def enchant_de(self, enchant):
+        """the formula's German name without "Formel: ", the item's for kits and scopes"""
+        for item in [enchant.get("itemId"), *enchant.get("recipeItemIds", [])]:
+            name = item and self.de["items"].get(item)
+            if name:
+                return name.split(": ", 1)[1] if enchant["name"].startswith("Enchant ") and ": " in name else name
+        return None
+
+    def text(self, item, side, de, record=None):
+        """the first way to get an item (or an enchant: record) that is open to the faction, in English or German"""
+        for source in (record or self.items[item]).get("sources", []):
             for kind, d in source.items():
                 if d.get("faction", d.get("factionId", 0)) not in (0, side):
                     continue
@@ -58,6 +81,8 @@ class Sources:
                     return ("Hergestellt: " if de else "Crafted: ") + PROFESSIONS[d["profession"]][1 if de else 0]
                 if kind == "pvp":
                     return "PvP-Belohnung" if de else "PvP reward"
+        if record and record["name"].startswith("Enchant "):
+            return "Lehrer für Verzauberkunst" if de else "Enchanting trainer"
         return "Fundort noch nicht bekannt" if de else "Source not known yet"
 
 
@@ -74,10 +99,10 @@ def main():
     gates = {int(k): v for k, v in json.loads((folder / "gates.json").read_text()).items()}
     made = args.results / "date.txt"
     out = {"date": made.read_text().strip() if made.exists() else str(datetime.date.today()),
-           "version": (folder / "version.txt").read_text().strip(), "trees": [], "items": {}}
+           "version": (folder / "version.txt").read_text().strip(), "trees": [], "items": {}, "enchants": {}, "consumables": {}}
     for key, spec in SPECS.items():
         tree = {"key": key.replace("_", "-"), "class": spec["class"], "tree": spec["tree"], "goal": spec.get("goal"), "metric": spec.get("metric") or
-                ("hps" if spec.get("heal") else "dps"), "lists": {}}
+                ("hps" if spec.get("heal") else "dps"), "seconds": spec.get("seconds", 300 if spec.get("heal") else 180), "lists": {}}
         for side, number in SIDES.items():
             for phase in PHASES:
                 path = args.results / f"{key}_{phase}_{side}.json"
@@ -100,7 +125,35 @@ def main():
                         entry.setdefault("from", {})[side] = [sources.text(item, number, False), sources.text(item, number, True)]
                         if item in gates:
                             entry["gate"] = gates[item]
-                tree["lists"][f"{phase}-{side}"] = {"style": style, "best": round(max(data[w]["dps"] for w in spec["weapons"])), "slots": rows}
+                entry = {"style": style, "best": round(max(data[w]["dps"] for w in spec["weapons"])), "slots": rows}
+                # the found outfit as a character sheet, with what its items and their best enchants add up to
+                worn = max((data[w] for w in spec["weapons"] if w in data), key=lambda c: c["dps"])["outfit"]
+                entry["outfit"] = worn
+                for item in worn:
+                    if item:
+                        info = out["items"].setdefault(item, {"name": sources.items[item]["name"], "quality": sources.items[item].get("quality", 3)})
+                        if item in sources.de["items"]:
+                            info["de"] = sources.de["items"][item]
+                        info["icon"] = sources.items[item].get("icon")
+                entry["stats"] = sources.totals(worn, data.get("enchants", {}))
+                if data.get("weights"):
+                    entry["weights"] = {k: v for k, v in data["weights"].items() if v > 0}
+                # enchants by place and consumables by kind, as measured in the found outfit
+                if data.get("enchants"):
+                    entry["enchants"] = {place: found for place, found in data["enchants"].items() if found}
+                    for found in entry["enchants"].values():
+                        for key, _ in found:
+                            enchant = sources.enchants[key]
+                            info = out["enchants"].setdefault(key, {"name": enchant["name"], "de": sources.enchant_de(enchant),
+                                                                    "spell": enchant.get("spellId"), "item": enchant.get("itemId")})
+                            info.setdefault("from", {})[side] = [sources.text(0, number, False, enchant), sources.text(0, number, True, enchant)]
+                if data.get("consumables"):
+                    entry["consumables"] = {CONSUMABLES[field]: found for field, found in data["consumables"].items() if found}
+                    for found in entry["consumables"].values():
+                        for item, _ in found:
+                            consumable = sources.consumables[item]
+                            out["consumables"].setdefault(item, {"name": consumable["name"], "de": sources.de["items"].get(item)})
+                tree["lists"][f"{phase}-{side}"] = entry
         out["trees"].append(tree)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
