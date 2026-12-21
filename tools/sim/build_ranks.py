@@ -22,6 +22,11 @@ CLOSE = 12.0  # percent of the outfit: worse than that is no recommendation
 BEHIND = .995
 
 
+def tree_key(spec):
+    """CLASS:Tree, and :goal for the trees with two lists (tanks: survival, threat; healers: long, short)"""
+    return f"{spec['class']}:{spec['tree']}" + (f":{spec['goal']}" if spec.get("goal") else "")
+
+
 def percent(rows, total):
     return [(item, round(100 * loss / total, 2)) for item, loss in rows if item]
 
@@ -100,7 +105,7 @@ def main():
                 found.setdefault(faction, {})[phase] = data
         if not found or args.partial and any(len(phases) < 2 for phases in found.values()):
             continue
-        body.append(f'        ["{spec["class"]}:{spec["tree"]}"] = {{')
+        body.append(f'        ["{tree_key(spec)}"] = {{')
         for faction, phases in found.items():
             body.append(f"            {faction} = {{")
             for phase, data in phases.items():

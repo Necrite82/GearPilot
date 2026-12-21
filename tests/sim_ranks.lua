@@ -85,6 +85,26 @@ end
 assert(trees >= 18, trees .. " simulated trees")
 GetProfessions, GetProfessionInfo, GearPilotAPI = nil, nil, nil
 
+-- Tanks and healers have two lists; the BiS page picks one, the first counts until then
+local real = GP.SimRanks
+GP.SimRanks = { date = "x", version = "v", gates = {}, trees = {
+    ["WARRIOR:Protection:survival"] = { Horde = { pre = { [1] = { 701, 0 } } } },
+    ["WARRIOR:Protection:threat"] = { Horde = { pre = { [1] = { 702, 0 } } } },
+    ["PRIEST:Holy:long"] = { Horde = { pre = { [1] = { 703, 0 } } } },
+    ["PRIEST:Holy:short"] = { Alliance = { pre = { [1] = { 704, 0 } } } },
+} }
+GP.settings = {}
+local goals, kind = Sim.Goals("WARRIOR", "Protection")
+assert(kind == "tank" and goals[2] == "threat" and Sim.Goal("WARRIOR", "Protection") == "survival")
+assert(Sim.Slot("WARRIOR", "Protection", "Horde", "pre", 1, {})[1].id == 701, "survival first")
+GP.settings.tankGoal = "threat"
+assert(Sim.Slot("WARRIOR", "Protection", "Horde", "pre", 1, {})[1].id == 702, "the threat list once picked")
+assert(select(2, Sim.Goals("PRIEST", "Holy")) == "heal" and Sim.Goal("PRIEST", "Holy") == "long")
+GP.settings.healGoal = "short"
+assert(Sim.Has("PRIEST", "Holy", "Alliance") and not Sim.Has("PRIEST", "Holy", "Horde"), "a list missing for one faction")
+assert(not Sim.Goals("SHAMAN", "Enhancement") and not Sim.Goal("SHAMAN", "Enhancement"), "one list for damage dealers")
+GP.SimRanks, GP.settings = real, nil
+
 -- Forever lets rogues use axes and druids polearms
 local function weapon(subclass, equip) return { classID = 2, subclassID = subclass, equip = equip } end
 assert(GP.Planner.CanUse(weapon(0, "INVTYPE_WEAPON"), "ROGUE", 60) and not GP.Planner.CanUse(weapon(1, "INVTYPE_2HWEAPON"), "ROGUE", 60))

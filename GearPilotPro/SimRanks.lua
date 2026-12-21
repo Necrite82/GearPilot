@@ -6,9 +6,30 @@ GP.Sim = Sim
 
 local PHASES = { preraid = "pre", pre = "pre", raid = "raid" }
 
+-- Tanks and healers have two lists each: the one picked on the BiS page counts, else the first.
+local GOALS = { tank = { "survival", "threat" }, heal = { "long", "short" } }
+
+function Sim.Goals(class, spec)
+    local trees = GP.SimRanks and GP.SimRanks.trees
+    if not (trees and class and spec) then return nil end
+    for kind, goals in pairs(GOALS) do
+        local base = class .. ":" .. spec .. ":"
+        if trees[base .. goals[1]] or trees[base .. goals[2]] then return goals, kind end
+    end
+end
+
+function Sim.Goal(class, spec)
+    local goals, kind = Sim.Goals(class, spec)
+    if not goals then return nil end
+    local chosen = GP.settings and GP.settings[kind .. "Goal"]
+    return chosen == goals[2] and goals[2] or goals[1]
+end
+
 local function tree(class, spec)
     local trees = GP.SimRanks and GP.SimRanks.trees
-    return trees and class and spec and trees[class .. ":" .. spec]
+    if not (trees and class and spec) then return nil end
+    local goal = Sim.Goal(class, spec)
+    return trees[class .. ":" .. spec .. (goal and ":" .. goal or "")]
 end
 
 function Sim.Has(class, spec, faction)
@@ -66,7 +87,8 @@ local index, indexKey
 function Sim.Index(faction, player)
     if not GP.SimRanks then return {} end
     local professions = Sim.Professions()
-    local key = faction .. ":" .. (player and player.class or "") .. ":" .. Sim.ProfessionKey(professions)
+    local goals = GP.settings and (GP.settings.tankGoal or "") .. (GP.settings.healGoal or "") or ""
+    local key = faction .. ":" .. (player and player.class or "") .. ":" .. Sim.ProfessionKey(professions) .. ":" .. goals
     if index and indexKey == key then return index end
     index, indexKey = {}, key
     for number, profile in ipairs(GP.BiSData.profiles) do
