@@ -7,4 +7,8 @@ Stat weights alone rank items badly: hit counts beyond its cap, set bonuses and 
 - `gear_sim.py` measures the stat weights of a tree, picks the candidates per slot, swaps one slot at a time until nothing gets better and then measures what each slot loses with the next best items. Profession items are only measured beside the outfit. PvP rank items, rare epic world drops and bonuses for certain places or enemies are left out.
 - `summary.py` compares every list with the preset. A preset that is ahead means that something is missing in the item pool.
 
-The workflow **Gear simulation** runs one job per list and keeps the results as an artifact. It publishes nothing.
+- `build_ranks.py` turns the results into `GearPilotPro/Data/SimRanks.lua`. It refuses when a list is missing or behind the preset.
+- `gear_sim.py --presets` measures the WoWSims outfits again for a finished list. PvP rank items in them are swapped for ours, because our lists leave them out.
+- `build_lists.py` writes the same lists as pages to [docs/bis](../../docs/bis/README.md).
+
+The workflow **Gear simulation** runs one job per list, every Monday when WoWSims has a new release, or by hand. It only succeeds when all lists pass. The daily data update then takes the lists of the newest successful run on main and releases them with the other data.

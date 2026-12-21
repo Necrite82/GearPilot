@@ -1,0 +1,136 @@
+-- Level-60 ranks from simulated fights (Data/SimRanks.lua). Whole outfits fought in WoWSims Forever, so hit caps, set
+-- bonuses and item effects count. Talent trees without a simulation keep the ranks by stat weights.
+local _, GP = ...
+local Sim = {}
+GP.Sim = Sim
+
+local PHASES = { preraid = "pre", pre = "pre", raid = "raid" }
+
+local function tree(class, spec)
+    local trees = GP.SimRanks and GP.SimRanks.trees
+    return trees and class and spec and trees[class .. ":" .. spec]
+end
+
+function Sim.Has(class, spec, faction)
+    local found = tree(class, spec)
+    return found ~= nil and (faction == nil or found[faction] ~= nil)
+end
+
+-- Skill lines of the character with their rank.
+function Sim.Professions()
+    local known = {}
+    if not (GetProfessions and GetProfessionInfo) then return known end
+    for _, index in pairs({ GetProfessions() }) do -- pairs: the list has gaps
+        local ok, _, _, rank, _, _, _, skillLine = pcall(GetProfessionInfo, index)
+        if ok and type(skillLine) == "number" then known[skillLine] = type(rank) == "number" and rank or 0 end
+    end
+    return known
+end
+
+function Sim.ProfessionKey(professions)
+    local key = {}
+    for line, rank in pairs(professions or Sim.Professions()) do key[#key + 1] = line .. "=" .. rank end
+    table.sort(key)
+    return table.concat(key, ",")
+end
+
+-- Engineering gear needs the skill to be worn, even when it can be bought. Gear bound to its maker needs the
+-- profession. Other crafted gear is for everybody.
+function Sim.Allowed(id, professions)
+    local gate = GP.SimRanks and GP.SimRanks.gates[id]
+    if not gate then return true end
+    local rank = (professions or Sim.Professions())[gate[2]]
+    return rank ~= nil and (gate[1] ~= "wear" or rank >= gate[3])
+end
+
+-- { {id, loss}, ... } best first for one slot, without what the character cannot use. Phase "preraid" or "raid".
+function Sim.Slot(class, spec, faction, phase, slot, professions)
+    local found = tree(class, spec)
+    local lists = found and found[faction] and found[faction][PHASES[phase]]
+    local flat = lists and lists[slot]
+    if not flat then return nil end
+    professions = professions or Sim.Professions()
+    local list = {}
+    for i = 1, #flat, 2 do
+        if Sim.Allowed(flat[i], professions) then list[#list + 1] = { id = flat[i], loss = -flat[i + 1] } end
+    end
+    -- with a profession item in front the others fall back by what it adds
+    local first = list[1] and list[1].loss or 0
+    for _, row in ipairs(list) do row.loss = math.max(0, row.loss - math.min(0, first)) end
+    return list, lists.style
+end
+
+Sim.CLOSE = .5 -- percent of the whole outfit that still counts as equally good
+-- Item -> rank rows as in Data/BiSRanks.lua: { profile, slot, rank before raids, rank with raids }.
+local index, indexKey
+function Sim.Index(faction, player)
+    if not GP.SimRanks then return {} end
+    local professions = Sim.Professions()
+    local key = faction .. ":" .. (player and player.class or "") .. ":" .. Sim.ProfessionKey(professions)
+    if index and indexKey == key then return index end
+    index, indexKey = {}, key
+    for number, profile in ipairs(GP.BiSData.profiles) do
+        local class, spec = profile[1], profile[2]
+        if Sim.Has(class, spec, faction) then
+            local own = player and class == player.class
+            for slot = 1, 18 do
+                for place, phase in ipairs({ "pre", "raid" }) do
+                    local shown = 0
+                    local list = Sim.Slot(class, spec, faction, phase, slot, own and professions or {}) or {}
+                    -- The best outfit holds a two-hander and the way with an off hand is clearly behind: no "BiS" for it.
+                    if slot == 17 and list[1] and list[1].loss > Sim.CLOSE then list = {} end
+                    for _, row in ipairs(list) do
+                        shown = shown + 1
+                        if shown > 3 then break end
+                        index[row.id] = index[row.id] or {}
+                        local rank
+                        for _, old in ipairs(index[row.id]) do
+                            if old[1] == number and old[2] == slot then rank = old end
+                        end
+                        if not rank then
+                            rank = { number, slot, 0, 0 }
+                            table.insert(index[row.id], rank)
+                        end
+                        rank[2 + place] = shown
+                    end
+                end
+            end
+        end
+    end
+    return index
+end
+
+-- The slots of the BiS page in the shape of Planner.RankBiSSlots. known: item ID -> row with its source.
+function Sim.BisRanks(profile, player, phase, known)
+    local spec = profile and profile.bisSpec
+    if not Sim.Has(player.class, spec, player.faction) then return nil end
+    local professions, ranks, loading = Sim.Professions(), {}, false
+    local function pick(slot, row, rank)
+        local item = GP.ItemData(row.id)
+        if not (item and item.name) then
+            loading = loading or item and item.loading or false
+            return nil
+        end
+        local source = known and known[row.id]
+        return { slot = slot, item = item, entry = source and source.entry, score = item.stats and GP.Planner.SlotScore(item, profile, slot) or 0,
+            value = -row.loss, loss = row.loss, rank = rank, simulated = true }
+    end
+    for _, place in ipairs(GP.Planner.slots) do
+        local slot = place[1]
+        local source = slot == 12 and 11 or slot == 14 and 13 or slot
+        local rows = Sim.Slot(player.class, spec, player.faction, phase, source, professions)
+        if rows then
+            -- the second ring and trinket slot starts with the second item of the outfit
+            local order = {}
+            for i, row in ipairs(rows) do order[i] = row end
+            if source ~= slot and order[2] then order[1], order[2] = order[2], order[1] end
+            local list = {}
+            for _, row in ipairs(order) do
+                local candidate = pick(slot, row, #list + 1)
+                if candidate then list[#list + 1] = candidate end
+            end
+            ranks[slot] = list
+        end
+    end
+    return ranks, loading
+end

@@ -6,11 +6,11 @@ GP.Profiles = Profiles
 -- Role-based starting points per talent tree. Overrides are relative score weights.
 -- Saved builds use committed talents from their own config. Other trees use these defaults.
 local trees = {
-    WARRIOR = { {"Arms","melee-str",{DPS=5}}, {"Fury","melee-str",{HIT=12}}, {"Protection","tank"} },
+    WARRIOR = { {"Arms","melee-str",{DPS=8}}, {"Fury","melee-str",{HIT=12,DPS=6.3}}, {"Protection","tank"} },
     PALADIN = { {"Holy","healer",{INT=.65}}, {"Protection","tank",{SP=.65,BLOCKVAL=.6}}, {"Retribution","melee-str",{SP=.45,INT=.25}} },
-    HUNTER = { {"Beast Mastery","ranged",{RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=6,CRIT=11}},
-        {"Survival","melee-agi",{AGI=1.15,RAP=.4,RDPS=2,INT=.3,MP5=.35}} },
-    ROGUE = { {"Assassination","melee-agi",{HIT=12}}, {"Combat","melee-agi",{DPS=5,HIT=11}},
+    HUNTER = { {"Beast Mastery","ranged",{RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=5,CRIT=11}},
+        {"Survival","melee-agi",{AGI=1.15,DPS=6.5,RAP=.4,RDPS=2,INT=.3,MP5=.35}} },
+    ROGUE = { {"Assassination","melee-agi",{HIT=12,DPS=4.5}}, {"Combat","melee-agi",{DPS=5.5,HIT=11}},
         {"Subtlety","melee-agi",{AGI=1.15,CRIT=11}} },
     PRIEST = { {"Discipline","healer",{INT=.65,MP5=1.6}}, {"Holy","healer",{HEAL=1.15,SPI=.5}},
         {"Shadow","caster",{SCHOOL=0,SCHOOL_SHADOW=1}} },
@@ -62,6 +62,59 @@ function Profiles.TalentEffect(description)
     end
 end
 
+-- Forever gives every class one single "specialization", so the game's own answer is always 1. The three trees are
+-- the columns of one talent tree, left to right in the familiar order: two wide gaps part them. The tree with the
+-- most points is yours. Druids in the feral tree count as tank when they took the bear talents.
+local BEAR={[16929]=true,[16947]=true,[417051]=true} -- Thick Hide, Feral Instinct, Natural Reaction
+local CAT={[16966]=true,[16958]=true,[16998]=true} -- Shredding Attacks, Blood Frenzy, Savage Fury
+function Profiles.Tree(configID, class)
+    local api=C_Traits
+    if not (api and type(configID)=="number") then return nil end
+    local config=call(api.GetConfigInfo,configID)
+    local nodes, columns, seen={},{},{}
+    for _, treeID in ipairs(config and config.treeIDs or {}) do
+        for _, nodeID in ipairs(call(api.GetTreeNodes,treeID) or {}) do
+            local node=call(api.GetNodeInfo,configID,nodeID)
+            local x=node and safe(node.posX)
+            if type(x)=="number" and safe(node.isVisible)~=false then
+                nodes[#nodes+1]={x=x,node=node}
+                if not seen[x] then seen[x]=true;columns[#columns+1]=x end
+            end
+        end
+    end
+    if #columns<3 then return nil end
+    table.sort(columns)
+    local gaps={}
+    for i=2,#columns do gaps[#gaps+1]={wide=columns[i]-columns[i-1],at=(columns[i]+columns[i-1])/2} end
+    table.sort(gaps,function(a,b) if a.wide~=b.wide then return a.wide>b.wide end return a.at<b.at end)
+    local first, second=math.min(gaps[1].at,gaps[2].at),math.max(gaps[1].at,gaps[2].at)
+    local points, bear, cat={0,0,0},0,0
+    for _, entry in ipairs(nodes) do
+        local rank=safe(entry.node.ranksPurchased) or safe(entry.node.activeRank)
+        if type(rank)=="number" and rank>0 then
+            local tree=entry.x<first and 1 or entry.x<second and 2 or 3
+            points[tree]=points[tree]+rank
+            if class=="DRUID" and tree==2 then
+                local committed=entry.node.entryIDsWithCommittedRanks
+                local entryID=safe(committed and committed[1] or entry.node.activeEntry and entry.node.activeEntry.entryID)
+                local info=entryID and call(api.GetEntryInfo,configID,entryID)
+                local definition=info and call(api.GetDefinitionInfo,info.definitionID)
+                local spell=definition and safe(definition.spellID)
+                if BEAR[spell] then bear=bear+rank elseif CAT[spell] then cat=cat+rank end
+            end
+        end
+    end
+    local best, most=nil,0
+    for tree=1,3 do if points[tree]>most then best,most=tree,points[tree] end end
+    return best,best==2 and bear>cat and bear>=3 and "TANK" or nil,points
+end
+-- Clients with real specializations have three or four of them per class.
+function Profiles.RealSpecializations(classID)
+    local api=C_SpecializationInfo
+    local count=api and type(classID)=="number" and call(api.GetNumSpecializationsForClassID,classID)
+    return type(count)~="number" or count>=3
+end
+
 local function readTalents(configID)
     local api=C_Traits
     if not (api and type(configID)=="number") then return nil end
@@ -109,9 +162,11 @@ end
 
 -- Where a profile's weights come from, for the page headers and item details.
 function Profiles.ScoringLabel(profile)
-    if profile and profile.scoring=="wowsims" then return GP.L("WoWSims weights · %s"):format(profile.preset or "") end
-    if Profiles.Scoring()=="wowsims" then return GP.L("GearPilot weights · no WoWSims preset") end
-    return GP.L("GearPilot weights")
+    local label=GP.L("GearPilot weights")
+    if profile and profile.scoring=="wowsims" then label=GP.L("WoWSims weights · %s"):format(profile.preset or "")
+    elseif Profiles.Scoring()=="wowsims" then label=GP.L("GearPilot weights · no WoWSims preset") end
+    if profile and profile.level then label=label.." · "..GP.L("Level %d"):format(profile.level) end
+    return label
 end
 
 function Profiles.Build(definition, key, name, learned, sim)
@@ -165,12 +220,14 @@ function Profiles.ForPlayer(player)
     if not list then return {} end
     local activeGroup=Profiles.ActiveGroup()
     local scoring=Profiles.Scoring()
-    if cache and cache.class==player.class and cache.activeGroup==activeGroup and cache.scoring==scoring then
+    if cache and cache.class==player.class and cache.activeGroup==activeGroup and cache.scoring==scoring
+        and cache.level==player.level then
         return cache.rows,cache.active
     end
     local api=C_SpecializationInfo or {}
     local fourDruidTrees=player.class=="DRUID" and player.classID
         and call(api.GetNumSpecializationsForClassID,player.classID)==4
+    local real=Profiles.RealSpecializations(player.classID)
     local currentSpec, currentRole=GP.Specialization()
     local function specialization(group, index, role)
         if index and index>0 then return index,role end
@@ -192,19 +249,20 @@ function Profiles.ForPlayer(player)
     local otherGroup=activeGroup==1 and 2 or 1
     local other
     if call(api.GetCombatConfigIDForSpecGroup,otherGroup) then
-        local spec=call(api.GetSpecialization,false,false,otherGroup)
-        local role
-        if spec and spec>0 then local _, _, _, _, value=call(api.GetSpecializationInfo,spec,false,false,nil,nil,otherGroup);role=value end
+        local spec,role=Profiles.Tree(call(api.GetCombatConfigIDForSpecGroup,otherGroup),player.class)
+        if not spec and real then spec=call(api.GetSpecialization,false,false,otherGroup) end
+        if real and not role and spec and spec>0 then local _, _, _, _, value=call(api.GetSpecializationInfo,spec,false,false,nil,nil,otherGroup);role=value end
         spec,role=specialization(otherGroup,spec,role)
         other=getBuild(otherGroup,spec,role)
     end
 
     local function row(index, definition, build, active, keySuffix, label)
-        local _, name=call(api.GetSpecializationInfo,index)
+        local name
+        if real then name=select(2,call(api.GetSpecializationInfo,index)) end
         if name=="" then name=nil end
         local display=label or name or definition[1]
         local sim=scoring=="wowsims" and Profiles.SimWeights(player.class,definition[1]) or nil
-        local profile=Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned,sim)
+        local profile=Profiles.ForLevel(Profiles.Build(definition,player.class..":"..index..(keySuffix or ""),display,build and build.learned,sim),player.level)
         return { profile=profile, active=active, saved=build and build.learned~=nil }
     end
     local rows, activeRow={},nil
@@ -257,7 +315,7 @@ function Profiles.ForPlayer(player)
     end
     planProfile(activeGroup,current)
     planProfile(otherGroup,other)
-    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup,scoring=scoring}
+    cache={class=player.class,rows=rows,active=activeRow,groups=groups,activeGroup=activeGroup,scoring=scoring,level=player.level}
     return rows, activeRow
 end
 

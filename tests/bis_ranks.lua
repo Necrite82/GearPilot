@@ -40,7 +40,7 @@ end
 
 -- the public list for other addons says the same as the index
 local api = GearPilotAPI
-assert(api and api.version == 1)
+assert(api and api.version == 2)
 local before = GP.settings
 for _, scoring in ipairs({"gearpilot", "wowsims"}) do
     GP.settings = { scoring = scoring }

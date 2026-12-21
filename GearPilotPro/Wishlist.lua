@@ -53,7 +53,7 @@ function Wish.SetGoal(id, on)
         for otherID, data in pairs(items) do
             if otherID ~= id and data.goal then
                 local other = GP.ItemData(otherID)
-                if other.equip and slots and P.targetSlots[other.equip] == slots then same[#same + 1] = otherID end
+                if other.equip and slots and P.targetSlots[other.equip] and P.targetSlots[other.equip][1] == slots[1] then same[#same + 1] = otherID end
             end
         end
         while #same >= limit do
@@ -111,7 +111,7 @@ local function checkReceived()
         if not data.got and Wish.Owned(id) then
             data.got = true
             local item = GP.ItemData(id)
-            say("|cff85d6a0" .. L("Wishlist item received: ") .. "|r" .. (item.link or item.name or ("#" .. id)))
+            if GP.settings.wishAlerts ~= false then say("|cff85d6a0" .. L("Wishlist item received: ") .. "|r" .. (item.link or item.name or ("#" .. id))) end
         end
     end
 end

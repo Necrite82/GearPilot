@@ -46,6 +46,7 @@ parser.add_argument("--data", type=Path, required=True)
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--workers", type=int, default=os.cpu_count())
 parser.add_argument("--check", action="store_true", help="only let the presets fight once")
+parser.add_argument("--presets", action="store_true", help="only measure the presets again for a finished result in --out")
 parser.add_argument("--start", help="a result file to start from")
 args = parser.parse_args()
 HERE = specs.DATA = args.data.resolve()
@@ -152,7 +153,7 @@ def candidates(weights):
         sides = [d.get("faction", d.get("factionId", 0)) for s in item.get("sources", []) for k, d in s.items() if k != "pvp"]
         if sides and all(side not in (0, SIDE) for side in sides):
             continue
-        if item.get("quality", 0) >= 4 and all("drop" in s and s["drop"].get("otherName") == "World Drop" for s in item.get("sources", [])):
+        if item.get("quality", 0) >= 4 and item.get("sources") and all("drop" in s and s["drop"].get("otherName") == "World Drop" for s in item.get("sources", [])):
             continue
         slot, kind, sub = equip
         if slot not in EQUIP:
@@ -185,7 +186,7 @@ def candidates(weights):
             share = points(i, weights, .5) / top
             if special and ilvl >= 55 and (group in ("trinket",) or group == "ranged" and RULES.get("relic") or share > .6):
                 keep.add(i["id"])
-            if i.get("setName") and ilvl >= 60 and share > .65:
+            if i.get("setName") and ilvl >= 60 and share > .5:
                 keep.add(i["id"])
         for outfit in presets.values():
             keep.update(i for i in outfit if any(i == j["id"] for j in list_))
@@ -265,8 +266,71 @@ def climb(pool, pick, start, config, rounds=4):
     return outfit, sim(outfit, 20000)
 
 
+def with_sets(pool, pick, outfit, total, config):
+    """Try set bonuses a single swap never reaches: two to six pieces at once, the ones that cost least."""
+    pieces = {}
+    for index in range(17):
+        for item in options(pick, index, config):
+            if items[item].get("setId") and index < 14:
+                pieces.setdefault(items[item]["setId"], {}).setdefault(index, item)
+    for _ in range(4):
+        swaps = {(index, item) for group in pieces.values() for index, item in group.items() if outfit[index] != item}
+        swaps = [(index, item) for index, item in swaps if legal(outfit[:index] + [item] + outfit[index + 1:])]
+        costs = dict(zip(swaps, pool.map(lambda s: sim(outfit[:s[0]] + [s[1]] + outfit[s[0] + 1:], 1000), swaps)))
+        tries = []
+        for group in pieces.values():
+            worn = sum(outfit[index] == item for index, item in group.items())
+            order = sorted((s for s in costs if group.get(s[0]) == s[1]), key=lambda s: -costs[s])
+            new = list(outfit)
+            for count, (index, item) in enumerate(order[:8], 1):
+                new = new[:index] + [item] + new[index + 1:]
+                if worn + count >= 2 and count > 1 and legal(new):
+                    tries.append(new)
+        ranked = sorted(zip(pool.map(lambda o: sim(o, 2000), tries), range(len(tries))), reverse=True)
+        runs = [climb(pool, pick, tries[n], config, 2) for value, n in ranked[:4] if value > total * .975]
+        best = max(runs, key=lambda r: r[1], default=(outfit, 0))
+        if best[1] <= total * 1.0004:
+            break
+        outfit, total = best
+        print(f"  with {sorted({items[i]['setName'] for i in outfit if i and items[i].get('setName')})}: {total:.1f}", flush=True)
+    return outfit, total
+
+
+def measure(pool, pick, outfit, total, config):
+    """what the outfit loses in every place with the next best items"""
+    table = {}
+    for index in range(17):
+        swaps = []
+        for item in options(pick, index, config):
+            new = outfit[:index] + [item] + outfit[index + 1:]
+            if item != outfit[index] and legal(new):
+                swaps.append(new)
+        if not swaps and not outfit[index]:
+            continue
+        quick = sorted(zip(pool.map(lambda o: sim(o, 1000), swaps), swaps), reverse=True)
+        open_ = [q for q in quick if q[1][index] not in GATES][:5]
+        floor = open_[min(2, len(open_) - 1)][0] - total * .001 if open_ else 0
+        quick = open_ + [q for q in quick if q[1][index] in GATES and q[0] > floor][:3]
+        exact = sorted(zip(pool.map(lambda o: sim(o, 15000), [o for _, o in quick]), [o[index] for _, o in quick]), reverse=True)
+        table[SLOTS[index]] = [[outfit[index], 0]] + [[i, round(s - total, 1)] for s, i in exact]
+    return table
+
+
+def compare(result):
+    """The simulator's own outfits. PvP rank items are left out of our lists, so the found outfit's item takes their place."""
+    own = max((result[config] for config in spec["weapons"]), key=lambda found: found["dps"])["outfit"]
+    return {name: sim([own[n] if i and RANKED.search(items[i]["name"]) else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
+
+
 def main():
     started = time.time()
+    if args.presets:
+        path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
+        result = json.loads(path.read_text())
+        before, result["preset"] = result["preset"], compare(result)
+        path.write_text(json.dumps(result))
+        print(path.stem, {k: (round(before[k], 1), round(v, 1)) for k, v in result["preset"].items()})
+        return 0
     if args.check:
         values = {name: round(sim(outfit, 500), 1) for name, outfit in presets.items()}
         print(SPEC, values)
@@ -303,7 +367,7 @@ def main():
             known = list(presets.values())
             if args.start:
                 old = json.load(open(args.start))
-                known = [old[config]["outfit"]] if config in old else []
+                known += [old[config]["outfit"]] if config in old else []
             for outfit in known:
                 own = starts[0]
                 mixed = [i if i in allowed or not i else own[n] for n, i in enumerate(outfit)]
@@ -312,27 +376,25 @@ def main():
                 if legal(mixed):
                     starts.append(mixed)
             # the two best starts are worth the climb
-            starts = [o for _, o in sorted(((sim(o, 4000), o) for o in starts), reverse=True)][:1 if args.start else 2]
+            starts = [o for _, o in sorted(((sim(o, 4000), o) for o in starts), reverse=True)][:2]
             runs = [climb(pool, free, start, config) for start in starts]
             outfit, total = max(runs, key=lambda r: r[1])
             print(config, [round(r[1], 1) for r in runs], f"{time.time() - started:.0f} s", flush=True)
-            table = {}
-            for index in range(17):
-                swaps = []
-                for item in options(pick, index, config):
-                    new = outfit[:index] + [item] + outfit[index + 1:]
-                    if item != outfit[index] and legal(new):
-                        swaps.append(new)
-                if not swaps and not outfit[index]:
-                    continue
-                quick = sorted(zip(pool.map(lambda o: sim(o, 1000), swaps), swaps), reverse=True)
-                open_ = [q for q in quick if q[1][index] not in GATES][:5]
-                floor = open_[min(2, len(open_) - 1)][0] - total * .001 if open_ else 0
-                quick = open_ + [q for q in quick if q[1][index] in GATES and q[0] > floor][:3]
-                exact = sorted(zip(pool.map(lambda o: sim(o, 15000), [o for _, o in quick]), [o[index] for _, o in quick]), reverse=True)
-                table[SLOTS[index]] = [[outfit[index], 0]] + [[i, round(s - total, 1)] for s, i in exact]
+            outfit, total = with_sets(pool, free, outfit, total, config)
+            # A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there.
+            for _ in range(3):
+                table = measure(pool, pick, outfit, total, config)
+                better = [(rows[1][1], index, rows[1][0]) for index, rows in
+                          ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
+                gain, index, item = max(better)
+                if gain <= total * .0008:
+                    break
+                outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
+                print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
+            else:
+                table = measure(pool, pick, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
-    result["preset"] = {k: sim(o, 15000) for k, o in presets.items()}
+    result["preset"] = compare(result)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{SPEC}_{PHASE}_{FACTION}.json").write_text(json.dumps(result))
     for config in spec["weapons"]:

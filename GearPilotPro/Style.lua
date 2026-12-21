@@ -189,6 +189,13 @@ function Style.Primary(b)
     return b
 end
 
+-- A main button that is an ordinary one again: the dark label has to go with the gold.
+function Style.Plain(b)
+    Style.Segment(b, false)
+    if not rawget(b, "gpWow") then b:SetBackdropColor(.114, .133, .165, 1) end
+    return b
+end
+
 -- One option of a segmented control: gold when selected, otherwise a quiet label on the group surface.
 function Style.Segment(b, on)
     if rawget(b, "gpWow") then

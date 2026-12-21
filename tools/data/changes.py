@@ -24,6 +24,7 @@ FILES = {
     'Dungeons.lua': ('Dungeons and raids (AllTheThings)', 'source = '),
     'ItemSets.lua': ('Gear sets and bonuses (client tables)', 'build = '),
     'BiSRanks.lua': ('BiS ranks (WoWSims Forever)', 'revision = '),
+    'SimRanks.lua': ('Simulated outfits (WoWSims Forever)', 'version = '),
     'SimWeights.lua': ('Stat weights (WoWSims Forever)', 'revision = '),
     'Enchants.lua': ('Enchants and armor kits (WoWSims Forever)', 'revision = '),
     'QuestVendors.lua': ('Quest item vendors (ForeverDB)', 'source = '),
@@ -61,8 +62,11 @@ def counts(name, text):
     if name == 'Enchants.lua':
         return {'enchants': len(re.findall(r'^        \[\d+\] = \{ name', text, re.M)),
                 'with item': len(re.findall(r', item = [1-9]', text))}
+    if name == 'SimRanks.lua':
+        return {'trees': len(re.findall(r'^        \["', text, re.M)), 'lists': text.count('style = {'),
+                'ranks': len(re.findall(r'\d+,-?[\d.]+', text))}
     if name == 'SimWeights.lua':
-        return {'presets': len(re.findall(r'^    \["', text, re.M))}
+        return {'presets': len(re.findall(r'^    \["', text, re.M)), 'weights': len(re.findall(r'= -?(?!0(?:\.0+)?\b)[\d.]+', text))}
     if name == 'BiSRanks.lua':
         m = re.search(r'preRaidItems = (\d+), raidDrops = (\d+)', text)
         return {'items': int(m.group(1)) + int(m.group(2))} if m else {}
@@ -90,6 +94,9 @@ def summary():
 def plausible(rows):
     problems = []
     for name, label, before, after, _ in rows:
+        for key in before:
+            if key not in after:
+                problems.append(f'{label}: {key} can no longer be read')
         for key, value in after.items():
             old = before.get(key)
             if isinstance(value, int) and isinstance(old, int) and old > 0 and value < old * (1 - MAX_LOSS):

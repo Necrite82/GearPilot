@@ -14,8 +14,16 @@ function BiS.Find(id, player, activeSpec)
     -- The ranks follow the chosen scoring. Data without a WoWSims index falls back to GearPilot's.
     local index = data and (GP.Profiles.Scoring() == "wowsims" and data.sims or data)
     local faction = index and index[player.faction]
-    local matches = faction and faction[id]
-    if not matches then return nil end
+    -- Trees with simulated fights use those ranks, the others keep the ranks by stat weights.
+    local matches = {}
+    for _, row in ipairs(faction and faction[id] or {}) do
+        local profile = data.profiles[row[1]]
+        if not GP.Sim.Has(profile[1], profile[2], player.faction)
+            and (profile[1] ~= player.class or GP.Sim.Allowed(id)) then matches[#matches + 1] = row end
+    end
+    for _, row in ipairs(data and GP.Sim.Index(player.faction, player)[id] or {}) do matches[#matches + 1] = row end
+    if #matches == 0 then return nil end
+    table.sort(matches, function(a, b) return a[1] < b[1] or a[1] == b[1] and a[2] < b[2] end)
     local own, alternate, others = {}, {}, {}
     for _, row in ipairs(matches) do
         local profile = data.profiles[row[1]]
@@ -43,18 +51,53 @@ function BiS.Label(row, includeClass)
     return label, slot
 end
 
--- For other addons: GearPilotAPI.GetRanks("SHAMAN", "Horde", "Enhancement") returns the level-60 top three per
--- slot, { [slot] = { pre = { itemIDs }, raid = { itemIDs } } }, then the date of the data and the scoring in use.
+-- For other addons.
+GearPilotAPI = { version = 2 }
+
+-- Simulated outfits: { [slot] = { {id, loss in percent}, ... }, style = { two = 0, one = 3.6 } } for phase "pre" or
+-- "raid", best first, without profession items the character cannot use. Then the date and "simulated". Nil for a
+-- tree without a simulation; GetRanks has an estimate by stat weights for it.
+function GearPilotAPI.GetOutfit(class, faction, spec, phase)
+    if not GP.Sim.Has(class, spec, faction) then return nil end
+    local professions, slots = GP.Sim.Professions(), {}
+    for slot = 1, 18 do
+        local rows, style = GP.Sim.Slot(class, spec, faction, phase, slot, professions)
+        if rows then
+            slots[slot] = {}
+            for i, row in ipairs(rows) do slots[slot][i] = { row.id, row.loss } end
+            slots.style = {}
+            for name, value in pairs(style or {}) do slots.style[name] = -value end
+        end
+    end
+    return slots, GP.SimRanks.date, "simulated"
+end
+
+-- GearPilotAPI.GetRanks("SHAMAN", "Horde", "Enhancement") returns the level-60 top three per
+-- slot, { [slot] = { pre = { itemIDs }, raid = { itemIDs } } }, then the date of the data and the scoring in use
+-- ("simulated", "gearpilot" or "wowsims").
 -- Slots as in the tooltips: 11 rings, 13 trinkets, 19 two-hand weapons. An empty raid list means that raid loot
 -- changes nothing in that slot. The tables belong to the caller.
-GearPilotAPI = { version = 1 }
-
 function GearPilotAPI.GetRanks(class, faction, spec)
     local data = GP.BiSData
     if not data then return nil end
     local profile
     for i, row in ipairs(data.profiles) do
         if row[1] == class and row[2] == spec then profile = i end
+    end
+    if GP.Sim.Has(class, spec, faction) then
+        local slots, professions = {}, GP.Sim.Professions()
+        for slot = 1, 18 do
+            for _, phase in ipairs({ "pre", "raid" }) do
+                local list = GP.Sim.Slot(class, spec, faction, phase, slot, professions) or {}
+                if slot == 17 and list[1] and list[1].loss > GP.Sim.CLOSE then list = {} end
+                for i, row in ipairs(list) do
+                    if i > 3 then break end
+                    slots[slot] = slots[slot] or { pre = {}, raid = {} }
+                    slots[slot][phase][i] = row.id
+                end
+            end
+        end
+        return slots, GP.SimRanks.date, "simulated"
     end
     local scoring = GP.Profiles.Scoring()
     if scoring == "wowsims" and not data.sims then scoring = "gearpilot" end

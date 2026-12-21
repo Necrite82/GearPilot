@@ -1,6 +1,7 @@
 local GP=...
 do
     assert(loadfile("GearPilotPro/Profiles.lua"))("GearPilotPro", GP)
+    assert(loadfile("GearPilotPro/Leveling.lua"))("GearPilotPro", GP)
     local P, profiles = GP.Planner, GP.Profiles
     local key, amount, source = profiles.TalentEffect("Erhöht Eure Angriffskraft um 60% Eurer Intelligenz.")
     assert(key=="AP" and amount==.6 and source=="INT")
@@ -8,6 +9,33 @@ do
     assert(key=="AGI" and amount==.15)
     assert(not profiles.TalentEffect("Increases your total Agility by 15% while in Cat Form."))
     assert(not profiles.TalentEffect("Increases your chance to hit by 2%."))
+
+    -- Forever: one "specialization" per class; the columns of the one talent tree tell the trees apart
+    do
+        local ranks, spells, visible={},{},true
+        local xs={1020,1620,2220,2820, 5020,5620,6220,6820, 9080,9680,10280,10880}
+        C_SpecializationInfo={GetNumSpecializationsForClassID=function() return 1 end,GetSpecialization=function() return 1 end,
+            GetActiveSpecGroup=function() return 1 end,GetCombatConfigIDForSpecGroup=function(index) return index==1 and 7 or nil end}
+        C_Traits={GetConfigInfo=function(id) return id==7 and {treeIDs={1}} or nil end,
+            GetTreeNodes=function() local t={};for i=1,12 do t[i]=i end;return t end,
+            GetNodeInfo=function(_,i) return {posX=xs[i],isVisible=visible,ranksPurchased=ranks[i] or 0,entryIDsWithCommittedRanks={i}} end,
+            GetEntryInfo=function(_,i) return {definitionID=i} end,GetDefinitionInfo=function(i) return {spellID=spells[i]} end}
+        ranks={[2]=5,[6]=8,[7]=3}
+        local tree,role,points=profiles.Tree(7,"SHAMAN")
+        assert(tree==2 and role==nil and points[1]==5 and points[2]==11,"Enhancement with points in Elemental is Enhancement")
+        local shaman={class="SHAMAN",classID=7,level=25,faction="Horde"}
+        GP.Specialization=function() return profiles.Tree(7,"SHAMAN") end
+        profiles.Clear()
+        assert(profiles.Active(shaman).bisSpec=="Enhancement" and profiles.Groups(shaman)[1].bisSpec=="Enhancement")
+        ranks={[10]=1};profiles.Clear();assert(profiles.Active(shaman).bisSpec=="Restoration","The first point decides")
+        ranks={};profiles.Clear();assert(profiles.Tree(7,"SHAMAN")==nil and profiles.Active(shaman)==nil,"No points, no tree")
+        ranks,spells={[5]=5,[6]=5,[7]=2},{[5]=16929,[6]=16947,[7]=16966}
+        assert(select(2,profiles.Tree(7,"DRUID"))=="TANK","Bear talents make a tank")
+        spells={[5]=16958,[6]=16947,[7]=16966};assert(select(2,profiles.Tree(7,"DRUID"))==nil,"Cat talents do not")
+        assert(not profiles.RealSpecializations(7))
+        assert(profiles.Tree(nil,"SHAMAN")==nil and profiles.Tree(8,"SHAMAN")==nil)
+        profiles.Clear()
+    end
 
     local group, secondTree=1,3
     local names={"Beast Mastery","Marksmanship","Survival"}
@@ -66,6 +94,7 @@ do
         Alliance={[2]={{1,1,3,0},{2,1,1,0},{3,1,0,2}}},
         Horde={[2]={{3,1,2,0}}},
     }
+    assert(loadfile("GearPilotPro/SimRanks.lua"))("GearPilotPro", GP)
     assert(loadfile("GearPilotPro/BiSRanks.lua"))("GearPilotPro", GP)
     local annotate
     Enum={TooltipDataType={Item=1}}

@@ -33,6 +33,13 @@ function I.Hide(owner)
     if GameTooltip and (not GameTooltip.IsOwned or GameTooltip:IsOwned(owner)) then GameTooltip:Hide() end
 end
 
+-- The same item, also when its data was read anew for a redraw: the tooltip you are reading stays.
+function I.Same(a, b)
+    if a == b then return true end
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    return a.id ~= nil and a.id == b.id and a.link == b.link and a.loading == b.loading
+end
+
 function I.Show(owner, item)
     local ref = I.Reference(item)
     if not (ref and GameTooltip and GameTooltip.SetHyperlink) then return end
@@ -100,7 +107,7 @@ function I.Hotspot(parent, target, onOpen)
 end
 
 function I.Set(button, item, notes)
-    if button.gpItem ~= item or button.gpItemNotes ~= notes then I.Hide(button) end
+    if not I.Same(button.gpItem, item) or button.gpItemNotes ~= notes then I.Hide(button) end
     button.gpItem = item
     button.gpItemNotes = notes
     button:SetShown(I.Reference(item) ~= nil)

@@ -353,6 +353,11 @@ zoomIn = S.Button(header, 28, 24, "+", function() Map.Zoom(1.25) end)
 zoomOut = S.Button(header, 28, 24, "-", function() Map.Zoom(0.8) end)
 worldButton = S.Button(header, 130, 24, L("World map"), function()
     if not state.map then return end
+    if InCombatLockdown and InCombatLockdown() and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+        -- the game does not let an addon open it in a fight
+        if UIErrorsFrame and ERR_NOT_IN_COMBAT then UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, .3, .3) end
+        return
+    end
     if WorldMapFrame and WorldMapFrame.SetMapID then
         if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
         WorldMapFrame:SetMapID(state.map)
@@ -370,6 +375,15 @@ local revealButton = S.Button(header, 130, 24, "", function(self)
     Map.Layout()
 end)
 revealButton:SetPoint("RIGHT", zoomOut, "LEFT", -8, 0)
+-- The title ends where the buttons begin; in a narrow window the rare "whole map" switch makes room for it.
+local function fitTitle()
+    local width = frame:GetWidth()
+    revealButton:SetShown(width >= 520)
+    local buttons = 10 + close:GetWidth() + 8 + worldButton:GetWidth() + 8 + zoomIn:GetWidth() + 4 + zoomOut:GetWidth()
+        + (width >= 520 and 8 + revealButton:GetWidth() or 0)
+    title:SetWidth(math.max(40, width - 14 - 10 - buttons))
+end
+fitTitle()
 function updateReveal()
     local reveal = not (GP.settings and GP.settings.mapReveal == false)
     revealButton:SetText(reveal and L("Whole map") or L("Explored only"))
@@ -473,7 +487,7 @@ function Map.Show(heading, points, item, preferredMap)
     Map.Refresh()
 end
 frame:SetScript("OnSizeChanged", function()
-    title:SetWidth(math.max(40, frame:GetWidth() - 200))
+    fitTitle()
     Map.Refresh()
 end)
 

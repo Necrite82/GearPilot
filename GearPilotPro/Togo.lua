@@ -121,17 +121,17 @@ function Togo.WishItems(d)
     return out
 end
 
--- Runs: entering a dungeon of the list counts one run (once per entry, not on reloads inside).
-local lastInstance
+-- Runs: entering a dungeon of the list counts one run, once per entry: a reload inside or the way back from the
+-- graveyard is still the same run, so the place is kept with the settings.
 local function entered()
     if not (GP.settings and GetInstanceInfo) then return end
     local _, kind, _, _, _, _, _, instanceID = GetInstanceInfo()
     if kind ~= "party" and kind ~= "raid" then
-        lastInstance = nil
+        if not (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then GP.settings.togoInside = nil end
         return
     end
-    if not instanceID or instanceID == lastInstance then return end
-    lastInstance = instanceID
+    if not instanceID or instanceID == GP.settings.togoInside then return end
+    GP.settings.togoInside = instanceID
     local catalog = GP.Catalog and GP.Catalog() or {}
     for _, d in ipairs(catalog) do
         if d.mapID == instanceID then

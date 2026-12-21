@@ -63,24 +63,33 @@ function Bis.Rankings(group,profile,player,high)
     local db=GP.Sources.Database()
     if not db then return {},{},false end
     local target=Bis.Plan(group).phase or "now"
+    if target~="now" then profile=profile.at60 or profile end -- the plan for level 60 counts as at 60
     local maxLevel=target=="now" and high or 60
     local minLevel=target=="now" and math.max(1,player.level-10) or 45
     local rows=GP.Sources.Rows(player.class,player.faction,GP.settings.minChance,player.raceBit)
     local cp=GP.CraftPilot()
     local catalog=cp and cp.CatalogData
-    local key=table.concat({target,P.Signature(profile),player.level,maxLevel},":")
+    local key=table.concat({target,P.Signature(profile),player.level,maxLevel,GP.Sim and GP.Sim.ProfessionKey() or ""},":")
     local found=cache[group]
     if found and not found.loading and found.key==key and found.rows==rows and found.catalog==catalog then
         return found.ranks,found.items,false
     end
     local pool,byID,loading={},{},false
+    local professions=GP.Sim and GP.Sim.Professions()
     local function add(row)
         local id=row.itemID
         local info=db.item and db.item[id]
         if not info or (target~="raid" and (row.raid or row.raidQuest))
             or (row.raid and not GP.ForeverRaid(row.name)) or (row.raidQuest and not GP.ForeverRaid(row.dungeonQuest)) then return end
+        if row.gone or GP.Sim and not GP.Sim.Allowed(id,professions) then return end
+        -- Most quest rewards name no required level, some just 1: then the quest or the item level tells how far up
+        -- the item belongs.
         local required=info[3] or 0
-        if required<minLevel or required>maxLevel then return end
+        local belongs=math.max(required,row.source=="Quests" and row.level or math.min(60,(info[4] or 0)-5))
+        if belongs<minLevel or required>maxLevel then return end
+        -- A reward you can no longer get is no target, unless you have it already.
+        if row.source=="Quests" and (GP.Sources.QuestDone(row.sourceID) or GP.Sources.Excluded(row))
+            and not (GP.Wish and GP.Wish.Owned(id)) then return end
         local previous=byID[id]
         if previous then
             if previous.entry.choiceGroup~=row.choiceGroup then previous.entry.choiceGroup=nil end
@@ -102,7 +111,11 @@ function Bis.Rankings(group,profile,player,high)
         end
         for _,row in ipairs(GP.craftedRows or {}) do add(row) end
     end
-    local ranks=P.RankBiSSlots(pool,profile,player.class,player.level,maxLevel)
+    -- level 60 with simulated fights for this tree: those ranks, with the sources found above
+    local ranks,waiting
+    if target~="now" and GP.Sim then ranks,waiting=GP.Sim.BisRanks(profile,player,target,byID) end
+    if ranks then loading=loading or waiting
+    else ranks=P.RankBiSSlots(pool,profile,player.class,player.level,maxLevel) end
     cache[group]={key=key,rows=rows,catalog=catalog,ranks=ranks,items=byID,loading=loading}
     return ranks,byID,loading
 end

@@ -20,12 +20,20 @@ local function itemData(ref)
         equip = equip, icon = icon, classID = classID, subclassID = subclassID, sellPrice = sellPrice,
     }
     item.stats = GP.Stats.Read(link, item)
-    if equip == "INVTYPE_FINGER" or equip == "INVTYPE_TRINKET" then
+    if equip == "INVTYPE_FINGER" or equip == "INVTYPE_TRINKET" or equip == "INVTYPE_WEAPON" then
         item.unique, item.limitCategory, item.limitMax = GP.Stats.ItemLimits(link)
     end
     return item
 end
 GP.ItemData = itemData
+
+-- What a vendor charges: ForeverDB knows the price of most items, otherwise five times what he pays for it.
+function GP.VendorPrice(item)
+    if not item then return nil end
+    local known = type(ForeverDB) == "table" and ForeverDB.iprice and ForeverDB.iprice[item.id]
+    if known and type(known[1]) == "number" and known[1] > 0 then return known[1] end
+    return item.sellPrice and item.sellPrice > 0 and item.sellPrice * 5 or nil
+end
 
 -- 1.6.3: your gear is read once and kept until it changes (every tooltip, page and route plan asked again).
 local gearCache
@@ -105,7 +113,8 @@ end
 function GP.DungeonInRange(d, low, high)
     if not d then return false end
     if not low then low, high = GP.DungeonRange() end
-    return (d.low or 1) <= high and (d.high or d.low or 1) >= low
+    -- Onyxia is level 63, and still for characters of level 60.
+    return math.min(60, d.low or 1) <= high and (d.high or d.low or 1) >= low
 end
 
 -- Candidates of one source ("Bags", "Quests", "Dungeons") inside the level window.
@@ -115,7 +124,10 @@ end
 function GP.ReadCandidates(source, low, high, options)
     local entries, loading = {}, false
     local player = GP.Player()
+    local professions = source ~= "Bags" and GP.Sim.Professions() or nil
     local function add(entry, ref)
+        -- bound to its maker or only worn by a profession you do not have
+        if professions and type(ref) == "number" and not GP.Sim.Allowed(ref, professions) then return end
         local item = itemData(ref)
         loading = loading or item.loading
         if item.name then
@@ -160,7 +172,8 @@ function GP.ReadCandidates(source, low, high, options)
         end
         return entries, loading, "ready"
     end
-    local dungeonQuests = GP.settings.dungeonQuests
+    -- The choice belongs to the quest page, the only one that shows it.
+    local dungeonQuests = GP.settings.page == "quests" and GP.settings.dungeonQuests or "show"
     -- The catalog once, not per row (1.6.3: was asked thousands of times per page).
     local byName = source == "Dungeons" and select(2, GP.Catalog()) or nil
     for _, row in ipairs(rows) do
@@ -170,6 +183,7 @@ function GP.ReadCandidates(source, low, high, options)
         local info = db.item[row.itemID]
         local required = info and info[3] or 0
         if wanted and row.exclusive and GP.Sources.Excluded(row) then wanted = false end
+        if row.gone then wanted = false end
         local inWindow = (row.level or 0) >= low and (row.level or 0) <= high
         if source == "Dungeons" and row.source == source then
             inWindow = (options and options.all) or GP.DungeonInRange(byName[row.name], low, high)
@@ -178,6 +192,7 @@ function GP.ReadCandidates(source, low, high, options)
             and (source ~= "Quests" or not GP.Sources.QuestDone(row.sourceID)) then
             add({
                 source = source, sourceID = row.sourceID, name = row.name, level = row.level, row = row,
+                checked = source == "Dungeons" or nil,
                 choiceGroup = row.choiceGroup, key = ("%s:%s:%d"):format(source, tostring(row.sourceID), row.itemID),
             }, row.itemID)
         end
@@ -328,13 +343,14 @@ function GP.AuctionCandidates(fromLevel, toLevel)
     if not db then return entries, false, "missing" end
     local player = GP.Player()
     GP.equipIndex = GP.equipIndex or GP.Sources.EquipIndex(db, player.class)
-    local priced = false
+    local priced, professions = false, GP.Sim.Professions()
     for level = math.max(1, fromLevel), toLevel do
         for _, itemID in ipairs(GP.equipIndex[level] or {}) do
             local price = GP.AuctionPrice(itemID)
             if price and price > 0 then
                 priced = true
-                local item = itemData(itemID)
+                local allowed = GP.Sim.Allowed(itemID, professions)
+                local item = allowed and itemData(itemID) or {}
                 loading = loading or item.loading
                 if item.name then
                     local age = GP.AuctionAge(itemID)
@@ -370,6 +386,20 @@ end
 -- Forever has these in C_SpecializationInfo; the old globals are only a fallback.
 function GP.Specialization()
     local info = C_SpecializationInfo
+    -- Forever: the column of the talent tree with the most points
+    local _, class, classID = UnitClass("player")
+    local config
+    if info and info.GetCombatConfigIDForSpecGroup then
+        local ok, id = pcall(info.GetCombatConfigIDForSpecGroup, GP.Profiles.ActiveGroup())
+        config = ok and id or nil
+    end
+    if not config and C_ClassTalents and C_ClassTalents.GetActiveConfigID then
+        local ok, id = pcall(C_ClassTalents.GetActiveConfigID)
+        config = ok and id or nil
+    end
+    local tree, role = GP.Profiles.Tree(config, class)
+    if tree then return tree, role end
+    if not GP.Profiles.RealSpecializations(classID) then return nil end
     local get = info and info.GetSpecialization or GetSpecialization
     if get then
         local ok, spec = pcall(get)
@@ -397,9 +427,11 @@ function GP.ActiveProfile()
     local s = GP.settings
     if s.autoProfile then
         local player = GP.Player()
-        return GP.Profiles.Active(player) or P.Profile(P.SpecProfile(player.class, GP.Specialization()))
+        local active = GP.Profiles.Active(player)
+        if active then return active end
+        return GP.Profiles.ForLevel(P.Profile(P.SpecProfile(player.class, GP.Specialization())), player.level)
     end
-    return P.Profile(s.profile)
+    return GP.Profiles.ForLevel(P.Profile(s.profile), GP.Player().level)
 end
 
 local events = CreateFrame("Frame")
@@ -423,6 +455,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     if event=="PLAYER_LEVEL_UP" or event=="PLAYER_ENTERING_WORLD" or talentEvents[event] then
         GP.Profiles.Clear()
     end
+    if event == "QUEST_TURNED_IN" then GP.BisPlans.ClearCache() end
     if event == "ADDON_LOADED" then
         if arg ~= addonName then return end
         initialize()
