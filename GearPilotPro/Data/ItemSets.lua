@@ -3,7 +3,7 @@
 -- AllTheThings' Forever files (MIT) for the tier. Bonus texts come from the game. Do not edit.
 local _, GP = ...
 GP.ItemSetData = {
-  build = "1.60.1.71542",
+  build = "1.60.1.71619",
   sets = {
     [41] = { name = "Dal'Rend's Arms", tier = "0", items = { 12940, 12939 }, bonuses = { { 2, 14056 } } },
     [65] = { name = "Spider's Kiss", tier = "0", items = { 13218, 13183 }, bonuses = { { 2, 17332 } } },
