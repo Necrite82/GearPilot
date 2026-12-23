@@ -59,6 +59,7 @@ a{text-decoration:none}a:hover{text-decoration:underline}
 @media(max-width:760px){#sheet{grid-template-columns:auto minmax(0,1fr) auto}.stats{grid-row:auto;grid-column:1/-1}}
 h2{font:400 clamp(24px,4vw,32px)/1.1 Marcellus,Palatino,serif;margin:34px 0 4px;color:var(--ink)}
 h2+p{color:var(--dim);font-size:15px;margin-bottom:6px}
+#f4{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#f4 span{font-size:14px}
 footer{padding-block:22px 50px;color:var(--dim);font-size:16px}footer p+p{margin-top:8px}footer a{color:var(--ink);text-decoration:underline}
 @media(max-width:600px){#style div{grid-template-columns:minmax(0,1fr) 5.5em}#style i{grid-column:1/-1;order:3}}
 @media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}section ul{margin-top:6px;padding-inline-start:12px;border-inline-start:1px solid var(--line)}}
@@ -81,6 +82,7 @@ footer{padding-block:22px 50px;color:var(--dim);font-size:16px}footer p+p{margin
 <p id="f1"></p>
 <p id="f2"></p>
 <p id="f3"></p>
+<p id="f4"><img id="visits" alt="" height="20"> <span id="f5"></span></p>
 </footer>
 <script>
 {
@@ -93,6 +95,7 @@ en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'
  style:{two:'Two-hand weapon',one:'One hand with shield or held item',dual:'Two one-hand weapons'},wear:'only with',craft:'only made by yourself,',
  f1:'The percentage is what the whole outfit loses with that item instead of the best one: damage, healing for healers, threat or survival for tanks. Green is better but needs the profession named.',
  f2:v=>`Calculated with <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP rank items and rare epic world drops are left out. Raid loot is a preview until every boss is known.`,
+ visits:'Visits',privacy:'The visitor counter comes from visitorbadge.io: loading it, the service gets your IP address, as every web server does.',
  f3:'The same lists are in the game with <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a>. Tooltips by <a href="https://www.wowhead.com/forever">Wowhead</a>.',
  goals:{survival:'Survival',threat:'Threat',long:'Long fights',short:'Short fights'},
  unit:{dps:'damage per second',hps:'healing per second',threat:'threat per second',tmi:'survival (100 / TMI)'},
@@ -115,6 +118,7 @@ de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:
  style:{two:'Zweihandwaffe',one:'Einhand mit Schild oder Nebenhand',dual:'Zwei Einhandwaffen'},wear:'nur mit',craft:'nur selbst hergestellt,',
  f1:'Die Prozente sagen, wie viel die ganze Ausrüstung verliert, wenn du dieses Teil statt des besten trägst: Schaden, bei Heilern Heilung, bei Tanks Bedrohung oder Überleben. Grün ist besser, geht aber nur mit dem genannten Beruf.',
  f2:v=>`Berechnet mit <a href="https://github.com/wowsims/forever">WoWSims Forever</a> ${esc(v)}. PvP-Ranggegenstände und seltene epische Weltbeute sind weggelassen. Schlachtzugsbeute ist eine Vorschau, solange nicht jeder Boss bekannt ist.`,
+ visits:'Besuche',privacy:'Den Besucherzähler stellt visitorbadge.io bereit: Beim Laden erhält der Dienst deine IP-Adresse, wie jeder Webserver.',
  f3:'Dieselben Listen zeigt <a href="https://www.curseforge.com/wow/addons/gearpilot">GearPilot</a> im Spiel. Tooltips von <a href="https://www.wowhead.com/forever/de">Wowhead</a>.',
  goals:{survival:'Überleben',threat:'Bedrohung',long:'Lange Kämpfe',short:'Kurze Kämpfe'},
  unit:{dps:'Schaden pro Sekunde',hps:'Heilung pro Sekunde',threat:'Bedrohung pro Sekunde',tmi:'Überleben (100 / TMI)'},
@@ -165,7 +169,7 @@ const gate=i=>{const g=D.items[i].gate;return g?`<small>${t()[g[0]]} ${esc(t().p
 const words=()=>{
  document.documentElement.lang=lang;document.title=t().title;
  for(const k of['tree','phase','pre','raid','side','alliance'])$('l-'+k).textContent=t()[k];
- $('lang').textContent=t().lang;$('f1').textContent=t().f1;$('f2').innerHTML=t().f2(D?D.version:'');$('f3').innerHTML=t().f3;
+ $('lang').textContent=t().lang;$('f1').textContent=t().f1;$('f2').innerHTML=t().f2(D?D.version:'');$('f3').innerHTML=t().f3;$('f5').textContent=t().privacy;
 };
 const draw=()=>{
  const e=D.trees.find(x=>x.key===$('tree').value),c=COLOR[e.class],fa=val('fa'),l=e.lists[val('ph')+'-'+fa],src=D.items;
@@ -201,6 +205,8 @@ const draw=()=>{
 const options=()=>{const v=$('tree').value;$('tree').innerHTML=D.trees.map(e=>({k:e.key,n:treeName(e)})).sort((a,b)=>a.n.localeCompare(b.n,lang)).map(o=>`<option value="${o.k}">${esc(o.n)}</option>`).join('');if(v)$('tree').value=v};
 const route=()=>{const h=location.hash.slice(1);if(D.trees.some(e=>e.key===h))$('tree').value=h;draw()};
 words();
+// counted once per visit: the language switch and the lists do not load it again
+$('visits').src='https://api.visitorbadge.io/api/visitors?path=necrite82.github.io%2FGearPilot&label='+encodeURIComponent(t().visits)+'&countColor=%23263759';
 $('lang').addEventListener('click',()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('gp-lang',lang)}catch(e){}words();if(D){options();draw()}});
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;words();options();$('tree').value='shaman-enhancement';
  $('pick').addEventListener('change',v=>{if(v.target.id==='tree')history.replaceState(null,'','#'+v.target.value);draw()});
