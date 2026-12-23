@@ -102,7 +102,7 @@ en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'
   tmi:`The outfit with the fewest dangerous damage spikes (TMI), healed by WoWSims' healing model; the boss crits and crushes`}[e.metric]||'')+
   ` in a ${s>=120?Math.round(s/60)+' minute':s+' second'} fight against a level 63 raid boss${e.metric==='hps'?(s>=300?', long enough for mana to run short':', too short for mana to matter'):''}. `+
   `Talents, raid buffs and consumables are those of the WoWSims preset. Whole outfits fight, so hit and expertise caps, set bonuses and item effects count by themselves; no fixed weighting decides.`,
- weightIntro:'What one point is worth in this outfit, against the most valuable stat:',
+ weightIntro:b=>`What one point is worth in this outfit, ${b} = 1:`,
  wnames:{STR:'Strength',AGI:'Agility',STA:'Stamina',INT:'Intellect',SPI:'Spirit',HEAL:'Healing',SPD:'Spell damage',ARC:'Arcane damage',FIRE:'Fire damage',FROST:'Frost damage',HOLY:'Holy damage',NAT:'Nature damage',SHAD:'Shadow damage',PIERCE:'Spell penetration',AP:'Attack power',RAP:'Ranged attack power',FAP:'Attack power in forms',HIT:'Hit',CRIT:'Crit',HASTE:'Haste',ARP:'Armor penetration',EXP:'Expertise',MP5:'Mana per 5 sec.',PHYS:'Physical damage',DEF:'Defense',BV:'Block value',DODGE:'Dodge',PARRY:'Parry',ARMOR:'Armor'},
  enchTitle:'Enchants',consTitle:'Consumables',enchNote:'Measured in the outfit above.',consNote:'Flask, food, weapon and potions: the best first. Elixirs and other buffs: what each adds on its own; they stack unless two give the same buff.',
  kinds:{flask:'Flask',elixirs:'Elixirs',food:'Food',extras:'More buffs',mainHand:'Main hand: stone or oil',mainHandImbue:'Main hand: poison or stone',offHand:'Off hand: stone or oil',offHandImbue:'Off hand: poison or stone',potion:'Potion in the fight',resourcePotion:'Mana or rage potion',defensivePotion:'Defensive potion',explosive:'Explosive',conjured:'Rune or healthstone'},
@@ -124,7 +124,7 @@ de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:
   tmi:`Gesucht ist die Ausrüstung mit den wenigsten gefährlichen Schadensspitzen (TMI), geheilt nach dem Heilungsmodell von WoWSims; der Boss trifft kritisch und schmettert`}[e.metric]||'')+
   `, in einem ${s>=120?Math.round(s/60)+'-Minuten':s+'-Sekunden'}-Kampf gegen einen Raid-Boss der Stufe 63${e.metric==='hps'?(s>=300?', lang genug, dass das Mana knapp wird':', zu kurz, als dass Mana eine Rolle spielt'):''}. `+
   `Talente, Raid-Stärkungen und Verbrauchsgüter sind die der WoWSims-Voreinstellung. Ganze Ausrüstungen kämpfen gegeneinander, deshalb zählen Treffer- und Waffenkunde-Caps, Set-Boni und Effekte von selbst; keine feste Gewichtung entscheidet.`,
- weightIntro:'So viel ist ein Punkt in dieser Ausrüstung wert, verglichen mit dem wertvollsten Wert:',
+ weightIntro:b=>`So viel ist ein Punkt in dieser Ausrüstung wert, ${b} = 1:`,
  wnames:{STR:'Stärke',AGI:'Beweglichkeit',STA:'Ausdauer',INT:'Intelligenz',SPI:'Willenskraft',HEAL:'Heilung',SPD:'Zauberschaden',ARC:'Arkanschaden',FIRE:'Feuerschaden',FROST:'Frostschaden',HOLY:'Heiligschaden',NAT:'Naturschaden',SHAD:'Schattenschaden',PIERCE:'Zauberdurchschlag',AP:'Angriffskraft',RAP:'Distanzangriffskraft',FAP:'Angriffskraft in Gestalten',HIT:'Trefferwertung',CRIT:'Kritwertung',HASTE:'Tempo',ARP:'Rüstungsdurchschlag',EXP:'Waffenkunde',MP5:'Mana alle 5 Sek.',PHYS:'Körperlicher Schaden',DEF:'Verteidigung',BV:'Blockwert',DODGE:'Ausweichen',PARRY:'Parieren',ARMOR:'Rüstung'},
  enchTitle:'Verzauberungen',consTitle:'Verbrauchsgüter',enchNote:'Gemessen in der Ausrüstung oben.',consNote:'Fläschchen, Essen, Waffe und Tränke: das beste zuerst. Elixiere und weitere Stärkungen: was jedes für sich bringt; sie wirken zusammen, solange nicht zwei dieselbe Stärkung geben.',
  kinds:{flask:'Fläschchen',elixirs:'Elixiere',food:'Essen',extras:'Weitere Stärkungen',mainHand:'Waffenhand: Stein oder Öl',mainHandImbue:'Waffenhand: Gift oder Stein',offHand:'Schildhand: Stein oder Öl',offHandImbue:'Schildhand: Gift oder Stein',potion:'Trank im Kampf',resourcePotion:'Mana- oder Wuttrank',defensivePotion:'Schutztrank',explosive:'Sprengstoff',conjured:'Rune oder Gesundheitsstein'},
@@ -173,8 +173,10 @@ const draw=()=>{
  $('title').textContent=treeName(e);
  $('sub').textContent=t().sub(D.trees.reduce((n,x)=>n+Object.keys(x.lists).length,0),D.date);
  sheet(e,l||{});
- const w=(l||{}).weights,top=w&&Math.max(...Object.values(w));
- $('how').innerHTML=`<p>${esc(t().how(e,e.seconds||180))}</p>`+(top?`<p class="w">${t().weightIntro} `+Object.entries(w).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v/top>=.05).slice(0,10)
+ // one point of the tree's main power is 1: healing for healers, stamina for survival, else the strongest of attack power and spell damage
+ const w=Object.fromEntries(Object.entries((l||{}).weights||{}).filter(([k])=>k!=='PHYS')),
+  base=e.metric==='hps'?'HEAL':e.metric==='tmi'?'STA':['AP','RAP','SPD'].sort((a,b)=>(w[b]||0)-(w[a]||0))[0],top=w[base];
+ $('how').innerHTML=`<p>${esc(t().how(e,e.seconds||180))}</p>`+(top?`<p class="w">${t().weightIntro(t().wnames[base])} `+Object.entries(w).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v/top>=.05).slice(0,10)
   .map(([k,v])=>`${esc(t().wnames[k]||k)} ${(v/top).toFixed(2).replace('.',lang==='de'?',':'.')}`).join(' · ')+'</p>':'');
  if(!l){$('style').innerHTML='';$('list').innerHTML=`<p id="none">${t().later}</p>`;return}
  const st=Object.entries(l.style).sort((a,b)=>b[1]-a[1]);
