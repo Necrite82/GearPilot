@@ -149,35 +149,35 @@ Consumables (elixirs and more buffs: what each adds on its own):
 
 ### Alliance
 
-Weapons: two-hand weapon is best, one hand with shield or held item -1.22 %.
+Weapons: two-hand weapon is best, one hand with shield or held item -1.2 %.
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Demonheart Skullcap** | Onyxia's Lair: Onyxia | Crown of the Hollow Queen (-0.9 %), Tempestwing Circlet (-1.8 %), Spellweaver's Turban (-2.0 %), Deathmist Mask (-2.2 %) |
+| Head | **Demonheart Skullcap** | Onyxia's Lair: Onyxia | Crown of the Hollow Queen (-0.9 %), Tempestwing Circlet (-1.8 %), Spellweaver's Turban (-2.1 %), Deathmist Mask (-2.2 %) |
 | Neck | **King's Covenant** | Hyjal Summit: Valdrus Blackthorne | Shockseed Amulet (-1.1 %), Nacreous Shell Necklace (-1.4 %), Orb of the Darkmoon (-1.5 %), Onyxia Tooth Pendant (-1.7 %) |
-| Shoulders | **Demonheart Spaulders** | Hyjal Summit: Kathris | Mantle of the Timbermaw (-2.1 %), Spritewing Mantle (-2.3 %), Burial Shawl (-2.4 %), Argent Shoulders (-2.6 %) |
-| Back | **Astral Veil** | Hyjal Summit: Vaelorian | Decayer's Drape (same), Arcanoweave Cloak (-0.4 %), Sapphiron Drape (-0.8 %), Eskhandar's Pelt (-1.2 %) |
-| Chest | **Demonheart Robes** | Hyjal Summit: Valdrus Blackthorne | Robe of Withered Boughs (-0.7 %), Vest of Unshackled Beasts (-1.8 %), Robes of Dark Summons (-2.3 %), Alanna's Embrace (-2.4 %) |
+| Shoulders | **Demonheart Spaulders** | Hyjal Summit: Kathris | Deepburn Mantle (-0.5 %), Mantle of the Timbermaw (-2.1 %), Spritewing Mantle (-2.3 %), Burial Shawl (-2.4 %) |
+| Back | **Astral Veil** | Hyjal Summit: Vaelorian | Decayer's Drape (-0.1 %), Arcanoweave Cloak (-0.4 %), Sapphiron Drape (-0.8 %), Eskhandar's Pelt (-1.2 %) |
+| Chest | **Demonheart Robes** | Hyjal Summit: Valdrus Blackthorne | Robe of Withered Boughs (-0.8 %), Vest of Unshackled Beasts (-1.7 %), Robes of Dark Summons (-2.3 %), Alanna's Embrace (-2.4 %) |
 | Wrist | **Black Court Bindings** | Onyxia's Lair: Onyxia | Moonwake Bands (-0.7 %), Bracers of the Unmade King (-0.9 %), Dryad's Wrist Bindings (-1.0 %), Sublime Wristguards (-1.7 %) |
-| Hands | **Demonheart Gloves** | The Barrow Deeps: Ravus | Deathmist Wraps (-1.2 %), Gloves of Spell Mastery (-1.2 %), Inferno Gloves (-1.2 %), Hands of Power (-1.4 %) |
-| Waist | **Belt of the Archmage** | Tailoring | Webwoven Sash (-0.2 %), Cincture of Possession (-0.5 %), Ban'thok Sash (-0.5 %), Belt of Restorative Gales (-0.5 %) |
-| Legs | **Wildweave Pants** | Hyjal Summit: Tracker Stillwind | Dreadspun Legwraps (-0.2 %), Moonscribe Trousers (-0.3 %), Demonheart Leggings (-0.5 %), Legwraps of Gathering Flame (-0.8 %) |
-| Feet | **Demonheart Boots** | Hyjal Summit: Tracker Stillwind | Blackthorne Boots (-0.7 %), Shriekstep Slippers (-0.8 %), Footpads of Final Judgment (-1.0 %), Footwraps of the Fallen Watch (-1.1 %) |
-| Rings | **Signet of Darkhallow**<br>**Warden's Signet of Brilliance** | The Barrow Deeps: Cache of the Warden<br>The Watchers, Exalted | Channeler's Ring (same), Rune Band of Wizardry (-0.1 %), Songstone of Ironforge (-0.2 %) |
-| Trinkets | **Prism of Duality**<br>**Weakness Analyzer** | Hyjal Summit: Anara Chillwind<br>Vendor: Pix Xizzix (Stranglethorn Vale) | Arcanite Dragonling \* (+4.9 %), Royal Seal of Eldre'Thalas (-0.1 %), Briarwood Reed (-0.3 %), Eye of the Beast (-0.4 %) |
-| Main hand | **Soulrip Staff** | Hyjal Summit: Kathris | Key to the Kingdom (-0.1 %), Sageblade (-1.2 %), Ironbark Staff (-1.2 %), Eventide Blade (-1.4 %) |
-| Off hand, without a two-hander | **Ancient Cornerstone Grimoire** | Onyxia's Lair: Onyxia | Tome of Fiery Arcana (-2.5 %), Therazane's Touch (-2.6 %), Tome of the Lost (-3.2 %), Spirit of Aquementas (-3.2 %) |
-| Wand | **Wand of Forgotten Wails** | Hyjal Summit: Old Gloomlurker | Bonecreeper Stylus (-0.3 %), Sorrow's Reflection (-0.3 %), Oblivion's Touch (-0.4 %), Ritssyn's Wand of Bad Mojo (-0.4 %) |
+| Hands | **Demonheart Gloves** | The Barrow Deeps: Ravus | Gloves of Distant Self (-0.2 %), Gloves of Spell Mastery (-1.2 %), Deathmist Wraps (-1.2 %), Inferno Gloves (-1.2 %) |
+| Waist | **Belt of the Archmage** | Tailoring | Webwoven Sash (-0.3 %), Cincture of Possession (-0.5 %), Belt of Restorative Gales (-0.5 %), Defiance Waistcord (-0.5 %) |
+| Legs | **Wildweave Pants** | Hyjal Summit: Tracker Stillwind | Dreadspun Legwraps (-0.2 %), Moonscribe Trousers (-0.4 %), Demonheart Leggings (-0.5 %), Legwraps of Gathering Flame (-0.8 %) |
+| Feet | **Demonheart Boots** | Hyjal Summit: Tracker Stillwind | Blackthorne Boots (-0.8 %), Shriekstep Slippers (-0.8 %), Footpads of Final Judgment (-1.0 %), Footwraps of the Fallen Watch (-1.1 %) |
+| Rings | **Signet of Darkhallow**<br>**Band of the Bound Wyrm** | The Barrow Deeps: Cache of the Warden<br>Hyjal Summit: Nythus the Dreambound | Warden's Signet of Brilliance (-0.3 %), Channeler's Ring (-0.4 %), Rune Band of Wizardry (-0.5 %) |
+| Trinkets | **Prism of Duality**<br>**Weakness Analyzer** | Hyjal Summit: Anara Chillwind<br>Vendor: Pix Xizzix (Stranglethorn Vale) | Arcanite Dragonling \* (+4.9 %), Royal Seal of Eldre'Thalas (-0.1 %), Briarwood Reed (-0.3 %), Infernal Lasso (-0.5 %) |
+| Main hand | **Soulrip Staff** | Hyjal Summit: Kathris | Key to the Kingdom (-0.1 %), Parallax (-0.6 %), Sageblade (-1.2 %), Ironbark Staff (-1.3 %) |
+| Off hand, without a two-hander | **Ancient Cornerstone Grimoire** | Onyxia's Lair: Onyxia | Tome of Fiery Arcana (-2.5 %), Therazane's Touch (-2.6 %), Obsidian Bauble (-3.1 %), Tome of the Lost (-3.2 %) |
+| Wand | **Wand of Forgotten Wails** | Hyjal Summit: Old Gloomlurker | Bonecreeper Stylus (-0.3 %), Sorrow's Reflection (-0.3 %), Oblivion's Touch (-0.4 %), Pyric Caduceus (-0.4 %) |
 
 Enchants:
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Arcanum of Focus** | Quest: Libram of Focus (Dire Maul) | Lesser Arcane Amalgamation (-0.4 %), Lesser Arcane Amalgamation (-0.5 %) |
+| Head | **Arcanum of Focus** | Quest: Libram of Focus (Dire Maul) | Arcanum of Rapidity (-0.1 %), Lesser Arcane Amalgamation (-0.4 %), Lesser Arcane Amalgamation (-0.5 %) |
 | Chest | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (-0.1 %), Mystic Heavy Armor Kit (-0.1 %), Enchant Chest - Major Intellect (-0.2 %) |
 | Wrist | **Enchant Bracer - Greater Spellpower** | Vendor: Alynsia (Redridge Mountains) | Enchant Bracer - Healing Power (-0.6 %), Enchant Bracer - Lesser Healing Power (-0.8 %), Enchant Bracer - Superior Intellect (-1.0 %) |
-| Hands | **Enchant Gloves - Minor Haste** | not known yet | Mystic Rugged Armor Kit (same), Mystic Thick Armor Kit (-0.1 %), Mystic Heavy Armor Kit (-0.1 %) |
-| Legs | **Arcanum of Focus** | Quest: Libram of Focus (Dire Maul) | Mystic Rugged Armor Kit (-0.1 %), Mystic Thick Armor Kit (-0.2 %), Mystic Heavy Armor Kit (-0.3 %) |
+| Hands | **Enchant Gloves - Minor Haste** | not known yet | Mystic Rugged Armor Kit (same), Mystic Thick Armor Kit (-0.1 %), Mystic Heavy Armor Kit (-0.2 %) |
+| Legs | **Arcanum of Focus** | Quest: Libram of Focus (Dire Maul) | Arcanum of Rapidity (-0.1 %), Mystic Rugged Armor Kit (-0.1 %), Mystic Thick Armor Kit (-0.2 %) |
 | Feet | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (-0.1 %), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.3 %) |
 | Main hand | **Enchant 2H Weapon - Spellblasting** | Vendor: Alynsia (Redridge Mountains) | Enchant 2H Weapon - Mighty Spell Power (-0.8 %), Enchant 2H Weapon - Mighty Healing Power (-2.4 %), Enchant Weapon - Spell Power (-2.7 %) |
 
@@ -185,8 +185,8 @@ Consumables (elixirs and more buffs: what each adds on its own):
 
 | Kind | Best | Others |
 |---|---|---|
-| Flask | **Flask of Supreme Power** | Flask of Natural Accuracy (-9.8 %), Flask of Distilled Wisdom (-10.1 %), Flask of Natural Aggression (-10.3 %), Flask of Natural Swiftness (-10.4 %) |
-| Elixirs | **Greater Arcane Elixir** (+2.8 %)<br>**Elixir of the Mongoose** (+1.4 %) | Elixir of Shadow Power (+0.6 %), Greater Mageblood Elixir (+0.6 %), Elixir of Wicked Regeneration (+0.3 %) |
+| Flask | **Flask of Supreme Power** | Flask of Natural Accuracy (-9.9 %), Flask of Distilled Wisdom (-10.2 %), Flask of Natural Aggression (-10.3 %), Flask of Natural Swiftness (-10.4 %) |
+| Elixirs | **Greater Arcane Elixir** (+2.8 %)<br>**Elixir of the Mongoose** (+1.4 %) | Elixir of Shadow Power (+0.6 %), Greater Mageblood Elixir (+0.5 %), Elixir of Wicked Regeneration (+0.3 %) |
 | Food | **Lobster Stew** | Baked Salmon (same), Soaring Pamplona (-1.6 %), Bat Hachee (-1.6 %), Prehistoric Pulled Raptor (-1.6 %) |
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.6 %) |
 | Main hand: poison or stone | **Major Firestone** | Greater Firestone (-0.2 %), Major Spellstone (-1.1 %), Greater Spellstone (-1.1 %) |

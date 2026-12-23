@@ -23,7 +23,7 @@
 | [Warrior – Arms](warrior-arms.md) | 1080 / 1080 | 1164 / 1164 |
 | [Warrior – Fury](warrior-fury.md) | 1059 / 1059 | 1181 / 1181 |
 | [Warlock – Affliction](warlock-affliction.md) | 918 / 918 | 1030 / 1030 |
-| [Warlock – Demonology](warlock-demonology.md) | 898 / 898 | 1015 / 1011 |
+| [Warlock – Demonology](warlock-demonology.md) | 898 / 898 | 1015 / 1015 |
 | [Warlock – Destruction](warlock-destruction.md) | 853 / 853 | 962 / 962 |
 | [Warrior – Protection (survival)](warrior-prot-survival.md) | 56 / 56 | 101 / 101 |
 | [Warrior – Protection (threat)](warrior-prot-threat.md) | 2198 / 2198 | 2438 / 2438 |

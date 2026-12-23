@@ -11,4 +11,4 @@
 
 ### Lists
 
-- The last three Warlock lists (Demonology Alliance with raids, Destruction Horde before and with raids) are calculated in WoWSims Forever v1.0.130 now, like all other lists.
+- The Demonology raid list of the Alliance is calculated in WoWSims Forever v1.0.130 now. Only two lists still show the older results: Destruction of the Horde, before and with raids. They follow in one of the next versions.
