@@ -294,3 +294,14 @@ def load(key):
     player["race"] = "RaceTauren"  # no weapon bonus, so it does not decide between weapons
     data["gear"] = {k: v for k, v in data["gear"].items() if v}
     return data
+
+
+def talents(key, results=None):
+    """the talent string the lists of a tree were simulated with, as Wowhead's talent calculator takes it"""
+    for path in sorted(results.glob(f"{key}_*.json")) if results else []:
+        found = json.loads(path.read_text()).get("talents")
+        if found:
+            return found
+    if DATA and (DATA / "ui").exists():
+        return load(key)["player"].get("talentsString")
+    return None
