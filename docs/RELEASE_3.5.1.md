@@ -1,0 +1,10 @@
+## GearPilot 3.5.1
+
+### Talents of the simulation
+
+- **In the game:** at level 60 the BiS page has a new button, Talents → Simulation. It shows how many points the simulation spent in each tree, next to your own, and a link to Wowhead's talent calculator to copy.
+- **On the list website:** every list names the talents it was simulated with, tree by tree, with a link to the talent calculator: [necrite82.github.io/GearPilot](https://necrite82.github.io/GearPilot/). Nobody has to guess what the lists were calculated with.
+
+### Lists
+
+- The last three Warlock lists (Demonology Alliance with raids, Destruction Horde before and with raids) are calculated in WoWSims Forever v1.0.130 now, like all other lists.

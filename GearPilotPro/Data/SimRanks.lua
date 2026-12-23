@@ -4,9 +4,10 @@ GP.SimRanks = {
     version = "v1.0.130", date = "2026-12-23",
     -- per slot: item, change of the whole outfit in percent, and so on; style: what a way to fight is behind the best one;
     -- enchants: per slot the keys of Data/Enchants.lua; consumables: per kind item and change, for elixirs and extras
-    -- the gain over none of them, each counted on its own
+    -- the gain over none of them, each counted on its own; talents: the build the tree was simulated with, Wowhead's format
     trees = {
         ["SHAMAN:Elemental"] = {
+            talents = "3500331023101351-04-053150001001",
             Alliance = {
                 pre = { style = { two = 0, one = -0.64 },
                     [1] = { 22267,0, 252604,-0.33, 227002,-0.65, 13404,-0.76, 18727,-0.98 },
@@ -161,6 +162,7 @@ GP.SimRanks = {
             },
         },
         ["SHAMAN:Enhancement"] = {
+            talents = "053303102-055030110051212151-01",
             Alliance = {
                 pre = { style = { two = 0, one = -5.83 },
                     [1] = { 252605,0, 227021,-0.54, 227002,-0.58, 12752,-0.67, 227013,-1.25 },
@@ -315,6 +317,7 @@ GP.SimRanks = {
             },
         },
         ["SHAMAN:Restoration"] = {
+            talents = "--5533523315513151",
             Alliance = {
                 pre = { style = { two = 0, one = -1.27 },
                     [1] = { 252561,0, 14140,-2.37, 227013,-2.48, 260212,-2.6, 254137,-3.06 },
@@ -457,6 +460,7 @@ GP.SimRanks = {
             },
         },
         ["HUNTER:Beast Mastery"] = {
+            talents = "5320001505101251-00530502014",
             Alliance = {
                 pre = { style = { two = 0, dual = -2.6 },
                     [1] = { 252605,0, 279253,-0.63, 18421,-0.82, 226887,-0.94, 280019,-1.31 },
@@ -615,6 +619,7 @@ GP.SimRanks = {
             },
         },
         ["HUNTER:Marksmanship"] = {
+            talents = "502-0053552501520051-5",
             Alliance = {
                 pre = { style = { two = 0, dual = -2.24 },
                     [1] = { 252605,0, 279253,-0.65, 18421,-0.99, 226887,-1.12, 280019,-1.45 },
@@ -769,6 +774,7 @@ GP.SimRanks = {
             },
         },
         ["HUNTER:Survival"] = {
+            talents = "53200005001-005005-5002302300500221",
             Alliance = {
                 pre = { style = { two = 0, dual = -9.99 },
                     [1] = { 252605,0, 279253,-0.88, 18421,-1.05, 226887,-1.12, 13359,-1.4 },
@@ -937,6 +943,7 @@ GP.SimRanks = {
             },
         },
         ["PALADIN:Retribution"] = {
+            talents = "050050002-503-05233011201301351",
             Alliance = {
                 pre = { style = { two = 0 },
                     [1] = { 252605,0, 226976,-0.85, 252604,-1.36, 250599,-1.45, 16686,-1.58 },
@@ -1089,6 +1096,7 @@ GP.SimRanks = {
             },
         },
         ["PRIEST:Shadow"] = {
+            talents = "00530200103-3-50042201251312051",
             Alliance = {
                 pre = { style = { two = 0, one = -2.08 },
                     [1] = { 226957,0, 226947,-0.94, 12752,-1.4, 18526,-1.58, 22267,-1.64 },
@@ -1239,6 +1247,7 @@ GP.SimRanks = {
             },
         },
         ["DRUID:Balance"] = {
+            talents = "5532220115001321--5553",
             Alliance = {
                 pre = { style = { two = 0, one = -1.51 },
                     [1] = { 22267,0, 226773,-0.39, 18727,-1.06, 13404,-1.3, 252561,-1.34 },
@@ -1385,6 +1394,7 @@ GP.SimRanks = {
             },
         },
         ["DRUID:Feral Combat"] = {
+            talents = "050021-53200032123012125001-055",
             Alliance = {
                 pre = { style = { two = 0 },
                     [1] = { 226792,0, 284086,-0.47, 279253,-0.61, 12587,-0.78, 252482,-1 },
@@ -1535,6 +1545,7 @@ GP.SimRanks = {
             },
         },
         ["MAGE:Arcane"] = {
+            talents = "050205223101311531-5500003-003",
             Alliance = {
                 pre = { style = { two = -0.28, one = 0 },
                     [1] = { 226935,0, 22267,-2.46, 12604,-2.64, 18727,-2.85, 16686,-3.05 },
@@ -1681,6 +1692,7 @@ GP.SimRanks = {
             },
         },
         ["MAGE:Fire"] = {
+            talents = "0502052001001-55500001230133031-003",
             Alliance = {
                 pre = { style = { two = 0, one = -0.3 },
                     [1] = { 226935,0, 22267,-1.88, 18727,-2.81, 12752,-3.01, 13390,-3.14 },
@@ -1831,6 +1843,7 @@ GP.SimRanks = {
             },
         },
         ["MAGE:Frost"] = {
+            talents = "203205-5-053500011121331251",
             Alliance = {
                 pre = { style = { two = 0, one = -2.29 },
                     [1] = { 226935,0, 13390,-3.5, 16686,-3.7, 16698,-3.77, 18727,-3.78 },
@@ -1981,6 +1994,7 @@ GP.SimRanks = {
             },
         },
         ["ROGUE:Assassination"] = {
+            talents = "00530311231251031-32030302020103-001",
             Alliance = {
                 pre = { style = { dual = 0 },
                     [1] = { 226829,0, 279253,-2.25, 12587,-2.74, 19984,-2.83, 13404,-2.83 },
@@ -2143,6 +2157,7 @@ GP.SimRanks = {
             },
         },
         ["ROGUE:Combat"] = {
+            talents = "00530320201-3200132202012321551",
             Alliance = {
                 pre = { style = { dual = 0 },
                     [1] = { 226829,0, 279253,-1.79, 19984,-2.26, 12587,-2.36, 282049,-2.49 },
@@ -2305,6 +2320,7 @@ GP.SimRanks = {
             },
         },
         ["ROGUE:Subtlety"] = {
+            talents = "005320012-320002-025210231321101151",
             Alliance = {
                 pre = { style = { dual = 0 },
                     [1] = { 226829,0, 279253,-1.87, 19984,-2.33, 12587,-2.49, 282049,-2.57 },
@@ -2471,6 +2487,7 @@ GP.SimRanks = {
             },
         },
         ["WARRIOR:Arms"] = {
+            talents = "30303213132215201-05050005012-1",
             Alliance = {
                 pre = { style = { two = 0 },
                     [1] = { 12640,0, 13404,-2.06, 284086,-2.2, 250599,-2.34, 20521,-2.35 },
@@ -2617,6 +2634,7 @@ GP.SimRanks = {
             },
         },
         ["WARRIOR:Fury"] = {
+            talents = "30303213102-050530035122100231",
             Alliance = {
                 pre = { style = { dual = 0 },
                     [1] = { 12640,0, 20521,-1.58, 284086,-1.93, 12587,-2.17, 13404,-2.21 },
@@ -2775,6 +2793,7 @@ GP.SimRanks = {
             },
         },
         ["WARLOCK:Affliction"] = {
+            talents = "25500020135201351-0050203001-05",
             Alliance = {
                 pre = { style = { two = 0, one = -2.88 },
                     [1] = { 22267,0, 226909,-0.46, 18727,-0.56, 14111,-0.68, 276877,-0.84 },
@@ -2925,6 +2944,7 @@ GP.SimRanks = {
             },
         },
         ["WARLOCK:Demonology"] = {
+            talents = "011-0305003201220301351-0050055003",
             Alliance = {
                 pre = { style = { two = 0, one = -1.07 },
                     [1] = { 22267,0, 226909,-0.65, 18727,-0.97, 280072,-1.68, 10041,-1.68 },
@@ -3075,6 +3095,7 @@ GP.SimRanks = {
             },
         },
         ["WARLOCK:Destruction"] = {
+            talents = "2550002013--0050355103101351",
             Alliance = {
                 pre = { style = { two = 0, one = -0.7 },
                     [1] = { 22267,0, 226909,-0.64, 18727,-0.77, 280072,-1.52, 12752,-1.57 },
@@ -3225,6 +3246,7 @@ GP.SimRanks = {
             },
         },
         ["WARRIOR:Protection:survival"] = {
+            talents = "04-05050005-050530120301021351",
             Alliance = {
                 pre = { style = { one = 0 },
                     [1] = { 226869,0, 16731,-2.48, 226860,-2.66, 12620,-3.55, 276071,-4.26 },
@@ -3379,6 +3401,7 @@ GP.SimRanks = {
             },
         },
         ["WARRIOR:Protection:threat"] = {
+            talents = "3-0505000501-050032120331021351",
             Alliance = {
                 pre = { style = { one = 0 },
                     [1] = { 12640,0, 284086,-1.66, 250599,-1.7, 20521,-1.81, 287019,-1.9 },
@@ -3533,6 +3556,7 @@ GP.SimRanks = {
             },
         },
         ["PALADIN:Protection:survival"] = {
+            talents = "-05302102313501531-50233000201",
             Alliance = {
                 pre = { style = { one = 0 },
                     [1] = { 226989,0, 12620,-3.39, 276071,-4.24, 16731,-4.66, 22411,-6.36 },
@@ -3689,6 +3713,7 @@ GP.SimRanks = {
             },
         },
         ["PALADIN:Protection:threat"] = {
+            talents = "-05302102313501531-50233000201",
             Alliance = {
                 pre = { style = { one = 0 },
                     [1] = { 250599,0, 12640,-0.87, 22267,-1.77, 13404,-1.94, 252604,-2.17 },
@@ -3851,6 +3876,7 @@ GP.SimRanks = {
             },
         },
         ["DRUID:Guardian:survival"] = {
+            talents = "-50230332123110125511-055",
             Alliance = {
                 pre = { style = { two = 0 },
                     [1] = { 226801,0, 14539,-3.57, 252485,-3.98, 279253,-3.98, 18698,-7.69 },
@@ -3989,6 +4015,7 @@ GP.SimRanks = {
             },
         },
         ["DRUID:Guardian:threat"] = {
+            talents = "-50230332123110125511-055",
             Alliance = {
                 pre = { style = { two = 0 },
                     [1] = { 284086,0, 287019,-0.38, 12587,-0.5, 13404,-0.67, 226792,-0.71 },
@@ -4127,6 +4154,7 @@ GP.SimRanks = {
             },
         },
         ["PRIEST:Holy:long"] = {
+            talents = "00500502103-33505003030121531",
             Alliance = {
                 pre = { style = { two = 0, one = -1.99 },
                     [1] = { 226947,0, 226957,-0.63, 260212,-1.49, 16693,-2.01, 13390,-2.62 },
@@ -4269,6 +4297,7 @@ GP.SimRanks = {
             },
         },
         ["PRIEST:Holy:short"] = {
+            talents = "00500502103-33505003030121531",
             Alliance = {
                 pre = { style = { two = 0, one = -2.63 },
                     [1] = { 226947,0, 226957,-0.48, 16693,-1.52, 260212,-1.68, 13390,-2.11 },
@@ -4411,6 +4440,7 @@ GP.SimRanks = {
             },
         },
         ["PRIEST:Discipline:long"] = {
+            talents = "005005031330011531-335020030301",
             Alliance = {
                 pre = { style = { two = 0, one = -1.45 },
                     [1] = { 16686,0, 10630,-0.5, 279931,-0.89, 22302,-2.13, 16693,-2.23 },
@@ -4545,6 +4575,7 @@ GP.SimRanks = {
             },
         },
         ["PRIEST:Discipline:short"] = {
+            talents = "005005031330011531-335020030301",
             Alliance = {
                 pre = { style = { two = 0, one = -2.05 },
                     [1] = { 16686,0, 16693,-0.32, 13390,-0.66, 226947,-1, 16698,-1.02 },
@@ -4679,6 +4710,7 @@ GP.SimRanks = {
             },
         },
         ["PALADIN:Holy:long"] = {
+            talents = "55320015022101251-503020005001",
             Alliance = {
                 pre = { style = { two = -2.1, one = 0 },
                     [1] = { 252561,0, 226981,-0.86, 252605,-1.75, 260212,-1.98, 16693,-2.18 },
@@ -4825,6 +4857,7 @@ GP.SimRanks = {
             },
         },
         ["PALADIN:Holy:short"] = {
+            talents = "55320015022101251-503020005001",
             Alliance = {
                 pre = { style = { two = 0, one = -0.81 },
                     [1] = { 252605,0, 252561,-0.85, 226981,-1.91, 16686,-2.1, 10833,-2.23 },

@@ -537,6 +537,7 @@ def main():
             if args.refresh:
                 refresh(pool, result)
             extras(pool, result)
+        result["talents"] = settings["player"].get("talentsString")
         path.write_text(json.dumps(result))
         print(path.stem, json.dumps({"fight": result["fight"], "enchants": result["enchants"], "consumables": result["consumables"]})[:1500])
         print(f"done in {time.time() - started:.0f} s, {len(cache)} sims", flush=True)
@@ -599,6 +600,7 @@ def main():
             outfit, total, table = polish(pool, pick, free, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
     result["preset"] = compare(result)
+    result["talents"] = settings["player"].get("talentsString")
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"{SPEC}_{PHASE}_{FACTION}.json").write_text(json.dumps(result))
     for config in spec["weapons"]:
