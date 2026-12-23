@@ -1,98 +1,210 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>GearPilot BiS lists</title>
-<meta name="description" content="Best gear at level 60 for World of Warcraft: Forever from simulated fights, for every damage tree and Restoration Shaman, with Wowhead tooltips.">
+<meta name="description" content="Best gear at level 60 for World of Warcraft: Forever from simulated fights, for every talent tree, with talents, enchants, consumables and Wowhead tooltips.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Marcellus&display=swap">
+<meta name="theme-color" content="#0b0d12">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#16140f;--ink:#efe8d8;--dim:#b3a98f;--line:#39342a;--cls:#0062c4;--on:#fff}
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#12161f;--panel2:#181d29;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--ink:#e8ecf4;--dim:#8d97a9;--faint:#5d6678;
+ --cls:#0070dd;--on:#fff;--soft:color-mix(in srgb,var(--cls) 16%,transparent);--glow:color-mix(in srgb,var(--cls) 38%,transparent);--good:#4ade80;--bad:#f87171;--r:16px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",Candara,sans-serif;overflow-x:clip}
-header,main,footer{padding-inline:max(16px,calc((100vw - 1200px)/2))}
-header{background:var(--cls);color:var(--on);padding-block:20px 22px}
-nav{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;margin-bottom:10px}
-nav a{color:inherit}
-h1{font:400 clamp(32px,6vw,50px)/1.05 Marcellus,Palatino,serif;margin:0 0 4px;text-wrap:balance}
-p{margin:0;max-width:70ch}
-form{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:18px;align-items:end}
-label{display:grid;gap:3px;font-size:15px}
-select{font:500 17px/1 "Alegreya Sans",Candara,sans-serif;height:46px;padding:0 12px;border:0;border-radius:4px;background:#16140f;color:#efe8d8;min-width:min(260px,80vw)}
-fieldset{border:0;padding:0;margin:0;display:flex}
-legend{font-size:15px;padding:0 0 3px}
-fieldset label{display:block;font-size:17px}
-fieldset input{position:absolute;opacity:0}
-fieldset span{display:flex;align-items:center;height:46px;padding:0 15px;box-shadow:inset 0 0 0 1.5px var(--on);cursor:pointer;font-weight:500}
-fieldset input:checked+span{background:var(--on);color:var(--cls)}
-:is(select,a,button):focus-visible,input:focus-visible+span{outline:3px solid var(--on);outline-offset:3px}
-#lang{font:500 15px/1 "Alegreya Sans",sans-serif;background:none;border:1.5px solid var(--on);color:var(--on);height:36px;padding:0 12px;border-radius:4px;cursor:pointer}
-#style{margin-top:18px;display:grid;gap:6px;max-width:640px}
-#style div{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}
-#style i{display:block;height:12px;background:var(--on);border-radius:2px}
-#style b{text-align:end;font-variant-numeric:tabular-nums}
-section{display:grid;grid-template-columns:8.5em minmax(0,1.15fr) minmax(0,1fr);gap:4px 22px;padding:15px 0;border-bottom:1px solid var(--line)}
-h3{margin:2px 0 0;font:500 16px/1.3 "Alegreya Sans",Candara,sans-serif;color:var(--dim)}
-.best a{font-size:20px;line-height:1.25;font-weight:700}
-.best div+div{margin-top:10px}
-small{font-size:15px;color:var(--dim);display:block}
-ul{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:2px 0}
-li b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--dim)}li b.up{color:#5fd35f}
-a{text-decoration:none}a:hover{text-decoration:underline}
-.q1{color:#fff}.q2{color:#1eff00}.q3{color:#3d9bff}.q4{color:#b86dff}.q5{color:#ff8000}
-#none{padding:40px 0;font-size:20px}
-#how{margin:22px 0 0;padding:14px 18px;border-left:4px solid var(--cls);background:#1f1c15;font-size:16px}
-#how p+p{margin-top:8px}
-#method{margin:14px 0 0;border:1px solid var(--line);border-radius:6px;padding:0 18px}
-#method summary{cursor:pointer;padding:12px 0;font:400 20px/1.2 Marcellus,Palatino,serif;min-height:44px}
-#method h4{margin:12px 0 2px;font:500 16px/1.3 "Alegreya Sans",sans-serif}#method p{margin:0 0 4px;color:var(--dim)}#method div{padding-bottom:12px}
-.mid ul{list-style:none;margin:6px 0 0;padding:0;font-size:15px;color:var(--dim)}.mid li{display:block;padding:0}.mid li b{font:500 15px/1.3 "Alegreya Sans",sans-serif;color:#fff}#how .w{color:var(--dim);font-size:15px}
-#sheet{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1.1fr);gap:18px 22px;padding:24px 0 8px;align-items:start}
-.col{display:grid;gap:8px}.slot{display:block;width:52px;height:52px;border:2px solid #555;border-radius:6px;background:#0c0b08 center/cover}
-.slot.q2{border-color:#1eff00}.slot.q3{border-color:#3d9bff}.slot.q4{border-color:#b86dff}.slot.q5{border-color:#ff8000}
-.slot.empty{border-style:dashed;opacity:.5}
-.slot img{display:block;width:100%;height:100%;border-radius:4px}
-.slot{position:relative}.slot .hit{position:absolute;inset:0;background:none!important;padding:0!important;margin:0!important}
-.mid{display:grid;justify-items:center;text-align:center;gap:6px;padding-top:6px}
-.mid img{width:72px;height:72px;border-radius:50%;border:3px solid var(--cls)}
-.mid b{font:400 34px/1 Marcellus,Palatino,serif}.mid small{max-width:22ch}
-.weap{grid-column:1/4;display:flex;gap:8px;justify-content:center}
-.stats{grid-row:1/3;grid-column:4;background:#1f1c15;border:1px solid var(--line);border-radius:6px;padding:12px 16px;font-size:15px}
-.stats h4{margin:10px 0 4px;font:500 14px/1.2 "Alegreya Sans",sans-serif;color:var(--dim)}.stats h4:first-child{margin-top:0}
-.stats div{display:flex;justify-content:space-between;gap:12px}.stats span:last-child{font-variant-numeric:tabular-nums;color:#fff}
-.stats p{margin-top:10px;font-size:13px;color:var(--dim)}
-@media(max-width:760px){#sheet{grid-template-columns:auto minmax(0,1fr) auto}.stats{grid-row:auto;grid-column:1/-1}}
-h2{font:400 clamp(24px,4vw,32px)/1.1 Marcellus,Palatino,serif;margin:34px 0 4px;color:var(--ink)}
-h2+p{color:var(--dim);font-size:15px;margin-bottom:6px}
-#f4{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}#f4 span{font-size:14px}
-footer{padding-block:22px 50px;color:var(--dim);font-size:16px}footer p+p{margin-top:8px}footer a{color:var(--ink);text-decoration:underline}
-@media(max-width:600px){#style div{grid-template-columns:minmax(0,1fr) 5.5em}#style i{grid-column:1/-1;order:3}}
-@media(max-width:760px){section{grid-template-columns:minmax(0,1fr)}section ul{margin-top:6px;padding-inline-start:12px;border-inline-start:1px solid var(--line)}}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:620px;pointer-events:none;z-index:-1;
+ background:radial-gradient(900px 420px at 18% -60px,var(--glow),transparent 70%),radial-gradient(700px 360px at 95% -120px,color-mix(in srgb,var(--cls) 18%,transparent),transparent 70%);transition:background .4s}
+.wrap{width:min(1200px,100% - 32px);margin-inline:auto}
+a{color:inherit;text-decoration:none}
+p{margin:0}
+h1,h2,h3,h4{margin:0}
+.q1{color:#f4f4f4}.q2{color:#1eff00}.q3{color:#4da3ff}.q4{color:#c27bff}.q5{color:#ff8000}
+a.q1:hover,a.q2:hover,a.q3:hover,a.q4:hover,a.q5:hover{text-decoration:underline;text-underline-offset:3px}
+:is(select,a,button):focus-visible,input:focus-visible+span{outline:2px solid var(--cls);outline-offset:3px;border-radius:8px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(14px);background:rgba(11,13,18,.72);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px/1 Sora,Inter,sans-serif;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px;color:var(--cls);transition:color .4s}
+.brand em{font:600 11px/1 Inter,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:var(--soft);color:var(--ink);border:1px solid var(--line2)}
+.links{margin-left:auto;display:flex;align-items:center;gap:6px}
+.links a,#lang{font:500 13px/1 Inter,sans-serif;color:var(--dim);padding:9px 12px;border-radius:10px;transition:background .2s,color .2s}
+.links a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+#lang{background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink);cursor:pointer}
+#lang:hover{background:rgba(255,255,255,.1)}
+
+/* hero */
+.hero{display:flex;align-items:center;gap:22px;padding:42px 0 26px}
+.emblem{flex:none;width:84px;height:84px;border-radius:24px;padding:3px;background:linear-gradient(145deg,var(--cls),color-mix(in srgb,var(--cls) 30%,#000));box-shadow:0 12px 40px -8px var(--glow)}
+.emblem img{display:block;width:100%;height:100%;border-radius:21px}
+.kicker{font:600 12px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cls);filter:brightness(1.25);margin-bottom:8px}
+h1{font:700 clamp(28px,4.6vw,44px)/1.08 Sora,Inter,sans-serif;letter-spacing:-.02em;text-wrap:balance}
+#sub{color:var(--dim);margin-top:8px;font-size:15px}
+
+/* cards */
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 20px 40px -24px rgba(0,0,0,.6)}
+.label{font:600 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:10px;display:block}
+
+/* controls */
+#pick{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;padding:16px 18px;margin:0}
+#pick>label{flex:1 1 280px;display:grid;gap:0}
+.select{position:relative}
+.select::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select{appearance:none;width:100%;font:500 15px/1 Inter,sans-serif;height:46px;padding:0 42px 0 14px;border:1px solid var(--line2);border-radius:12px;background:#0e1118;color:var(--ink);cursor:pointer;transition:border-color .2s}
+select:hover{border-color:color-mix(in srgb,var(--cls) 60%,transparent)}
+fieldset{border:0;padding:0;margin:0;min-inline-size:0}
+legend{padding:0}
+.seg{display:flex;padding:4px;gap:4px;background:#0e1118;border:1px solid var(--line2);border-radius:12px}
+.seg label{display:block;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;align-items:center;height:36px;padding:0 16px;border-radius:9px;cursor:pointer;font-weight:500;color:var(--dim);white-space:nowrap;transition:background .2s,color .2s}
+.seg span:hover{color:var(--ink)}
+.seg input:checked+span{background:var(--cls);color:var(--on);box-shadow:0 6px 18px -6px var(--glow)}
+
+/* weapon setup */
+#style:empty{display:none}
+#style{padding:16px 18px;margin-top:14px;display:grid;gap:10px}
+#style .bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 6em;gap:14px;align-items:center;font-size:14px}
+#style .track{height:8px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+#style i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--cls) 55%,transparent),var(--cls))}
+#style b{text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* sheet */
+#sheet{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-top:16px}
+#sheet:empty{display:none}
+.doll{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 18px;padding:22px;align-items:start;position:relative;overflow:hidden}
+.doll::before{content:"";position:absolute;inset:-40% 20% auto;height:70%;background:radial-gradient(closest-side,var(--soft),transparent);pointer-events:none}
+.col{display:grid;gap:10px;position:relative}
+.slot{position:relative;display:block;width:50px;height:50px;border-radius:12px;padding:2px;background:#2a2f3a}
+.slot img{display:block;width:100%;height:100%;border-radius:10px;background:#0b0d12}
+.slot.q2{background:#1eff00;box-shadow:0 0 14px -4px #1eff00}.slot.q3{background:#4da3ff;box-shadow:0 0 14px -4px #4da3ff}.slot.q4{background:#c27bff;box-shadow:0 0 16px -4px #c27bff}.slot.q5{background:#ff8000;box-shadow:0 0 16px -4px #ff8000}
+.slot.empty{background:none;border:1px dashed var(--line2)}
+.slot .hit{position:absolute;inset:0;background:none!important;padding:0!important;margin:0!important;border-radius:12px}
+.slot:hover{transform:translateY(-1px)}.slot{transition:transform .15s}
+.mid{display:grid;justify-items:center;align-content:start;text-align:center;gap:6px;padding-top:8px;position:relative}
+.mid .ring{width:74px;height:74px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,var(--cls),color-mix(in srgb,var(--cls) 25%,transparent),var(--cls));margin-bottom:6px}
+.mid .ring img{display:block;width:100%;height:100%;border-radius:50%}
+.mid .big{font:700 clamp(34px,4vw,44px)/1 Sora,Inter,sans-serif;letter-spacing:-.02em}
+.mid small{color:var(--dim);font-size:13px;max-width:24ch}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;font-size:12.5px;color:var(--dim);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.chip b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.weap{grid-column:1/-1;display:flex;gap:10px;justify-content:center;padding-top:4px;position:relative}
+.stats{padding:20px 22px;font-size:14px}
+.stats h4{font:600 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:16px 0 8px}.stats h4:first-child{margin-top:0}
+.stats div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}
+.stats div:last-of-type{border-bottom:0}
+.stats span:first-child{color:var(--dim)}.stats span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.stats p{margin-top:14px;font-size:12px;color:var(--faint);line-height:1.5}
+
+/* info */
+#how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;margin-top:16px}
+@media(max-width:900px){#how{grid-template-columns:minmax(0,1fr)}}
+#how:empty{display:none}
+.info{padding:18px 20px}
+.info p{color:#c5ccd9;font-size:14px}
+.wts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+.wt{display:grid;gap:6px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12.5px}
+.wt span{display:flex;justify-content:space-between;gap:8px;color:var(--dim);white-space:nowrap}.wt em{font-style:normal;overflow:hidden;text-overflow:ellipsis}.wt b{color:var(--ink);font-variant-numeric:tabular-nums}
+.wt i{display:block;height:3px;border-radius:9px;background:var(--cls)}
+.wnote{margin-top:10px;font-size:12px!important;color:var(--faint)!important}
+.tal{width:100%;max-width:340px;margin-top:22px;display:grid;justify-items:center;gap:0}.tal .label{margin-bottom:8px}
+.trees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.tree{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-align:center}
+.tree b{display:block;font:700 24px/1.1 Sora,Inter,sans-serif}
+.tree span{display:block;font-size:11.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree.main{background:var(--soft);border-color:color-mix(in srgb,var(--cls) 50%,transparent)}
+.calc{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 14px;border-radius:10px;background:var(--cls);color:var(--on);font-weight:600;font-size:13px;box-shadow:0 8px 22px -10px var(--glow);transition:transform .15s}
+.calc:hover{transform:translateY(-1px)}
+.code{display:block;margin-top:8px;font:12px/1.4 ui-monospace,Consolas,monospace;color:var(--faint);word-break:break-all}
+
+/* method */
+#method{margin-top:16px;padding:0}
+#method summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 20px;font:600 16px/1.2 Sora,Inter,sans-serif}
+#method summary::-webkit-details-marker{display:none}
+#method summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+#method[open] summary::after{transform:rotate(-135deg)}
+#method summary .dot{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--soft);color:var(--ink);font:700 14px/1 Inter,sans-serif}
+#method>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;padding:0 20px 20px}
+.step{padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.step h4{display:flex;gap:10px;align-items:center;font:600 14px/1.3 Inter,sans-serif;margin-bottom:6px}
+.step h4 i{font-style:normal;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--cls);color:var(--on);font-size:12px}
+.step p{color:var(--dim);font-size:13.5px}
+
+/* lists */
+h2{font:700 22px/1.2 Sora,Inter,sans-serif;letter-spacing:-.01em;margin:40px 0 4px}
+h2+p{color:var(--dim);font-size:14px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.slotcard{padding:16px 16px 12px;transition:border-color .2s}
+.slotcard:hover{border-color:var(--line2)}
+.slotcard h3{font:600 11px/1 Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:12px}
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.pick+.pick{margin-top:10px}
+.ic{position:relative;width:40px;height:40px;border-radius:10px;padding:2px;background:#2a2f3a;flex:none}
+.ic img{display:block;width:100%;height:100%;border-radius:8px;background:#0b0d12}
+.ic.q2{background:#1eff00}.ic.q3{background:#4da3ff}.ic.q4{background:#c27bff}.ic.q5{background:#ff8000}
+.ic.sm{width:28px;height:28px;border-radius:8px}.ic.sm img{border-radius:6px}
+.name a{font-weight:600;font-size:15px;line-height:1.3}
+.row a,.pick a{background-image:none!important;padding-left:0!important}
+small{display:block;font-size:12.5px;color:var(--dim);line-height:1.4;margin-top:2px}
+.alts{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line);display:grid;gap:2px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:13.5px}
+.row small{font-size:11.5px;margin:0}
+.pc{font-weight:600;font-size:12px;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:999px;background:rgba(248,113,113,.1);color:#fca5a5;white-space:nowrap}
+.pc.eq{background:rgba(255,255,255,.06);color:var(--dim)}
+.pc.up{background:rgba(74,222,128,.12);color:var(--good)}
+#none{margin-top:16px;padding:40px 24px;text-align:center;color:var(--dim);font-size:16px}
+
+/* footer */
+footer{margin-top:56px;border-top:1px solid var(--line);padding:28px 0 56px;color:var(--dim);font-size:13.5px}
+footer .wrap{display:grid;gap:10px;max-width:900px}
+footer a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+#f4{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px}#f4 span{font-size:12px;color:var(--faint)}
+
+@media(max-width:900px){#sheet{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+ .hero{gap:16px;padding:28px 0 18px}.emblem{width:64px;height:64px;border-radius:18px}.emblem img{border-radius:15px}
+ .links a.hide{display:none}
+ #pick{padding:14px}.seg{width:100%}.seg label{flex:1}.seg span{justify-content:center;padding:0 8px}
+ fieldset{flex:1 1 100%}
+ .doll{padding:16px 12px;gap:10px}.slot{width:44px;height:44px}
+ #style .bar{grid-template-columns:minmax(0,1fr) 6em}#style .track{grid-column:1/-1;order:3}
+ .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>const whTooltips={colorLinks:true,iconizeLinks:true,renameLinks:false};</script>
 </head><body>
-<header>
-<nav><a href="https://github.com/Necrite82/GearPilot">GearPilot</a><button id="lang" type="button">Deutsch</button></nav>
-<h1 id="title">GearPilot BiS lists</h1>
-<p id="sub">Loading the lists …</p>
-<form id="pick">
-<label><span id="l-tree">Class and talent tree</span><select id="tree"></select></label>
-<fieldset><legend id="l-phase">Phase</legend><label><input type="radio" name="ph" id="ph-pre" value="pre" checked><span id="l-pre">Before raids</span></label><label><input type="radio" name="ph" id="ph-raid" value="raid"><span id="l-raid">With raids</span></label></fieldset>
-<fieldset><legend id="l-side">Faction</legend><label><input type="radio" name="fa" id="fa-h" value="Horde" checked><span>Horde</span></label><label><input type="radio" name="fa" id="fa-a" value="Alliance"><span id="l-alliance">Alliance</span></label></fieldset>
-</form>
-<div id="style"></div>
-</header>
-<main><div id="how"></div><details id="method"><summary></summary><div></div></details><div id="sheet"></div><div id="list"></div></main>
-<footer>
-<p id="f1"></p>
-<p id="f2"></p>
-<p id="f3"></p>
-<p id="f4"><img id="visits" alt="" height="20"> <span id="f5"></span></p>
-</footer>
+<header class="top"><div class="wrap">
+ <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 16.9l.9-5.4L4.2 7.7l5.4-.8z"/><path d="M8 21h8"/></svg>GearPilot <em>BiS</em></a>
+ <nav class="links"><a class="hide" href="https://www.curseforge.com/wow/addons/gearpilot">CurseForge</a><a class="hide" href="https://github.com/Necrite82/GearPilot">GitHub</a><button id="lang" type="button">Deutsch</button></nav>
+</div></header>
+<main class="wrap">
+ <div class="hero"><div class="emblem"><img id="emblem" src="https://wow.zamimg.com/images/wow/icons/large/classicon_shaman.jpg" alt=""></div>
+  <div><div class="kicker" id="kicker">World of Warcraft: Forever · Level 60</div><h1 id="title">GearPilot BiS lists</h1><p id="sub">Loading the lists …</p></div></div>
+ <form id="pick" class="card">
+  <label><span class="label" id="l-tree">Class and talent tree</span><span class="select"><select id="tree"></select></span></label>
+  <fieldset><legend class="label" id="l-phase">Phase</legend><div class="seg"><label><input type="radio" name="ph" id="ph-pre" value="pre" checked><span id="l-pre">Before raids</span></label><label><input type="radio" name="ph" id="ph-raid" value="raid"><span id="l-raid">With raids</span></label></div></fieldset>
+  <fieldset><legend class="label" id="l-side">Faction</legend><div class="seg"><label><input type="radio" name="fa" id="fa-h" value="Horde" checked><span>Horde</span></label><label><input type="radio" name="fa" id="fa-a" value="Alliance"><span id="l-alliance">Alliance</span></label></div></fieldset>
+ </form>
+ <div id="style" class="card"></div>
+ <div id="sheet"></div>
+ <div id="how"></div>
+ <details id="method" class="card"><summary></summary><div></div></details>
+ <div id="list"></div>
+</main>
+<footer><div class="wrap">
+ <p id="f1"></p>
+ <p id="f2"></p>
+ <p id="f3"></p>
+ <p id="f4"><img id="visits" alt="" height="20"> <span id="f5"></span></p>
+</div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const T={
-en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'Before raids',raid:'With raids',side:'Faction',alliance:'Alliance',lang:'Deutsch',
+en:{title:'GearPilot BiS lists',talents:'Talents of the simulation',talentLink:'Open in the talent calculator',kicker:'World of Warcraft: Forever · Level 60',goalTitle:'What was searched for',weightTitle:'Weights in this outfit',weaponTitle:'Weapon setup',gearTitle:'Gear by slot',gearNote:'The best item first; below, what the whole outfit loses with the others.',tree:'Class and talent tree',phase:'Phase',pre:'Before raids',raid:'With raids',side:'Faction',alliance:'Alliance',lang:'Deutsch',
  sub:(n,d)=>`Best gear at level 60 from simulated fights. ${n} lists, ${d}.`,later:'This list is still being calculated and follows with the next update.',
  best:'best',same:'as good',slots:['Head','Neck','Shoulders','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Rings','Trinkets','Main hand','Off hand','Ranged'],
  offTwo:'Off hand, without a two-hander',relic:{SHAMAN:'Totem',PALADIN:'Libram',DRUID:'Idol',MAGE:'Wand',PRIEST:'Wand',WARLOCK:'Wand'},
@@ -111,13 +223,13 @@ en:{title:'GearPilot BiS lists',tree:'Class and talent tree',phase:'Phase',pre:'
   `Talents, raid buffs and consumables are those of the WoWSims preset. Whole outfits fight, so hit and expertise caps, set bonuses and item effects count by themselves; no fixed weighting decides.`,
  weightIntro:b=>`What one point is worth in this outfit, ${b} = 1:`,
  wnames:{STR:'Strength',AGI:'Agility',STA:'Stamina',INT:'Intellect',SPI:'Spirit',HEAL:'Healing',SPD:'Spell damage',ARC:'Arcane damage',FIRE:'Fire damage',FROST:'Frost damage',HOLY:'Holy damage',NAT:'Nature damage',SHAD:'Shadow damage',PIERCE:'Spell penetration',AP:'Attack power',RAP:'Ranged attack power',FAP:'Attack power in forms',HIT:'Hit',CRIT:'Crit',HASTE:'Haste',ARP:'Armor penetration',EXP:'Expertise',MP5:'Mana per 5 sec.',PHYS:'Physical damage',DEF:'Defense',BV:'Block value',DODGE:'Dodge',PARRY:'Parry',ARMOR:'Armor'},
- methodTitle:'How the lists are calculated',method:[["The simulator", "WoWSims Forever plays thousands of fights blow by blow: with talents, rotation, raid buffs, crits, misses and procs. No stat weights are added up; whole outfits fight."], ["The search", "It starts from the WoWSims authors' own outfit and from an estimate, then swaps one slot at a time as long as the whole outfit gets better. Set pieces are tried together, so a bonus that needs several pieces is not missed. At the end every slot is measured again: the percentages say what the outfit loses with the next best items."], ["The fight", "A level 63 raid boss, 3 minutes. Healers: 6 minutes, where mana runs short, and 90 seconds, where it does not. Tanks face the boss's melee with its crits and crushing blows and are healed by WoWSims' healing model. Talents, raid buffs and consumables are those of the WoWSims preset of each tree."], ["What is measured", "Damage per second for damage dealers, healing per second for healers. Tanks have two lists: survival, 100 / TMI (the Theck-Meloree index measures the damage spikes the healers cannot catch; fewer spikes, higher value), and threat per second. The character sheet shows the other values of the same fight too."], ["What can be on a list", "Only what your faction can get. Items that need a profession to wear or are bound to their maker are marked and never part of the best outfit. PvP rank items and rare epic world drops are left out. Raid loot is a preview as long as not every boss is known."], ["Enchants and consumables", "Measured in the finished outfit: every enchant that fits a slot, the flasks, food, weapon stones and oils and potions one by one. Elixirs and other buffs stack unless two give the same buff, so each is measured on its own."], ["Weights", "What one more point of each stat adds in this outfit, set against the main power of the tree. They hold for this outfit only: once a cap is reached, hit is worth little more."], ["Checks and updates", "Every list must be at least as good as the WoWSims authors' own outfit. Once a week the calculation runs again when WoWSims has a new version."]],
+ methodTitle:'How the lists are calculated',method:[["The simulator", "WoWSims Forever plays thousands of fights blow by blow: with talents, rotation, raid buffs, crits, misses and procs. No stat weights are added up; whole outfits fight."], ["The search", "It starts from the WoWSims authors' own outfit and from an estimate, then swaps one slot at a time as long as the whole outfit gets better. Set pieces are tried together, so a bonus that needs several pieces is not missed. At the end every slot is measured again: the percentages say what the outfit loses with the next best items."], ["The fight", "A level 63 raid boss, 3 minutes. Healers: 6 minutes, where mana runs short, and 90 seconds, where it does not. Tanks face the boss's melee with its crits and crushing blows and are healed by WoWSims' healing model. Talents, raid buffs and consumables are those of the WoWSims preset of each tree. The talents are next to the character sheet, with a link to the talent calculator."], ["What is measured", "Damage per second for damage dealers, healing per second for healers. Tanks have two lists: survival, 100 / TMI (the Theck-Meloree index measures the damage spikes the healers cannot catch; fewer spikes, higher value), and threat per second. The character sheet shows the other values of the same fight too."], ["What can be on a list", "Only what your faction can get. Items that need a profession to wear or are bound to their maker are marked and never part of the best outfit. PvP rank items and rare epic world drops are left out. Raid loot is a preview as long as not every boss is known."], ["Enchants and consumables", "Measured in the finished outfit: every enchant that fits a slot, the flasks, food, weapon stones and oils and potions one by one. Elixirs and other buffs stack unless two give the same buff, so each is measured on its own."], ["Weights", "What one more point of each stat adds in this outfit, set against the main power of the tree. They hold for this outfit only: once a cap is reached, hit is worth little more."], ["Checks and updates", "Every list must be at least as good as the WoWSims authors' own outfit. Once a week the calculation runs again when WoWSims has a new version."]],
  fight:{dps:'damage per second',hps:'healing per second',threat:'threat per second',tmi:'TMI (lower is safer)',oom:'without mana'},sec:'sec.',
  enchTitle:'Enchants',consTitle:'Consumables',enchNote:'Measured in the outfit above.',consNote:'Flask, food, weapon and potions: the best first. Elixirs and other buffs: what each adds on its own; they stack unless two give the same buff.',
  kinds:{flask:'Flask',elixirs:'Elixirs',food:'Food',extras:'More buffs',mainHand:'Main hand: stone or oil',mainHandImbue:'Main hand: poison or stone',offHand:'Off hand: stone or oil',offHandImbue:'Off hand: poison or stone',potion:'Potion in the fight',resourcePotion:'Mana or rage potion',defensivePotion:'Defensive potion',explosive:'Explosive',conjured:'Rune or healthstone'},
  cls:{SHAMAN:'Shaman',HUNTER:'Hunter',WARRIOR:'Warrior',PALADIN:'Paladin',ROGUE:'Rogue',PRIEST:'Priest',MAGE:'Mage',WARLOCK:'Warlock',DRUID:'Druid'},trees:{},
  prof:{164:'Blacksmithing',165:'Leatherworking',171:'Alchemy',182:'Herbalism',186:'Mining',197:'Tailoring',202:'Engineering',333:'Enchanting',393:'Skinning',755:'Jewelcrafting',773:'Inscription'}},
-de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
+de:{title:'GearPilot BiS-Listen',talents:'Talente der Simulation',talentLink:'Im Talentrechner öffnen',kicker:'World of Warcraft: Forever · Stufe 60',goalTitle:'Wonach gesucht wurde',weightTitle:'Gewichtung in dieser Ausrüstung',weaponTitle:'Waffenwahl',gearTitle:'Ausrüstung nach Platz',gearNote:'Das beste Teil zuerst, darunter, was die ganze Ausrüstung mit den anderen verliert.',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
  sub:(n,d)=>`Beste Ausrüstung auf Stufe 60 aus simulierten Kämpfen. ${n} Listen, ${d}.`,later:'Diese Liste wird noch berechnet und kommt mit dem nächsten Update.',
  best:'am besten',same:'gleich gut',slots:['Kopf','Hals','Schultern','Rücken','Brust','Handgelenke','Hände','Taille','Beine','Füße','Ringe','Schmuckstücke','Waffenhand','Nebenhand','Distanz'],
  offTwo:'Nebenhand, falls ohne Zweihänder',relic:{SHAMAN:'Totem',PALADIN:'Buchband',DRUID:'Götze',MAGE:'Zauberstab',PRIEST:'Zauberstab',WARLOCK:'Zauberstab'},
@@ -136,85 +248,108 @@ de:{title:'GearPilot BiS-Listen',tree:'Klasse und Talentbaum',phase:'Stand',pre:
   `Talente, Raid-Stärkungen und Verbrauchsgüter sind die der WoWSims-Voreinstellung. Ganze Ausrüstungen kämpfen gegeneinander, deshalb zählen Treffer- und Waffenkunde-Caps, Set-Boni und Effekte von selbst; keine feste Gewichtung entscheidet.`,
  weightIntro:b=>`So viel ist ein Punkt in dieser Ausrüstung wert, ${b} = 1:`,
  wnames:{STR:'Stärke',AGI:'Beweglichkeit',STA:'Ausdauer',INT:'Intelligenz',SPI:'Willenskraft',HEAL:'Heilung',SPD:'Zauberschaden',ARC:'Arkanschaden',FIRE:'Feuerschaden',FROST:'Frostschaden',HOLY:'Heiligschaden',NAT:'Naturschaden',SHAD:'Schattenschaden',PIERCE:'Zauberdurchschlag',AP:'Angriffskraft',RAP:'Distanzangriffskraft',FAP:'Angriffskraft in Gestalten',HIT:'Trefferwertung',CRIT:'Kritwertung',HASTE:'Tempo',ARP:'Rüstungsdurchschlag',EXP:'Waffenkunde',MP5:'Mana alle 5 Sek.',PHYS:'Körperlicher Schaden',DEF:'Verteidigung',BV:'Blockwert',DODGE:'Ausweichen',PARRY:'Parieren',ARMOR:'Rüstung'},
- methodTitle:'So rechnen wir',method:[["Der Simulator", "WoWSims Forever spielt Tausende Kämpfe Schlag für Schlag durch: mit Talenten, Rotation, Raid-Stärkungen, kritischen Treffern, Fehlschlägen und Effekten. Es werden keine Wertgewichte zusammengezählt, ganze Ausrüstungen kämpfen."], ["Die Suche", "Sie startet bei der Ausrüstung der WoWSims-Autoren und bei einer Schätzung und tauscht dann Platz für Platz, solange die ganze Ausrüstung besser wird. Set-Teile werden gemeinsam probiert, damit kein Bonus verloren geht, der mehrere Teile braucht. Am Ende wird jeder Platz noch einmal gemessen: Die Prozente sagen, was die Ausrüstung mit den nächstbesten Gegenständen verliert."], ["Der Kampf", "Ein Raid-Boss der Stufe 63, 3 Minuten lang. Heiler: 6 Minuten, in denen das Mana knapp wird, und 90 Sekunden, in denen nicht. Tanks stehen im Nahkampf des Bosses mit seinen kritischen Treffern und Schmetterstößen und werden nach dem Heilungsmodell von WoWSims geheilt. Talente, Raid-Stärkungen und Verbrauchsgüter sind die der WoWSims-Voreinstellung jedes Talentbaums."], ["Was gemessen wird", "Schaden pro Sekunde bei Schadensklassen, Heilung pro Sekunde bei Heilern. Tanks haben zwei Listen: Überleben, 100 / TMI (der Theck-Meloree-Index misst die Schadensspitzen, die die Heiler nicht abfangen; weniger Spitzen, höherer Wert), und Bedrohung pro Sekunde. Der Charakterbogen zeigt auch die anderen Werte desselben Kampfes."], ["Was auf eine Liste darf", "Nur, was deine Fraktion bekommen kann. Gegenstände, die zum Tragen einen Beruf brauchen oder an den Hersteller gebunden sind, werden markiert und sind nie Teil der besten Ausrüstung. PvP-Ranggegenstände und seltene epische Weltbeute sind weggelassen. Schlachtzugsbeute ist eine Vorschau, solange nicht jeder Boss bekannt ist."], ["Verzauberungen und Verbrauchsgüter", "Gemessen in der fertigen Ausrüstung: jede Verzauberung, die auf einen Platz passt, Fläschchen, Essen, Waffensteine und -öle und Tränke einzeln. Elixiere und weitere Stärkungen wirken zusammen, solange nicht zwei dieselbe Stärkung geben, deshalb wird jedes für sich gemessen."], ["Gewichtung", "Was ein Punkt mehr von jedem Wert in dieser Ausrüstung bringt, im Verhältnis zur Hauptkraft des Talentbaums. Sie gilt nur für diese Ausrüstung: Ist ein Cap erreicht, bringt zum Beispiel Trefferwertung kaum noch etwas."], ["Prüfung und Aktualisierung", "Jede Liste muss mindestens so gut sein wie die Ausrüstung der WoWSims-Autoren. Einmal pro Woche wird neu gerechnet, wenn es eine neue WoWSims-Version gibt."]],
+ methodTitle:'So rechnen wir',method:[["Der Simulator", "WoWSims Forever spielt Tausende Kämpfe Schlag für Schlag durch: mit Talenten, Rotation, Raid-Stärkungen, kritischen Treffern, Fehlschlägen und Effekten. Es werden keine Wertgewichte zusammengezählt, ganze Ausrüstungen kämpfen."], ["Die Suche", "Sie startet bei der Ausrüstung der WoWSims-Autoren und bei einer Schätzung und tauscht dann Platz für Platz, solange die ganze Ausrüstung besser wird. Set-Teile werden gemeinsam probiert, damit kein Bonus verloren geht, der mehrere Teile braucht. Am Ende wird jeder Platz noch einmal gemessen: Die Prozente sagen, was die Ausrüstung mit den nächstbesten Gegenständen verliert."], ["Der Kampf", "Ein Raid-Boss der Stufe 63, 3 Minuten lang. Heiler: 6 Minuten, in denen das Mana knapp wird, und 90 Sekunden, in denen nicht. Tanks stehen im Nahkampf des Bosses mit seinen kritischen Treffern und Schmetterstößen und werden nach dem Heilungsmodell von WoWSims geheilt. Talente, Raid-Stärkungen und Verbrauchsgüter sind die der WoWSims-Voreinstellung jedes Talentbaums. Die Skillung steht beim Charakterbogen, mit Link zum Talentrechner."], ["Was gemessen wird", "Schaden pro Sekunde bei Schadensklassen, Heilung pro Sekunde bei Heilern. Tanks haben zwei Listen: Überleben, 100 / TMI (der Theck-Meloree-Index misst die Schadensspitzen, die die Heiler nicht abfangen; weniger Spitzen, höherer Wert), und Bedrohung pro Sekunde. Der Charakterbogen zeigt auch die anderen Werte desselben Kampfes."], ["Was auf eine Liste darf", "Nur, was deine Fraktion bekommen kann. Gegenstände, die zum Tragen einen Beruf brauchen oder an den Hersteller gebunden sind, werden markiert und sind nie Teil der besten Ausrüstung. PvP-Ranggegenstände und seltene epische Weltbeute sind weggelassen. Schlachtzugsbeute ist eine Vorschau, solange nicht jeder Boss bekannt ist."], ["Verzauberungen und Verbrauchsgüter", "Gemessen in der fertigen Ausrüstung: jede Verzauberung, die auf einen Platz passt, Fläschchen, Essen, Waffensteine und -öle und Tränke einzeln. Elixiere und weitere Stärkungen wirken zusammen, solange nicht zwei dieselbe Stärkung geben, deshalb wird jedes für sich gemessen."], ["Gewichtung", "Was ein Punkt mehr von jedem Wert in dieser Ausrüstung bringt, im Verhältnis zur Hauptkraft des Talentbaums. Sie gilt nur für diese Ausrüstung: Ist ein Cap erreicht, bringt zum Beispiel Trefferwertung kaum noch etwas."], ["Prüfung und Aktualisierung", "Jede Liste muss mindestens so gut sein wie die Ausrüstung der WoWSims-Autoren. Einmal pro Woche wird neu gerechnet, wenn es eine neue WoWSims-Version gibt."]],
  fight:{dps:'Schaden pro Sekunde',hps:'Heilung pro Sekunde',threat:'Bedrohung pro Sekunde',tmi:'TMI (weniger ist sicherer)',oom:'ohne Mana'},sec:'Sek.',
  enchTitle:'Verzauberungen',consTitle:'Verbrauchsgüter',enchNote:'Gemessen in der Ausrüstung oben.',consNote:'Fläschchen, Essen, Waffe und Tränke: das beste zuerst. Elixiere und weitere Stärkungen: was jedes für sich bringt; sie wirken zusammen, solange nicht zwei dieselbe Stärkung geben.',
  kinds:{flask:'Fläschchen',elixirs:'Elixiere',food:'Essen',extras:'Weitere Stärkungen',mainHand:'Waffenhand: Stein oder Öl',mainHandImbue:'Waffenhand: Gift oder Stein',offHand:'Schildhand: Stein oder Öl',offHandImbue:'Schildhand: Gift oder Stein',potion:'Trank im Kampf',resourcePotion:'Mana- oder Wuttrank',defensivePotion:'Schutztrank',explosive:'Sprengstoff',conjured:'Rune oder Gesundheitsstein'},
  cls:{SHAMAN:'Schamane',HUNTER:'Jäger',WARRIOR:'Krieger',PALADIN:'Paladin',ROGUE:'Schurke',PRIEST:'Priester',MAGE:'Magier',WARLOCK:'Hexenmeister',DRUID:'Druide'},
  trees:{Enhancement:'Verstärkung',Elemental:'Elementar',Restoration:'Wiederherstellung',Arms:'Waffen',Fury:'Furor',Retribution:'Vergeltung',Protection:'Schutz',Holy:'Heilig',Discipline:'Disziplin',Guardian:'Bär','Beast Mastery':'Tierherrschaft',Marksmanship:'Treffsicherheit',Survival:'Überleben',Assassination:'Meucheln',Combat:'Kampf',Subtlety:'Täuschung',Shadow:'Schatten',Arcane:'Arkan',Fire:'Feuer',Frost:'Frost',Affliction:'Gebrechen',Demonology:'Dämonologie',Destruction:'Zerstörung',Balance:'Gleichgewicht','Feral Combat':'Wilder Kampf'},
  prof:{164:'Schmiedekunst',165:'Lederverarbeitung',171:'Alchimie',182:'Kräuterkunde',186:'Bergbau',197:'Schneiderei',202:'Ingenieurskunst',333:'Verzauberkunst',393:'Kürschnerei',755:'Juwelierskunst',773:'Inschriftenkunde'}}};
-const COLOR={SHAMAN:['#0062c4','#fff'],HUNTER:['#aad372','#16140f'],WARRIOR:['#c69b6d','#16140f'],PALADIN:['#f48cba','#16140f'],ROGUE:['#fff468','#16140f'],PRIEST:['#e9e6df','#16140f'],MAGE:['#3fc7eb','#16140f'],WARLOCK:['#7a79e0','#16140f'],DRUID:['#ff7c0a','#16140f']};
+const COLOR={SHAMAN:['#0070dd','#fff'],HUNTER:['#aad372','#10130b'],WARRIOR:['#c69b6d','#140f09'],PALADIN:['#f48cba','#1a0c13'],ROGUE:['#fff468','#151406'],PRIEST:['#e9e6df','#121212'],MAGE:['#3fc7eb','#06141a'],WARLOCK:['#8788ee','#fff'],DRUID:['#ff7c0a','#170b00']};
+// the three trees of each class, left to right as in the talent calculator
+const TABS={WARRIOR:['Arms','Fury','Protection'],PALADIN:['Holy','Protection','Retribution'],HUNTER:['Beast Mastery','Marksmanship','Survival'],ROGUE:['Assassination','Combat','Subtlety'],PRIEST:['Discipline','Holy','Shadow'],SHAMAN:['Elemental','Enhancement','Restoration'],MAGE:['Arcane','Fire','Frost'],WARLOCK:['Affliction','Demonology','Destruction'],DRUID:['Balance','Feral Combat','Restoration']};
 const SLOTS=[1,2,3,15,5,9,10,6,7,8,11,13,16,17,18];
 const GROUPS=[[0,1,2,3,13],[14,15,16,17,18,19,20,21],[5,4,6,7,8,9,10,11,31,12],[27,22,25,26,23,24,39]];
 const RATE={17:10,18:14,25:12,26:15,23:5};
-const num=v=>(Math.round(v*10)/10).toLocaleString(lang==='de'?'de-DE':'en-US');
-// our own large icon under an empty link: Wowhead turns links into tiny icons, the tooltip stays
-const icon=i=>{const it=D.items[i]||{};return `<span class="slot q${it.quality||1}"><img src="https://wow.zamimg.com/images/wow/icons/large/${it.icon||'inv_misc_questionmark'}.jpg" alt="" loading="lazy"><a class="hit" href="${wh('item',i)}" aria-label="${esc(lang==='de'&&it.de||it.name||'')}"></a></span>`};
-// the other values of the same fight: damage and threat for tanks, mana for healers
-const fightList=(e,l)=>{const f=l.fight||{},T=t(),own={tmi:'tmi',threat:'threat',hps:'hps',dps:'dps'}[e.metric];
- const rows=['dps','hps','threat','tmi','oom'].filter(k=>f[k]&&!(k==='oom'&&f[k]<1)&&k!==own&&!(k==='hps'&&e.metric!=='hps')&&!(k==='dps'&&e.metric==='hps'))
-  .map(k=>`<li>${T.fight[k]}: <b>${k==='oom'?num(f[k])+' '+T.sec:num(f[k])}</b></li>`);
- return rows.length?`<ul>${rows.join('')}</ul>`:''};
-const sheet=(e,l)=>{
- if(!l.outfit){$('sheet').innerHTML='';return}
- const o=l.outfit,cell=i=>o[i]?icon(o[i]):'<span class="slot empty"></span>',s=l.stats||{},T=t();
- const rows=GROUPS.map((g,n)=>{const r=g.filter(k=>s[k]).map(k=>`<div><span>${T.statNames[k]}</span><span>${RATE[k]?num(s[k]/RATE[k])+' %':num(s[k])}</span></div>`).join('');return r?`<h4>${T.groups[n]}</h4>${r}`:''}).join('');
- $('sheet').innerHTML=`<div class="col">${[0,1,2,3,4,5].map(cell).join('')}</div>
-  <div class="mid"><img src="https://wow.zamimg.com/images/wow/icons/large/classicon_${e.class.toLowerCase()}.jpg" alt=""><b>${num(l.best)}</b><small>${T.unit[e.metric]||T.unit.dps}</small>${fightList(e,l)}</div>
-  <div class="col">${[6,7,8,9,10,11,12,13].map(cell).join('')}</div>
-  <div class="stats">${rows}<p>${T.statNote}</p></div>
-  <div class="weap">${[14,15,16].map(cell).join('')}</div>`;
-};
 const PLACES={head:1,shoulder:3,back:15,chest:5,wrist:9,hands:10,legs:7,feet:8,main:16,off:17,ranged:18};
 const KINDS=['flask','elixirs','food','extras','mainHand','mainHandImbue','offHand','offHandImbue','potion','resourcePotion','defensivePotion','explosive','conjured'];
-const gain=v=>'+'+Math.abs(v).toFixed(1).replace('.',lang==='de'?',':'.')+' %';
-const wh=(kind,id)=>`https://www.wowhead.com/forever/${lang==='de'?'de/':''}${kind}=${id}`;
-const enchLink=k=>{const e=D.enchants[k],own=lang==='de'?e.de:e.name;return `<a class="q2" href="${e.item?wh('item',e.item):wh('spell',e.spell)}"${own?'':' data-wh-rename-link="true"'}>${esc(own||e.name)}</a>`};
-const consLink=i=>{const c=D.consumables[i];return `<a class="q1" href="${wh('item',i)}">${esc(lang==='de'&&c.de||c.name)}</a>`};
 let D,lang;
 try{lang=localStorage.getItem('gp-lang')}catch(e){}
 lang=lang||(/^de/i.test(navigator.language)?'de':'en');
 const t=()=>T[lang],val=n=>document.querySelector(`input[name=${n}]:checked`).value;
-const pc=v=>Math.abs(v)<.05?t().same:(v>0?'+':'−')+Math.abs(v).toFixed(1).replace('.',lang==='de'?',':'.')+' %';
-const treeName=e=>t().cls[e.class]+', '+(t().trees[e.tree]||e.tree)+(e.goal?' · '+t().goals[e.goal]:'');
-const link=i=>{const it=D.items[i],own=lang==='de'?it.de:it.name;return `<a class="q${it.quality}" href="https://www.wowhead.com/forever/${lang==='de'?'de/':''}item=${i}"${own?'':' data-wh-rename-link="true"'}>${esc(own||it.name)}</a>`};
+const dec=s=>lang==='de'?s.replace('.',','):s;
+const num=v=>(Math.round(v*10)/10).toLocaleString(lang==='de'?'de-DE':'en-US');
+const pc=v=>Math.abs(v)<.05?t().same:(v>0?'+':'−')+dec(Math.abs(v).toFixed(1))+' %';
+const badge=(v,up)=>`<b class="pc${Math.abs(v)<.05?' eq':up||v>=.05?' up':''}">${up?gain(v):pc(v)}</b>`;
+const gain=v=>'+'+dec(Math.abs(v).toFixed(1))+' %';
+const wh=(kind,id)=>`https://www.wowhead.com/forever/${lang==='de'?'de/':''}${kind}=${id}`;
+const ICON='https://wow.zamimg.com/images/wow/icons/large/';
+const treeName=e=>t().cls[e.class]+' · '+(t().trees[e.tree]||e.tree)+(e.goal?' · '+t().goals[e.goal]:'');
+// our own icon next to a link; Wowhead fills in the icon names our data lacks (see icons())
+const ic=(q,name,sm)=>`<span class="ic q${q||1}${sm?' sm':''}"><img src="${ICON}${name||'inv_misc_questionmark'}.jpg" alt="" loading="lazy"></span>`;
+const link=i=>{const it=D.items[i],own=lang==='de'?it.de:it.name;return `<a class="q${it.quality}" href="${wh('item',i)}"${own?'':' data-wh-rename-link="true"'}>${esc(own||it.name)}</a>`};
+const enchLink=k=>{const e=D.enchants[k],own=lang==='de'?e.de:e.name;return `<a class="q2" href="${e.item?wh('item',e.item):wh('spell',e.spell)}"${own?'':' data-wh-rename-link="true"'}>${esc(own||e.name)}</a>`};
+const consLink=i=>{const c=D.consumables[i];return `<a class="q1" href="${wh('item',i)}">${esc(lang==='de'&&c.de||c.name)}</a>`};
 const gate=i=>{const g=D.items[i].gate;return g?`<small>${t()[g[0]]} ${esc(t().prof[g[1]]||g[1])}${g[2]?' '+g[2]:''}</small>`:''};
+const itemIc=(i,sm)=>{const it=D.items[i]||{};return ic(it.quality,it.icon,sm)};
+// the character sheet: the outfit as in the game, the result of the fight in the middle, the stats beside it
+const slotIcon=i=>{const it=D.items[i]||{};return `<span class="slot q${it.quality||1}"><img src="${ICON}${it.icon||'inv_misc_questionmark'}.jpg" alt="" loading="lazy"><a class="hit" href="${wh('item',i)}" aria-label="${esc(lang==='de'&&it.de||it.name||'')}"></a></span>`};
+const fightList=(e,l)=>{const f=l.fight||{},T=t(),own={tmi:'tmi',threat:'threat',hps:'hps',dps:'dps'}[e.metric];
+ const rows=['dps','hps','threat','tmi','oom'].filter(k=>f[k]&&!(k==='oom'&&f[k]<1)&&k!==own&&!(k==='hps'&&e.metric!=='hps')&&!(k==='dps'&&e.metric==='hps'))
+  .map(k=>`<span class="chip">${T.fight[k]} <b>${k==='oom'?num(f[k])+' '+T.sec:num(f[k])}</b></span>`);
+ return rows.length?`<div class="chips">${rows.join('')}</div>`:''};
+const talents=e=>{if(!e.talents)return '';const T=t(),pts=e.talents.split('-').map(s=>[...s].reduce((n,c)=>n+ +c,0));while(pts.length<3)pts.push(0);const most=Math.max(...pts);
+ const url=`https://www.wowhead.com/forever/${lang==='de'?'de/':''}talent-calc/${e.class.toLowerCase()}/vohgvt${e.talents}`;
+ return `<div class="tal"><span class="label">${T.talents}</span><div class="trees">`+TABS[e.class].map((n,i)=>`<div class="tree${pts[i]===most?' main':''}"><b>${pts[i]}</b><span>${esc(T.trees[n]||n)}</span></div>`).join('')+
+  `</div><a class="calc" href="${url}" target="_blank" rel="noopener">${T.talentLink} ↗</a><code class="code">${esc(e.talents)}</code></div>`};
+const sheet=(e,l)=>{
+ if(!l.outfit){$('sheet').innerHTML='';return}
+ const o=l.outfit,cell=i=>o[i]?slotIcon(o[i]):'<span class="slot empty"></span>',s=l.stats||{},T=t();
+ const rows=GROUPS.map((g,n)=>{const r=g.filter(k=>s[k]).map(k=>`<div><span>${T.statNames[k]}</span><span>${RATE[k]?num(s[k]/RATE[k])+' %':num(s[k])}</span></div>`).join('');return r?`<h4>${T.groups[n]}</h4>${r}`:''}).join('');
+ $('sheet').innerHTML=`<div class="doll card"><div class="col">${[0,1,2,3,4,5].map(cell).join('')}</div>
+  <div class="mid"><div class="ring"><img src="${ICON}classicon_${e.class.toLowerCase()}.jpg" alt=""></div><span class="big">${num(l.best)}</span><small>${T.unit[e.metric]||T.unit.dps}</small>${fightList(e,l)}${talents(e)}</div>
+  <div class="col">${[6,7,8,9,10,11,12,13].map(cell).join('')}</div>
+  <div class="weap">${[14,15,16].map(cell).join('')}</div></div>
+  <div class="stats card">${rows}<p>${T.statNote}</p></div>`;
+};
+// goal, weights and talents: what the list was calculated for
+const info=(e,l)=>{
+ const T=t(),w=Object.fromEntries(Object.entries((l||{}).weights||{}).filter(([k])=>k!=='PHYS')),
+  base=e.metric==='hps'?'HEAL':e.metric==='tmi'?'STA':['AP','RAP','SPD'].sort((a,b)=>(w[b]||0)-(w[a]||0))[0],top=w[base];
+ let out=`<section class="info card"><span class="label">${T.goalTitle}</span><p>${esc(T.how(e,e.seconds||180))}</p></section>`;
+ if(top){const ws=Object.entries(w).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v/top>=.05).slice(0,10);
+  out+=`<section class="info card"><span class="label">${T.weightTitle}</span><div class="wts">`+ws.map(([k,v])=>`<div class="wt"><span><em>${esc(T.wnames[k]||k)}</em><b>${dec((v/top).toFixed(2))}</b></span><i style="width:${Math.max(4,Math.min(100,v/ws[0][1]*100))}%"></i></div>`).join('')+
+   `</div><p class="wnote">${T.weightIntro(T.wnames[base])}</p></section>`}
+ $('how').innerHTML=out};
+const card=(title,best,alts)=>`<section class="slotcard card"><h3>${title}</h3>${best}${alts?`<ul class="alts">${alts}</ul>`:''}</section>`;
 const words=()=>{
  document.documentElement.lang=lang;document.title=t().title;
  for(const k of['tree','phase','pre','raid','side','alliance'])$('l-'+k).textContent=t()[k];
- $('lang').textContent=t().lang;$('f1').textContent=t().f1;$('f2').innerHTML=t().f2(D?D.version:'');$('f3').innerHTML=t().f3;
- document.querySelector('#method summary').textContent=t().methodTitle;
- document.querySelector('#method div').innerHTML=t().method.map(([h,p])=>`<h4>${esc(h)}</h4><p>${esc(p)}</p>`).join('');$('f5').textContent=t().privacy;
+ $('lang').textContent=t().lang;$('f1').textContent=t().f1;$('f2').innerHTML=t().f2(D?D.version:'');$('f3').innerHTML=t().f3;$('kicker').textContent=t().kicker;
+ document.querySelector('#method summary').innerHTML=`<span class="dot">?</span>${esc(t().methodTitle)}`;
+ document.querySelector('#method div').innerHTML=t().method.map(([h,p],n)=>`<div class="step"><h4><i>${n+1}</i>${esc(h)}</h4><p>${esc(p)}</p></div>`).join('');$('f5').textContent=t().privacy;
 };
 const draw=()=>{
- const e=D.trees.find(x=>x.key===$('tree').value),c=COLOR[e.class],fa=val('fa'),l=e.lists[val('ph')+'-'+fa],src=D.items;
+ const e=D.trees.find(x=>x.key===$('tree').value),c=COLOR[e.class],fa=val('fa'),l=e.lists[val('ph')+'-'+fa],src=D.items,T=t();
  document.documentElement.style.setProperty('--cls',c[0]);document.documentElement.style.setProperty('--on',c[1]);
- $('title').textContent=treeName(e);
- $('sub').textContent=t().sub(D.trees.reduce((n,x)=>n+Object.keys(x.lists).length,0),D.date);
- sheet(e,l||{});
- // one point of the tree's main power is 1: healing for healers, stamina for survival, else the strongest of attack power and spell damage
- const w=Object.fromEntries(Object.entries((l||{}).weights||{}).filter(([k])=>k!=='PHYS')),
-  base=e.metric==='hps'?'HEAL':e.metric==='tmi'?'STA':['AP','RAP','SPD'].sort((a,b)=>(w[b]||0)-(w[a]||0))[0],top=w[base];
- $('how').innerHTML=`<p>${esc(t().how(e,e.seconds||180))}</p>`+(top?`<p class="w">${t().weightIntro(t().wnames[base])} `+Object.entries(w).sort((a,b)=>b[1]-a[1]).filter(([,v])=>v/top>=.05).slice(0,10)
-  .map(([k,v])=>`${esc(t().wnames[k]||k)} ${(v/top).toFixed(2).replace('.',lang==='de'?',':'.')}`).join(' · ')+'</p>':'');
- if(!l){$('style').innerHTML='';$('list').innerHTML=`<p id="none">${t().later}</p>`;return}
+ $('title').textContent=treeName(e);$('emblem').src=`${ICON}classicon_${e.class.toLowerCase()}.jpg`;
+ $('sub').textContent=T.sub(D.trees.reduce((n,x)=>n+Object.keys(x.lists).length,0),D.date);
+ sheet(e,l||{});info(e,l);
+ if(!l){$('style').innerHTML='';$('list').innerHTML=`<p id="none" class="card">${T.later}</p>`;return}
  const st=Object.entries(l.style).sort((a,b)=>b[1]-a[1]);
- $('style').innerHTML=st.length<2?'':st.map(([k,v])=>`<div><span>${t().style[k]}</span><i style="width:${Math.max(4,100+v*4)}%"></i><b>${v?pc(v):t().best}</b></div>`).join('');
- $('list').innerHTML=SLOTS.filter(n=>l.slots[n]).map(n=>{
+ $('style').innerHTML=st.length<2?'':`<span class="label">${T.weaponTitle}</span>`+st.map(([k,v])=>`<div class="bar"><span>${T.style[k]}</span><span class="track"><i style="width:${Math.max(4,100+v*4)}%"></i></span><b>${v?pc(v):T.best}</b></div>`).join('');
+ let html=`<h2>${T.gearTitle}</h2><p>${T.gearNote}</p><div class="grid">`+SLOTS.filter(n=>l.slots[n]).map(n=>{
   const r=l.slots[n],k=n===11||n===13?2:1;
-  let name=t().slots[SLOTS.indexOf(n)];if(n===18)name=t().relic[e.class]||name;if(n===17&&l.style.two===0)name=t().offTwo;
-  return `<section><h3>${name}</h3><div class="best">${r.slice(0,k).map(([i])=>`<div>${link(i)}<small>${esc((src[i].from[fa]||[])[lang==='de'?1:0]||'')}</small></div>`).join('')}</div><ul>${r.slice(k).map(([i,v])=>`<li><span>${link(i)}${gate(i)}</span><b class="${v>=.05?'up':''}">${pc(v)}</b></li>`).join('')}</ul></section>`}).join('');
- const en=l.enchants||{},co=l.consumables||{},fa2=fa;
- if(Object.keys(en).length)$('list').innerHTML+=`<h2>${t().enchTitle}</h2><p>${t().enchNote}</p>`+Object.keys(PLACES).filter(p=>en[p]).map(p=>{
-  const r=en[p];let name=t().slots[SLOTS.indexOf(PLACES[p])];if(p==='ranged')name=t().relic[e.class]||name;
-  return `<section><h3>${name}</h3><div class="best"><div>${enchLink(r[0][0])}<small>${esc((D.enchants[r[0][0]].from||{})[fa2]?.[lang==='de'?1:0]||'')}</small></div></div><ul>${r.slice(1).map(([k,v])=>`<li><span>${enchLink(k)}</span><b>${pc(v)}</b></li>`).join('')}</ul></section>`}).join('');
- if(Object.keys(co).length)$('list').innerHTML+=`<h2>${t().consTitle}</h2><p>${t().consNote}</p>`+KINDS.filter(k=>co[k]).map(k=>{
-  const r=co[k],stack=k==='elixirs'||k==='extras',n=stack?r.length:1;
-  return `<section><h3>${t().kinds[k]}</h3><div class="best">${r.slice(0,stack?Math.min(2,r.length):1).map(([i,v])=>`<div>${consLink(i)}${stack?`<small>${gain(v)}</small>`:''}</div>`).join('')}</div><ul>${r.slice(stack?2:1).map(([i,v])=>`<li><span>${consLink(i)}</span><b class="${stack?'up':''}">${stack?gain(v):pc(v)}</b></li>`).join('')}</ul></section>`}).join('');
- // Wowhead knows the icons of new Forever items our data lacks: take its icon, in the large size, once it is there
- let tries=0;const icons=()=>{let open=0;for(const s of document.querySelectorAll('#sheet .slot')){const m=/icons\/tiny\/([\w-]+)\.gif/.exec(s.querySelector('a')?.style.backgroundImage||''),img=s.querySelector('img');
-  if(m&&img){const src=`https://wow.zamimg.com/images/wow/icons/large/${m[1]}.jpg`;if(img.src!==src)img.src=src}else open++}
-  if(open&&++tries<20)setTimeout(icons,300)};setTimeout(icons,300);
+  let name=T.slots[SLOTS.indexOf(n)];if(n===18)name=T.relic[e.class]||name;if(n===17&&l.style.two===0)name=T.offTwo;
+  return card(name,r.slice(0,k).map(([i])=>`<div class="pick">${itemIc(i)}<div class="name">${link(i)}<small>${esc((src[i].from[fa]||[])[lang==='de'?1:0]||'')}</small></div></div>`).join(''),
+   r.slice(k).map(([i,v])=>`<li class="row">${itemIc(i,1)}<span>${link(i)}${gate(i)}</span>${badge(v)}</li>`).join(''))}).join('')+'</div>';
+ const en=l.enchants||{},co=l.consumables||{};
+ if(Object.keys(en).length)html+=`<h2>${T.enchTitle}</h2><p>${T.enchNote}</p><div class="grid">`+Object.keys(PLACES).filter(p=>en[p]).map(p=>{
+  const r=en[p];let name=T.slots[SLOTS.indexOf(PLACES[p])];if(p==='ranged')name=T.relic[e.class]||name;
+  return card(name,`<div class="pick">${ic(2,'',0)}<div class="name">${enchLink(r[0][0])}<small>${esc((D.enchants[r[0][0]].from||{})[fa]?.[lang==='de'?1:0]||'')}</small></div></div>`,
+   r.slice(1).map(([k,v])=>`<li class="row">${ic(2,'',1)}<span>${enchLink(k)}</span>${badge(v)}</li>`).join(''))}).join('')+'</div>';
+ if(Object.keys(co).length)html+=`<h2>${T.consTitle}</h2><p>${T.consNote}</p><div class="grid">`+KINDS.filter(k=>co[k]).map(k=>{
+  const r=co[k],stack=k==='elixirs'||k==='extras';
+  return card(T.kinds[k],r.slice(0,stack?Math.min(2,r.length):1).map(([i,v])=>`<div class="pick">${ic(1,'',0)}<div class="name">${consLink(i)}${stack?`<small>${gain(v)}</small>`:''}</div></div>`).join(''),
+   r.slice(stack?2:1).map(([i,v])=>`<li class="row">${ic(1,'',1)}<span>${consLink(i)}</span>${badge(v,stack)}</li>`).join(''))}).join('')+'</div>';
+ $('list').innerHTML=html;
+ // Wowhead knows the icons our data lacks: it puts a tiny one on each link; we take the large one
+ let tries=0;const icons=()=>{let open=0;
+  for(const s of document.querySelectorAll('#sheet .slot')){const a=s.querySelector('a'),img=s.querySelector('img'),m=/icons\/tiny\/([\w-]+)\.gif/.exec(a?.style.backgroundImage||'');
+   if(m&&img){const u=`${ICON}${m[1]}.jpg`;if(img.src!==u)img.src=u}else if(a)open++}
+  for(const s of document.querySelectorAll('#list .pick,#list .row')){const a=s.querySelector('a'),img=s.querySelector('.ic img'),m=/icons\/tiny\/([\w-]+)\.gif/.exec(a?.style.backgroundImage||'');
+   if(m&&img){const u=`${ICON}${m[1]}.jpg`;if(img.src!==u)img.src=u}else if(a&&img&&/questionmark/.test(img.src))open++}
+  if(open&&++tries<25)setTimeout(icons,300)};setTimeout(icons,300);
  if(window.$WowheadPower&&$WowheadPower.refreshLinks)$WowheadPower.refreshLinks();else if(window.WH&&WH.Tooltips&&WH.Tooltips.refreshLinks)WH.Tooltips.refreshLinks();
 };
 const options=()=>{const v=$('tree').value;$('tree').innerHTML=D.trees.map(e=>({k:e.key,n:treeName(e)})).sort((a,b)=>a.n.localeCompare(b.n,lang)).map(o=>`<option value="${o.k}">${esc(o.n)}</option>`).join('');if(v)$('tree').value=v};

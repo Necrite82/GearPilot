@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from build_ranks import CONSUMABLES, outfit, shortlist
+import specs
 from specs import SPECS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -93,6 +94,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "docs/site/data.json")
     args = parser.parse_args()
     folder = args.data or args.results
+    specs.DATA = folder
     names = Path(__file__).with_name("names_de.json")
     sources = Sources(json.loads((folder / "db.json").read_text(encoding="utf-8")),
                       json.loads(names.read_text(encoding="utf-8")) if names.exists() else {})
@@ -102,7 +104,8 @@ def main():
            "version": (folder / "version.txt").read_text().strip(), "trees": [], "items": {}, "enchants": {}, "consumables": {}}
     for key, spec in SPECS.items():
         tree = {"key": key.replace("_", "-"), "class": spec["class"], "tree": spec["tree"], "goal": spec.get("goal"), "metric": spec.get("metric") or
-                ("hps" if spec.get("heal") else "dps"), "seconds": spec.get("seconds", 300 if spec.get("heal") else 180), "lists": {}}
+                ("hps" if spec.get("heal") else "dps"), "seconds": spec.get("seconds", 300 if spec.get("heal") else 180),
+                "talents": specs.talents(key, args.results), "lists": {}}
         for side, number in SIDES.items():
             for phase in PHASES:
                 path = args.results / f"{key}_{phase}_{side}.json"
