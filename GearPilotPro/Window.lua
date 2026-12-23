@@ -764,6 +764,25 @@ end
 segmentPill({ "bis" }, "List", 96, { { "long", "Long fights" }, { "short", "Short fights" } }, "healGoal", "long").when = function()
     return select(2, bisGoals()) == "heal"
 end
+-- the talents the list of this tree was simulated with, and a link to Wowhead's talent calculator
+local function bisTalents()
+    if Bis.Plan(Bis.Group()).phase == "now" or not GP.Sim then return nil end
+    local player = GP.Player()
+    local profile = GP.Profiles.Groups(player)[Bis.Group()]
+    if not profile and Bis.Group() == GP.Profiles.ActiveGroup() then profile = GP.Profiles.Active(player) end
+    local talents = profile and GP.Sim.Talents(player.class, profile.bisSpec)
+    return talents, player
+end
+actionPill({ "bis" }, "Talents", 120, { { "Simulation", function()
+    local talents, player = bisTalents()
+    local points = GP.Sim.TalentPoints(talents)
+    if not points then return end
+    local own = GP.Sim.OwnPoints(player.class)
+    local hint = L("The lists were simulated with %s points."):format(table.concat(points, "/"))
+    if own and own[1] + own[2] + own[3] > 0 then hint = hint .. " " .. L("Yours: %s."):format(table.concat(own, "/")) end
+    GP.Wish.Dialog("copy", GP.Sim.TalentLink(player.class, talents), L("Talents of the simulation"),
+        hint .. " " .. L("Copy the link (Ctrl+C) and open it in your browser."))
+end } }).when = function() return bisTalents() ~= nil end
 segmentPill({ "bis", "upgrades" }, "Scoring", 92, { { "gearpilot", "GearPilot" }, { "wowsims", "WoWSims" } }, "scoring", "gearpilot")
 segmentPill({ "bis" }, "Sort", 98, { {"slot","Slot"}, {"gain","Upgrade"} }, "bisSort", "slot")
 actionPill({ "bis" }, "Slots", 132, {

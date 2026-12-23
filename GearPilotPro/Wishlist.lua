@@ -230,9 +230,9 @@ if hooksecurefunc and HandleModifiedItemClick then
     end)
 end
 
--- Text dialog for export and import.
+-- Text dialog for export and import, and for a text to copy (title and hint given).
 local dialog
-function Wish.Dialog(mode, text)
+function Wish.Dialog(mode, text, title, hint)
     if not dialog then
         local C = S.palette
         dialog = CreateFrame("Frame", "GearPilotProWishText", UIParent, "BackdropTemplate")
@@ -261,9 +261,9 @@ function Wish.Dialog(mode, text)
         dialog.status = S.Text(dialog, "GameFontHighlightSmall", 18, 124, 300)
     end
     dialog.status:SetText("")
-    if mode == "export" then
-        dialog.title:SetText(L("Export wishlist"))
-        dialog.hint:SetText(L("Copy the text (Ctrl+C) and share it. Goals are marked with !"))
+    if mode == "export" or mode == "copy" then
+        dialog.title:SetText(title or L("Export wishlist"))
+        dialog.hint:SetText(hint or L("Copy the text (Ctrl+C) and share it. Goals are marked with !"))
         dialog.box:SetText(text or "")
         dialog.box:HighlightText()
         dialog.action:Hide()

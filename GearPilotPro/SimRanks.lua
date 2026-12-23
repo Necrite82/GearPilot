@@ -186,3 +186,48 @@ function Sim.BisRanks(profile, player, phase, known)
     end
     return ranks, loading
 end
+
+-- The talents a tree was simulated with, as Wowhead's talent calculator writes them: the ranks of each tree in
+-- order, the three trees parted by "-".
+function Sim.Talents(class, spec)
+    local found = tree(class, spec)
+    return found and type(found.talents) == "string" and found.talents or nil
+end
+
+function Sim.TalentPoints(talents)
+    if type(talents) ~= "string" or not talents:find("^[%d%-]+$") then return nil end
+    local points, part = { 0, 0, 0 }, 1
+    for char in talents:gmatch(".") do
+        if char == "-" then
+            part = part + 1
+        elseif points[part] then
+            points[part] = points[part] + tonumber(char)
+        end
+    end
+    return points
+end
+
+-- Wowhead's talent calculator for Forever takes the string behind "vohgvt"; the page language follows the client.
+local LINK_LANGUAGES = { deDE = "de/", esES = "es/", esMX = "es/", frFR = "fr/", itIT = "it/", ptBR = "pt/", ruRU = "ru/",
+    koKR = "ko/", zhCN = "cn/", zhTW = "tw/" }
+function Sim.TalentLink(class, talents, locale)
+    if type(class) ~= "string" or not Sim.TalentPoints(talents) then return nil end
+    locale = locale or GetLocale and GetLocale()
+    return "https://www.wowhead.com/forever/" .. (LINK_LANGUAGES[locale] or "") .. "talent-calc/" .. class:lower() .. "/vohgvt" .. talents
+end
+
+-- Your own points per tree, read the way the talent tree is told apart (Profiles.Tree).
+function Sim.OwnPoints(class)
+    local config
+    local info = C_SpecializationInfo
+    if info and info.GetCombatConfigIDForSpecGroup and GP.Profiles.ActiveGroup then
+        local ok, id = pcall(info.GetCombatConfigIDForSpecGroup, GP.Profiles.ActiveGroup())
+        config = ok and id or nil
+    end
+    if not config and C_ClassTalents and C_ClassTalents.GetActiveConfigID then
+        local ok, id = pcall(C_ClassTalents.GetActiveConfigID)
+        config = ok and id or nil
+    end
+    local _, _, points = GP.Profiles.Tree(config, class)
+    return points
+end

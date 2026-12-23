@@ -65,7 +65,10 @@ local data, trees = GP2.SimRanks, 0
 assert(data.version:find("^v%d") and data.date:find("^%d%d%d%d%-%d%d%-%d%d$"))
 for tree, factions in pairs(data.trees) do
     trees = trees + 1
+    local points = Sim.TalentPoints(factions.talents)
+    assert(points and points[1] + points[2] + points[3] == 51, tree .. " has the 51 talent points of level 60")
     for faction, phases in pairs(factions) do
+      if faction ~= "talents" then
         assert(phases.pre and phases.raid, tree .. " " .. faction)
         for phase, lists in pairs(phases) do
             assert(next(lists.style))
@@ -80,6 +83,7 @@ for tree, factions in pairs(data.trees) do
                 assert(free >= 1, tree .. " slot " .. slot .. " has something for everybody")
             end
         end
+      end
     end
 end
 assert(trees >= 18, trees .. " simulated trees")
@@ -104,6 +108,22 @@ GP.settings.healGoal = "short"
 assert(Sim.Has("PRIEST", "Holy", "Alliance") and not Sim.Has("PRIEST", "Holy", "Horde"), "a list missing for one faction")
 assert(not Sim.Goals("SHAMAN", "Enhancement") and not Sim.Goal("SHAMAN", "Enhancement"), "one list for damage dealers")
 GP.SimRanks, GP.settings = real, nil
+
+-- The talents behind a list, and the link to Wowhead's talent calculator
+GP.SimRanks = { date = "x", version = "v", gates = {}, trees = {
+    ["MAGE:Frost"] = { talents = "203205-5-053500011121331251", Horde = { pre = { [1] = { 701, 0 } } } } } }
+assert(Sim.Talents("MAGE", "Frost") == "203205-5-053500011121331251" and not Sim.Talents("MAGE", "Fire"))
+local points = Sim.TalentPoints(Sim.Talents("MAGE", "Frost"))
+assert(points[1] == 12 and points[2] == 5 and points[3] == 34)
+points = Sim.TalentPoints("-50230332123110125511-055")
+assert(points[1] == 0 and points[2] == 41 and points[3] == 10, "an empty first tree")
+assert(not Sim.TalentPoints("12a") and not Sim.TalentPoints(nil))
+assert(Sim.TalentLink("MAGE", "203205-5-053500011121331251", "enUS") ==
+    "https://www.wowhead.com/forever/talent-calc/mage/vohgvt203205-5-053500011121331251")
+assert(Sim.TalentLink("DRUID", "-5-5", "deDE") == "https://www.wowhead.com/forever/de/talent-calc/druid/vohgvt-5-5")
+assert(Sim.TalentLink("MAGE", nil, "enUS") == nil)
+assert(Sim.Has("MAGE", "Frost", "Horde"), "the talents next to the factions change nothing")
+GP.SimRanks = real
 
 -- Forever lets rogues use axes and druids polearms
 local function weapon(subclass, equip) return { classID = 2, subclassID = subclass, equip = equip } end

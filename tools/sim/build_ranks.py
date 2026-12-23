@@ -13,6 +13,7 @@ import re
 import sys
 from pathlib import Path
 
+import specs
 from specs import SPECS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -86,6 +87,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "GearPilotPro/Data/SimRanks.lua")
     args = parser.parse_args()
     args.data = args.data or args.results
+    specs.DATA = args.data
     made = args.results / "date.txt"
     date = made.read_text().strip() if made.exists() else datetime.date.today()
     if args.newer and args.out.exists():
@@ -112,6 +114,9 @@ def main():
         if not found or args.partial and any(len(phases) < 2 for phases in found.values()):
             continue
         body.append(f'        ["{tree_key(spec)}"] = {{')
+        talents = specs.talents(key, args.results)
+        if talents:
+            body.append(f'            talents = "{talents}",')
         for faction, phases in found.items():
             body.append(f"            {faction} = {{")
             for phase, data in phases.items():
@@ -145,7 +150,7 @@ def main():
            "local _, GP = ...", "GP.SimRanks = {", f'    version = "{version}", date = "{date}",',
            "    -- per slot: item, change of the whole outfit in percent, and so on; style: what a way to fight is behind the best one;",
            "    -- enchants: per slot the keys of Data/Enchants.lua; consumables: per kind item and change, for elixirs and extras",
-           "    -- the gain over none of them, each counted on its own",
+           "    -- the gain over none of them, each counted on its own; talents: the build the tree was simulated with, Wowhead's format",
            "    trees = {", *body, "    },",
            "    -- profession items: worn with this skill line and rank, or bound to the one who makes them", "    gates = {"]
     out += [f'        [{item}] = {{ "{gates[item][0]}", {gates[item][1]}, {gates[item][2]} }},' for item in sorted(gates)]
