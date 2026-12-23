@@ -48,6 +48,7 @@ parser.add_argument("--workers", type=int, default=os.cpu_count())
 parser.add_argument("--check", action="store_true", help="only let the presets fight once")
 parser.add_argument("--presets", action="store_true", help="only measure the presets again for a finished result in --out")
 parser.add_argument("--extras", action="store_true", help="measure enchants and consumables for a finished result in --out")
+parser.add_argument("--refresh", action="store_true", help="a finished result in --out, checked with this simulator: only the swaps that win now, then the extras")
 parser.add_argument("--start", help="a result file to start from")
 args = parser.parse_args()
 HERE = specs.DATA = args.data.resolve()
@@ -93,6 +94,30 @@ def sim(outfit, iterations, bonus=None, change=None):
     key = (tuple(outfit), iterations, bonus, change)
     if key in cache:
         return cache[key]
+    data = run(request(outfit, iterations, bonus, change), key)
+    try:
+        value = score(data) if data and not data.get("error") else -1
+    except KeyError:
+        value = -1
+    cache[key] = value
+    return value
+
+
+def fight(outfit):
+    """damage, healing, threat and TMI of the outfit and when the mana runs out, for the character sheet"""
+    data = run(request(outfit, 20000), ("fight", tuple(outfit)))
+    if not data or data.get("error"):
+        return {}
+    player = data["raidMetrics"]["parties"][0]["players"][0]
+    out = {name: round(player[name]["avg"], 1) for name in ("dps", "hps", "threat", "tmi") if player.get(name, {}).get("avg")}
+    if spec.get("heal"):
+        out["hps"] = round(data["raidMetrics"]["hps"]["avg"], 1)
+    if player.get("secondsOomAvg"):
+        out["oom"] = round(player["secondsOomAvg"], 1)
+    return out
+
+
+def request(outfit, iterations, bonus=None, change=None):
     player = copy.copy(settings["player"])
     gear = []
     for index, item in enumerate(outfit):
@@ -120,6 +145,10 @@ def sim(outfit, iterations, bonus=None, change=None):
         request["raid"]["tanks"] = [{"type": "Player", "index": 0}]
     if settings.get("healingSettings"):
         request["raid"]["healingSettings"] = settings["healingSettings"]
+    return request
+
+
+def run(request, key):
     name = tmp / f"{abs(hash(key))}.json"
     name.write_text(json.dumps(request))
     done = subprocess.run([str(specs.binary()), "sim", "--infile", str(name)], capture_output=True, env=env,
@@ -127,14 +156,12 @@ def sim(outfit, iterations, bonus=None, change=None):
     name.unlink(missing_ok=True)
     try:
         data = json.loads(done.stdout)
-        value = score(data) if not data.get("error") else -1
-        if data.get("error"):
-            print("SIM ERROR", str(data["error"])[:300], flush=True)
-    except (ValueError, KeyError):
+    except ValueError:
         print("ERR", done.stdout[:200], done.stderr[:300], flush=True)
-        value = -1
-    cache[key] = value
-    return value
+        return None
+    if data.get("error"):
+        print("SIM ERROR", str(data["error"])[:300], flush=True)
+    return data
 
 
 def score(data):
@@ -448,22 +475,70 @@ def measure_consumables(pool, outfit):
     return out
 
 
+def measure_weights(pool, outfit):
+    """per stat index what one point adds, and the same by name in percent of the outfit, for the description"""
+    zero = sim(outfit, 8000)
+    gains = list(pool.map(lambda s: sim(outfit, 8000, s), STATS.values()))
+    weights = {index: max(0, (value - zero) / amount) for (index, amount), value in zip(STATS.values(), gains)}
+    ap = weights[14] or weights[16]
+    weights["dps"], weights["rdps"] = 13 * ap if spec.get("melee") else 0, 14 * weights[15] if SPEC.startswith("hunter") else 0
+    named = {name: round(weights[index] / zero * 100, 4) for name, (index, _) in STATS.items()}
+    return zero, weights, named
+
+
+def extras(pool, result):
+    """weights, enchants, consumables and the fight values of the best outfit of a result"""
+    found = max((result[config] for config in spec["weapons"] if config in result), key=lambda c: c["dps"])
+    result["weights"] = measure_weights(pool, found["outfit"])[2]
+    result["enchants"] = measure_enchants(pool, found["outfit"])
+    result["consumables"] = measure_consumables(pool, found["outfit"])
+    result["fight"] = fight(found["outfit"])
+
+
+def polish(pool, pick, free, outfit, total, config):
+    """A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there."""
+    for _ in range(3):
+        table = measure(pool, pick, outfit, total, config)
+        better = [(rows[1][1], index, rows[1][0]) for index, rows in
+                  ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
+        gain, index, item = max(better)
+        if gain <= total * .0008:
+            return outfit, total, table
+        outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
+        print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
+    return outfit, total, measure(pool, pick, outfit, total, config)
+
+
+def refresh(pool, result):
+    """A finished list in a new simulator: its outfits as they are, measured again, and only the swaps that win now."""
+    best = max((result[config] for config in spec["weapons"] if config in result), key=lambda c: c["dps"])
+    zero, weights, _ = measure_weights(pool, [i if i in items else 0 for i in best["outfit"]])
+    pick = candidates(weights)
+    free = {group: [i for i in ids if i not in GATES] for group, ids in pick.items()}
+    for config in spec["weapons"]:
+        if config not in result:
+            continue
+        before = result[config]["dps"]
+        # items the new data no longer has leave their place empty, the swaps fill it
+        outfit = [i if i in items else 0 for i in result[config]["outfit"]]
+        outfit, total = climb(pool, free, outfit, config, 2)
+        outfit, total, table = polish(pool, pick, free, outfit, total, config)
+        result[config] = {"dps": total, "outfit": outfit, "table": table}
+        print(config, f"{before:.1f} -> {total:.1f}", flush=True)
+    result["preset"] = compare(result)
+
+
 def main():
     started = time.time()
-    if args.extras:
+    if args.extras or args.refresh:
         path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
         result = json.loads(path.read_text())
-        found = max((result[config] for config in spec["weapons"] if config in result), key=lambda c: c["dps"])
         with ThreadPoolExecutor(args.workers) as pool:
-            # what one point of each stat adds in the found outfit, for the description of the list
-            zero = sim(found["outfit"], 8000)
-            gains = pool.map(lambda s: sim(found["outfit"], 8000, s), STATS.values())
-            result["weights"] = {name: round(max(0, (value - zero) / amount) / zero * 100, 4)
-                                 for (name, (_, amount)), value in zip(STATS.items(), gains)}
-            result["enchants"] = measure_enchants(pool, found["outfit"])
-            result["consumables"] = measure_consumables(pool, found["outfit"])
+            if args.refresh:
+                refresh(pool, result)
+            extras(pool, result)
         path.write_text(json.dumps(result))
-        print(path.stem, json.dumps({"enchants": result["enchants"], "consumables": result["consumables"]})[:1500])
+        print(path.stem, json.dumps({"fight": result["fight"], "enchants": result["enchants"], "consumables": result["consumables"]})[:1500])
         print(f"done in {time.time() - started:.0f} s, {len(cache)} sims", flush=True)
         return 0
     if args.presets:
@@ -483,10 +558,7 @@ def main():
         zero = sim(base, 8000)
         if zero <= 0:
             sys.exit(f"{SPEC}: the preset does not run")
-        gains = pool.map(lambda s: sim(base, 8000, s), STATS.values())
-        weights = {index: max(0, (value - zero) / amount) for (index, amount), value in zip(STATS.values(), gains)}
-        ap = weights[14] or weights[16]
-        weights["dps"], weights["rdps"] = 13 * ap if spec.get("melee") else 0, 14 * weights[15] if SPEC.startswith("hunter") else 0
+        _, weights, _ = measure_weights(pool, base)
         named = {n: round(weights[i], 2) for n, (i, _) in STATS.items() if weights[i] > .02}
         print(SPEC, PHASE, FACTION, "preset", round(zero, 1), named, flush=True)
         pick = candidates(weights)
@@ -524,18 +596,7 @@ def main():
             outfit, total = max(runs, key=lambda r: r[1])
             print(config, [round(r[1], 1) for r in runs], f"{time.time() - started:.0f} s", flush=True)
             outfit, total = with_sets(pool, free, outfit, total, config)
-            # A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there.
-            for _ in range(3):
-                table = measure(pool, pick, outfit, total, config)
-                better = [(rows[1][1], index, rows[1][0]) for index, rows in
-                          ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
-                gain, index, item = max(better)
-                if gain <= total * .0008:
-                    break
-                outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
-                print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
-            else:
-                table = measure(pool, pick, outfit, total, config)
+            outfit, total, table = polish(pool, pick, free, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
     result["preset"] = compare(result)
     args.out.mkdir(parents=True, exist_ok=True)
