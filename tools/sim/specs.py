@@ -55,7 +55,7 @@ SPECS = {
     "rogue_subtlety": {"class": "ROGUE", "tree": "Subtlety", "weapons": ["dual"], "melee": True, "from": "ts"},
     "warrior_arms": {"class": "WARRIOR", "tree": "Arms", "weapons": ["two"], "melee": True, "from": "ts"},
     "warrior_fury": {"class": "WARRIOR", "tree": "Fury", "weapons": ["dual"], "melee": True, "from": "ts"},
-    "warlock_affliction": {"class": "WARLOCK", "tree": "Affliction", "weapons": CASTER, "from": "build", "build": "sm_ruin"},
+    "warlock_affliction": {"class": "WARLOCK", "tree": "Affliction", "weapons": CASTER, "from": "build", "build": "aff_wrack"},
     "warlock_demonology": {"class": "WARLOCK", "tree": "Demonology", "weapons": CASTER, "from": "build", "build": "demo_fire_brand"},
     "warlock_destruction": {"class": "WARLOCK", "tree": "Destruction", "weapons": CASTER, "from": "build", "build": "destro"},
 }
@@ -274,6 +274,10 @@ def load(key):
         data = read(f"warlock/dps/builds/{spec['build']}.build.json")
         data["encounter"] = encounter()
         data["gear"] = {"raid": items_of(data)}
+        # WoWSims keeps pre-raid sets for the warlock builds since December 2026
+        preraid = source(f"warlock/dps/gear_sets/{spec['build']}_preraid.gear.json")
+        if preraid.exists():
+            data["gear"]["pre"] = items_of(read(f"warlock/dps/gear_sets/{spec['build']}_preraid.gear.json"))
     else:
         data = restoration_shaman()
     if spec.get("tank") and spec["from"] == "siml":
