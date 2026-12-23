@@ -12,7 +12,7 @@
 - Affliction Warlocks use the simulator's new build and gain about 20 percent. Retribution Paladins and Enhancement Shamans are a few percent lower, because the simulator now calculates them more exactly.
 - Destruction Warlocks of the Alliance have their simulated lists now, so all 132 lists are complete.
 - Three Warlock lists (Demonology Alliance with raids, Destruction Horde before and with raids) were still running and come with the next update. Until then they show the result of the previous simulator.
-- Dungeon and set data are up to date. The data of 3.4.1 to 3.4.3 is included.
+- Dungeon and set data are up to date. The data of 3.4.1 to 3.4.4 is included.
 
 ### List website
 
