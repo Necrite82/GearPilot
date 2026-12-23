@@ -104,7 +104,7 @@ def sim(outfit, iterations, bonus=None, change=None):
 
 
 def fight(outfit):
-    """damage, healing, threat and TMI of the outfit and when the mana runs out, for the character sheet"""
+    """damage, healing, threat and TMI of the outfit and the seconds without mana, for the character sheet"""
     data = run(request(outfit, 20000), ("fight", tuple(outfit)))
     if not data or data.get("error"):
         return {}
