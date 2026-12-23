@@ -25,11 +25,13 @@ STANDING = {4: "Neutral", 5: "Friendly", 6: "Honored", 7: "Revered", 8: "Exalted
 class Names:
     def __init__(self, database):
         self.items = {i["id"]: i for i in database["items"]}
+        self.enchants = {e["effectId"] * 100 + e["type"]: e for e in database.get("enchants", [])}
+        self.consumables = {c["id"]: c["name"] for c in database.get("consumables", [])}
         self.zones, self.npcs, self.factions = ({x["id"]: x["name"] for x in database[key]} for key in ("zones", "npcs", "factions"))
 
-    def source(self, item, side):
-        """the first way to get an item that is open to the faction"""
-        for source in self.items[item].get("sources", []):
+    def source(self, item, side, record=None):
+        """the first way to get an item (or an enchant: record) that is open to the faction"""
+        for source in (record or self.items[item]).get("sources", []):
             for kind, d in source.items():
                 if d.get("faction", d.get("factionId", 0)) not in (0, side):
                     continue
@@ -71,6 +73,39 @@ def table(data, spec, names, gates, side):
         star = lambda item: names.items[item]["name"] + (" \\*" if item in gates else "")
         lines.append(f"| {label} | {'<br>'.join('**' + star(i) + '**' for i, _ in best)} | {'<br>'.join(names.source(i, side) for i, _ in best)} | "
                      + ", ".join(f"{star(i)} ({'same' if abs(loss) < .05 else format(loss, '+.1f') + ' %'})" for i, loss in others) + " |")
+    lines += extras(data, names, side)
+    return lines
+
+
+PLACE_NAMES = {"head": "Head", "shoulder": "Shoulders", "back": "Back", "chest": "Chest", "wrist": "Wrist", "hands": "Hands", "legs": "Legs",
+               "feet": "Feet", "main": "Main hand", "off": "Off hand", "ranged": "Ranged"}
+KIND_NAMES = {"flaskId": "Flask", "elixirIds": "Elixirs", "foodId": "Food", "extraIds": "More buffs", "mhImbueId": "Main hand: stone or oil",
+              "mhWeaponImbueId": "Main hand: poison or stone", "ohImbueId": "Off hand: stone or oil", "ohWeaponImbueId": "Off hand: poison or stone",
+              "offensivePotId": "Potion in the fight", "resourcePotId": "Mana or rage potion", "defensivePotId": "Defensive potion",
+              "explosiveId": "Explosive", "conjuredId": "Rune or healthstone"}
+
+
+def extras(data, names, side):
+    """enchants and consumables measured in the outfit, when the calculation brought them"""
+    lines = []
+    percent = lambda v: "same" if abs(v) < .05 else f"{v:+.1f} %"
+    if data.get("enchants"):
+        lines += ["", "Enchants:", "", "| Slot | Best | Where | Next best |", "|---|---|---|---|"]
+        for place, label in PLACE_NAMES.items():
+            rows = data["enchants"].get(place)
+            if rows:
+                best = names.enchants[rows[0][0]]
+                where = names.source(0, side, best) if best.get("sources") else "Enchanting trainer"
+                lines.append(f"| {label} | **{best['name']}** | {where} | " + ", ".join(f"{names.enchants[k]['name']} ({percent(v)})" for k, v in rows[1:4]) + " |")
+    if data.get("consumables"):
+        lines += ["", "Consumables (elixirs and more buffs: what each adds on its own):", "", "| Kind | Best | Others |", "|---|---|---|"]
+        for field, label in KIND_NAMES.items():
+            rows = data["consumables"].get(field)
+            if rows:
+                stack = field in ("elixirIds", "extraIds")
+                first = rows[:2] if stack else rows[:1]
+                lines.append(f"| {label} | " + "<br>".join(f"**{names.consumables[i]}**" + (f" (+{v:.1f} %)" if stack else "") for i, v in first)
+                             + " | " + ", ".join(f"{names.consumables[i]} ({f'+{v:.1f} %' if stack else percent(v)})" for i, v in rows[len(first):5]) + " |")
     return lines
 
 

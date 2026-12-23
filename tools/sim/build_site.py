@@ -136,15 +136,17 @@ def main():
                             info["de"] = sources.de["items"][item]
                         info["icon"] = sources.items[item].get("icon")
                 entry["stats"] = sources.totals(worn, data.get("enchants", {}))
+                if data.get("fight"):
+                    entry["fight"] = data["fight"]
                 if data.get("weights"):
                     entry["weights"] = {k: v for k, v in data["weights"].items() if v > 0}
                 # enchants by place and consumables by kind, as measured in the found outfit
                 if data.get("enchants"):
                     entry["enchants"] = {place: found for place, found in data["enchants"].items() if found}
                     for found in entry["enchants"].values():
-                        for key, _ in found:
-                            enchant = sources.enchants[key]
-                            info = out["enchants"].setdefault(key, {"name": enchant["name"], "de": sources.enchant_de(enchant),
+                        for enchant_key, _ in found:
+                            enchant = sources.enchants[enchant_key]
+                            info = out["enchants"].setdefault(enchant_key, {"name": enchant["name"], "de": sources.enchant_de(enchant),
                                                                     "spell": enchant.get("spellId"), "item": enchant.get("itemId")})
                             info.setdefault("from", {})[side] = [sources.text(0, number, False, enchant), sources.text(0, number, True, enchant)]
                 if data.get("consumables"):

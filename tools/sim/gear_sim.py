@@ -47,6 +47,8 @@ parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--workers", type=int, default=os.cpu_count())
 parser.add_argument("--check", action="store_true", help="only let the presets fight once")
 parser.add_argument("--presets", action="store_true", help="only measure the presets again for a finished result in --out")
+parser.add_argument("--extras", action="store_true", help="measure enchants and consumables for a finished result in --out")
+parser.add_argument("--refresh", action="store_true", help="a finished result in --out, checked with this simulator: only the swaps that win now, then the extras")
 parser.add_argument("--start", help="a result file to start from")
 args = parser.parse_args()
 HERE = specs.DATA = args.data.resolve()
@@ -87,10 +89,35 @@ tmp = Path(tempfile.mkdtemp(prefix="sim_", dir=HERE))
 env = dict(os.environ, GOMAXPROCS="1")
 
 
-def sim(outfit, iterations, bonus=None):
-    key = (tuple(outfit), iterations, bonus)
+def sim(outfit, iterations, bonus=None, change=None):
+    """change: (slot index, enchant) for one enchant, or the consumables as JSON text"""
+    key = (tuple(outfit), iterations, bonus, change)
     if key in cache:
         return cache[key]
+    data = run(request(outfit, iterations, bonus, change), key)
+    try:
+        value = score(data) if data and not data.get("error") else -1
+    except KeyError:
+        value = -1
+    cache[key] = value
+    return value
+
+
+def fight(outfit):
+    """damage, healing, threat and TMI of the outfit and the seconds without mana, for the character sheet"""
+    data = run(request(outfit, 20000), ("fight", tuple(outfit)))
+    if not data or data.get("error"):
+        return {}
+    player = data["raidMetrics"]["parties"][0]["players"][0]
+    out = {name: round(player[name]["avg"], 1) for name in ("dps", "hps", "threat", "tmi") if player.get(name, {}).get("avg")}
+    if spec.get("heal"):
+        out["hps"] = round(data["raidMetrics"]["hps"]["avg"], 1)
+    if player.get("secondsOomAvg"):
+        out["oom"] = round(player["secondsOomAvg"], 1)
+    return out
+
+
+def request(outfit, iterations, bonus=None, change=None):
     player = copy.copy(settings["player"])
     gear = []
     for index, item in enumerate(outfit):
@@ -102,6 +129,10 @@ def sim(outfit, iterations, bonus=None):
             if enchants.get(group):
                 entry["enchant"] = enchants[group]
         gear.append(entry)
+    if isinstance(change, tuple):
+        gear[change[0]] = {"id": outfit[change[0]], "enchant": change[1]} if change[1] else {"id": outfit[change[0]]}
+    elif change:
+        player["consumables"] = json.loads(change)
     player["equipment"] = {"items": gear}
     if bonus:
         stats = [0] * 40
@@ -114,6 +145,10 @@ def sim(outfit, iterations, bonus=None):
         request["raid"]["tanks"] = [{"type": "Player", "index": 0}]
     if settings.get("healingSettings"):
         request["raid"]["healingSettings"] = settings["healingSettings"]
+    return request
+
+
+def run(request, key):
     name = tmp / f"{abs(hash(key))}.json"
     name.write_text(json.dumps(request))
     done = subprocess.run([str(specs.binary()), "sim", "--infile", str(name)], capture_output=True, env=env,
@@ -121,14 +156,12 @@ def sim(outfit, iterations, bonus=None):
     name.unlink(missing_ok=True)
     try:
         data = json.loads(done.stdout)
-        value = score(data) if not data.get("error") else -1
-        if data.get("error"):
-            print("SIM ERROR", str(data["error"])[:300], flush=True)
-    except (ValueError, KeyError):
+    except ValueError:
         print("ERR", done.stdout[:200], done.stderr[:300], flush=True)
-        value = -1
-    cache[key] = value
-    return value
+        return None
+    if data.get("error"):
+        print("SIM ERROR", str(data["error"])[:300], flush=True)
+    return data
 
 
 def score(data):
@@ -336,8 +369,178 @@ def compare(result):
     return {name: sim([own[n] if i and RANKED.search(items[i]["name"]) else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
 
 
+import enchants as enchant_data  # noqa: E402  (tools/bis)
+
+# enchant slots of the outfit: GearPilot's names for the places an enchant goes
+ENCHANT_PLACES = {0: ["HEAD"], 2: ["SHOULDER"], 3: ["BACK"], 4: ["CHEST"], 5: ["WRIST"], 6: ["HANDS"], 8: ["LEGS"], 9: ["FEET"], 16: ["RANGED"]}
+# consumable kinds of WoWSims: one per field, or any number (elixirs and the rest), each measured on its own
+FIELDS = {2: "flaskId", 3: "foodId", 5: "explosiveId", 12: "conjuredId"}
+POTIONS = {1: "resourcePotId", 2: "defensivePotId", 3: "offensivePotId"}
+CLOSE = 12.0
+
+
+def ranked(rows, best):
+    """[(id, value)] -> [[id, change in percent]], best first, the ones worse than CLOSE percent left out"""
+    rows = sorted(rows, key=lambda row: -row[1])
+    return [[i, round(100 * (v / best - 1), 2)] for i, v in rows if v > 0 and 100 * (v / best - 1) > -CLOSE][:6]
+
+
+def measure_enchants(pool, outfit):
+    """per enchant place: every enchant that fits, in the found outfit"""
+    out = {}
+    for index, item in enumerate(outfit):
+        if not item:
+            continue
+        places = ENCHANT_PLACES.get(index)
+        if index in (14, 15):
+            kind = items[item].get("handType") == 4 and "2HWEAPON" or items[item].get("weaponType") == 7 and "SHIELD" or \
+                items[item].get("weaponType") == 5 and "OFFHAND" or "WEAPON"
+            places = [kind] + (["WEAPON"] if kind == "2HWEAPON" else [])
+        if index == 16 and items[item].get("rangedWeaponType") not in (1, 2, 3):
+            continue  # scopes only on bows, crossbows and guns; wands, totems and the like take none
+        if not places:
+            continue
+        # Forever shares effect ids between slots (+7 strength on gloves and two-handers): the simulator takes the
+        # effect, the lists the record made for this place, the key of Data/Enchants.lua
+        found = {}
+        for enchant in db["enchants"]:
+            if enchant.get("phase") != 1 or enchant.get("classAllowlist") and CLASS_ID not in enchant["classAllowlist"]:
+                continue
+            if set(enchant_data.slots_of(enchant)) & set(places) and (enchant_data.stats_of(enchant) or enchant.get("weaponDamage")
+                                                                      or enchant.get("enchantEffects")):
+                found.setdefault(enchant["effectId"], enchant_data.key_of(enchant))
+        if not found:
+            continue
+        none = sim(outfit, 12000, change=(index, 0))
+        quick = dict(zip(found, pool.map(lambda e: sim(outfit, 2000, change=(index, e)), found)))
+        top = sorted(quick, key=lambda e: -quick[e])[:5]
+        exact = dict(zip(top, pool.map(lambda e: sim(outfit, 12000, change=(index, e)), top)))
+        # only what does something for this tree
+        rows = [(found[e], value) for e, value in exact.items() if value > none * 1.0005]
+        if rows:
+            out[SLOTS[index]] = ranked(rows, max(value for _, value in rows))
+    return out
+
+
+def measure_consumables(pool, outfit):
+    """the best of each kind on top of the preset's consumables; elixirs and the rest one by one"""
+    base = copy.deepcopy(settings["player"].get("consumables", {}))
+    weapon, off = outfit[14], outfit[15]
+    usable = []
+    for c in db["consumables"]:
+        if c.get("lvl", 0) < 40 or c.get("holiday") or c.get("classAllowlist") and CLASS_ID not in c["classAllowlist"]:
+            continue
+        usable.append(c)
+    out = {}
+
+    def single(field, choices):
+        tries = {c["id"]: json.dumps(base | {field: c["id"]}) for c in choices}
+        if not tries:
+            return
+        none = sim(outfit, 12000, change=json.dumps(base | {field: 0}))
+        quick = dict(zip(tries, pool.map(lambda i: sim(outfit, 2000, change=tries[i]), tries)))
+        top = sorted(quick, key=lambda i: -quick[i])[:5]
+        exact = dict(zip(top, pool.map(lambda i: sim(outfit, 12000, change=tries[i]), top)))
+        rows = [(i, value) for i, value in exact.items() if value > none * 1.0005]
+        if rows:
+            out[field] = ranked(rows, max(value for _, value in rows))
+
+    for kind, field in FIELDS.items():
+        single(field, [c for c in usable if c.get("type") == kind])
+    for potion_class, field in POTIONS.items():
+        single(field, [c for c in usable if c.get("type") == 1 and potion_class in c.get("potionClasses", [])])
+    if weapon:
+        single("mhImbueId", [c for c in usable if c.get("type") == 6])
+        single("mhWeaponImbueId", [c for c in usable if c.get("type") == 13])
+    if off and items[off].get("weaponType") not in (5, 7):
+        single("ohImbueId", [c for c in usable if c.get("type") == 6])
+        single("ohWeaponImbueId", [c for c in usable if c.get("type") == 13])
+    # elixirs, scrolls, jujus and the like stack unless they share a buff: each on its own over none of them
+    bare = base | {"elixirIds": [], "extraIds": []}
+    zero = sim(outfit, 12000, change=json.dumps(bare))
+    for field, kinds in (("elixirIds", (11,)), ("extraIds", (0, 4, 7))):
+        choices = [c for c in usable if c.get("type", 0) in kinds]
+        tries = {c["id"]: json.dumps(bare | {field: [c["id"]]}) for c in choices}
+        quick = dict(zip(tries, pool.map(lambda i: sim(outfit, 2000, change=tries[i]), tries)))
+        top = [i for i in sorted(quick, key=lambda i: -quick[i])[:10] if quick[i] > zero]
+        exact = dict(zip(top, pool.map(lambda i: sim(outfit, 12000, change=tries[i]), top)))
+        # gain over none in percent, and the best of each buff group only
+        groups, rows = set(), []
+        for i in sorted(exact, key=lambda i: -exact[i]):
+            group = next((c.get("groupKey") for c in choices if c["id"] == i), None) or i
+            if exact[i] > zero and group not in groups:
+                groups.add(group)
+                rows.append([i, round(100 * (exact[i] / zero - 1), 2)])
+        out[field] = rows[:6]
+    return out
+
+
+def measure_weights(pool, outfit):
+    """per stat index what one point adds, and the same by name in percent of the outfit, for the description"""
+    zero = sim(outfit, 8000)
+    gains = list(pool.map(lambda s: sim(outfit, 8000, s), STATS.values()))
+    weights = {index: max(0, (value - zero) / amount) for (index, amount), value in zip(STATS.values(), gains)}
+    ap = weights[14] or weights[16]
+    weights["dps"], weights["rdps"] = 13 * ap if spec.get("melee") else 0, 14 * weights[15] if SPEC.startswith("hunter") else 0
+    named = {name: round(weights[index] / zero * 100, 4) for name, (index, _) in STATS.items()}
+    return zero, weights, named
+
+
+def extras(pool, result):
+    """weights, enchants, consumables and the fight values of the best outfit of a result"""
+    found = max((result[config] for config in spec["weapons"] if config in result), key=lambda c: c["dps"])
+    result["weights"] = measure_weights(pool, found["outfit"])[2]
+    result["enchants"] = measure_enchants(pool, found["outfit"])
+    result["consumables"] = measure_consumables(pool, found["outfit"])
+    result["fight"] = fight(found["outfit"])
+
+
+def polish(pool, pick, free, outfit, total, config):
+    """A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there."""
+    for _ in range(3):
+        table = measure(pool, pick, outfit, total, config)
+        better = [(rows[1][1], index, rows[1][0]) for index, rows in
+                  ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
+        gain, index, item = max(better)
+        if gain <= total * .0008:
+            return outfit, total, table
+        outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
+        print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
+    return outfit, total, measure(pool, pick, outfit, total, config)
+
+
+def refresh(pool, result):
+    """A finished list in a new simulator: its outfits as they are, measured again, and only the swaps that win now."""
+    best = max((result[config] for config in spec["weapons"] if config in result), key=lambda c: c["dps"])
+    zero, weights, _ = measure_weights(pool, [i if i in items else 0 for i in best["outfit"]])
+    pick = candidates(weights)
+    free = {group: [i for i in ids if i not in GATES] for group, ids in pick.items()}
+    for config in spec["weapons"]:
+        if config not in result:
+            continue
+        before = result[config]["dps"]
+        # items the new data no longer has leave their place empty, the swaps fill it
+        outfit = [i if i in items else 0 for i in result[config]["outfit"]]
+        outfit, total = climb(pool, free, outfit, config, 2)
+        outfit, total, table = polish(pool, pick, free, outfit, total, config)
+        result[config] = {"dps": total, "outfit": outfit, "table": table}
+        print(config, f"{before:.1f} -> {total:.1f}", flush=True)
+    result["preset"] = compare(result)
+
+
 def main():
     started = time.time()
+    if args.extras or args.refresh:
+        path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
+        result = json.loads(path.read_text())
+        with ThreadPoolExecutor(args.workers) as pool:
+            if args.refresh:
+                refresh(pool, result)
+            extras(pool, result)
+        path.write_text(json.dumps(result))
+        print(path.stem, json.dumps({"fight": result["fight"], "enchants": result["enchants"], "consumables": result["consumables"]})[:1500])
+        print(f"done in {time.time() - started:.0f} s, {len(cache)} sims", flush=True)
+        return 0
     if args.presets:
         path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
         result = json.loads(path.read_text())
@@ -355,10 +558,7 @@ def main():
         zero = sim(base, 8000)
         if zero <= 0:
             sys.exit(f"{SPEC}: the preset does not run")
-        gains = pool.map(lambda s: sim(base, 8000, s), STATS.values())
-        weights = {index: max(0, (value - zero) / amount) for (index, amount), value in zip(STATS.values(), gains)}
-        ap = weights[14] or weights[16]
-        weights["dps"], weights["rdps"] = 13 * ap if spec.get("melee") else 0, 14 * weights[15] if SPEC.startswith("hunter") else 0
+        _, weights, _ = measure_weights(pool, base)
         named = {n: round(weights[i], 2) for n, (i, _) in STATS.items() if weights[i] > .02}
         print(SPEC, PHASE, FACTION, "preset", round(zero, 1), named, flush=True)
         pick = candidates(weights)
@@ -396,18 +596,7 @@ def main():
             outfit, total = max(runs, key=lambda r: r[1])
             print(config, [round(r[1], 1) for r in runs], f"{time.time() - started:.0f} s", flush=True)
             outfit, total = with_sets(pool, free, outfit, total, config)
-            # A swap that only pays off in the finished outfit, a set bonus for example: take it and go on from there.
-            for _ in range(3):
-                table = measure(pool, pick, outfit, total, config)
-                better = [(rows[1][1], index, rows[1][0]) for index, rows in
-                          ((SLOTS.index(slot), [r for r in rows if r[0] not in GATES or r is rows[0]]) for slot, rows in table.items()) if len(rows) > 1]
-                gain, index, item = max(better)
-                if gain <= total * .0008:
-                    break
-                outfit, total = climb(pool, free, outfit[:index] + [item] + outfit[index + 1:], config, 2)
-                print(f"  {items[item]['name']} adds {gain}, now {total:.1f}", flush=True)
-            else:
-                table = measure(pool, pick, outfit, total, config)
+            outfit, total, table = polish(pool, pick, free, outfit, total, config)
             result[config] = {"dps": total, "outfit": outfit, "table": table}
     result["preset"] = compare(result)
     args.out.mkdir(parents=True, exist_ok=True)
