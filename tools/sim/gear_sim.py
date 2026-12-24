@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import specs
+from pvp import pvp_items
 from specs import SPECS, CLASS_RULES, load
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bis"))
@@ -32,8 +33,6 @@ EQUIP = {"HEAD": "head", "NECK": "neck", "SHOULDER": "shoulder", "CLOAK": "back"
          "HAND": "hands", "WAIST": "waist", "LEGS": "legs", "FEET": "feet", "FINGER": "ring", "TRINKET": "trinket",
          "WEAPONMAINHAND": "main", "WEAPON": "one", "WEAPONOFFHAND": "offweapon", "2HWEAPON": "two", "SHIELD": "shield",
          "HOLDABLE": "holdable", "RELIC": "ranged", "RANGED": "ranged"}
-RANKED = re.compile(r"High Warlord|Grand Marshal|Warlord's|Marshal's|General's|Legionnaire|Blood Guard|Champion's|Centurion|Stone Guard|"
-                    r"Knight-|Lieutenant|Commander's|Field Marshal|Premier ")
 STATS = {"STR": (0, 40), "AGI": (1, 40), "INT": (3, 40), "HEAL": (4, 60), "SPD": (5, 40), "ARC": (6, 40), "FIRE": (7, 40), "FROST": (8, 40),
          "HOLY": (9, 40), "NAT": (10, 40), "SHAD": (11, 40), "PIERCE": (12, 30), "SPI": (13, 40), "AP": (14, 80), "RAP": (15, 80), "FAP": (16, 80),
          "HIT": (17, -40), "CRIT": (18, 42), "HASTE": (19, 40), "ARP": (20, 200), "EXP": (21, 30), "MP5": (31, 15), "PHYS": (37, 5)}
@@ -49,6 +48,7 @@ parser.add_argument("--check", action="store_true", help="only let the presets f
 parser.add_argument("--presets", action="store_true", help="only measure the presets again for a finished result in --out")
 parser.add_argument("--extras", action="store_true", help="measure enchants and consumables for a finished result in --out")
 parser.add_argument("--refresh", action="store_true", help="a finished result in --out, checked with this simulator: only the swaps that win now, then the extras")
+parser.add_argument("--pvp", action="store_true", help="with the items that only PvP brings; the list gets _pvp at the end of its name")
 parser.add_argument("--start", help="a result file to start from")
 args = parser.parse_args()
 HERE = specs.DATA = args.data.resolve()
@@ -56,10 +56,12 @@ SPEC, PHASE, FACTION = args.spec, args.phase, args.faction
 spec = SPECS[SPEC]
 RULES = CLASS_RULES[spec["class"]]
 SIDE = 1 if FACTION == "Alliance" else 2
+LIST = f"{SPEC}_{PHASE}_{FACTION}" + ("_pvp" if args.pvp else "")
 CLASS_ID = {"WARRIOR": 1, "PALADIN": 2, "HUNTER": 3, "ROGUE": 4, "PRIEST": 5, "SHAMAN": 7, "MAGE": 8, "WARLOCK": 9, "DRUID": 11}[spec["class"]]
 
 db = json.load(open(HERE / "db.json", encoding="utf-8"))
 items = {i["id"]: i for i in db["items"]}
+LEFT_OUT = set() if args.pvp else pvp_items(db["items"])
 GATES = {int(k): v for k, v in json.load(open(HERE / "gates.json")).items()}
 # "The Barrow Deeps" in the data, "barrow deeps" in GearPilot's list
 zones = {z["id"]: re.sub(r"^the ", "", z["name"].lower()) for z in db["zones"]}
@@ -190,7 +192,7 @@ def candidates(weights):
         equip = update.equipment_type(item)
         if not equip or item.get("reqLvl", 0) > 60 or item.get("randomSuffixOptions") or item.get("requiredProfession"):
             continue
-        if item.get("classAllowlist") and CLASS_ID not in item["classAllowlist"] or RANKED.search(item["name"]):
+        if item.get("classAllowlist") and CLASS_ID not in item["classAllowlist"] or item["id"] in LEFT_OUT:
             continue
         pool = update.pre_or_raid(item, SIDE, zones, raid_zones)
         if not pool and not item.get("sources") and item["id"] in known:
@@ -364,9 +366,9 @@ def measure(pool, pick, outfit, total, config):
 
 
 def compare(result):
-    """The simulator's own outfits. PvP rank items are left out of our lists, so the found outfit's item takes their place."""
+    """The simulator's own outfits. In a list without PvP items the found outfit's item takes their place."""
     own = max((result[config] for config in spec["weapons"]), key=lambda found: found["dps"])["outfit"]
-    return {name: sim([own[n] if i and RANKED.search(items[i]["name"]) else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
+    return {name: sim([own[n] if i in LEFT_OUT else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
 
 
 import enchants as enchant_data  # noqa: E402  (tools/bis)
@@ -519,9 +521,12 @@ def refresh(pool, result):
         if config not in result:
             continue
         before = result[config]["dps"]
-        # items the new data no longer has leave their place empty, the swaps fill it
-        outfit = [i if i in items else 0 for i in result[config]["outfit"]]
-        outfit, total = climb(pool, free, outfit, config, 2)
+        # items the new data no longer has, or only PvP brings, leave their place empty, the swaps fill it
+        outfit = [i if i in items and i not in LEFT_OUT else 0 for i in result[config]["outfit"]]
+        changed = outfit != result[config]["outfit"]
+        outfit, total = climb(pool, free, outfit, config, 4 if changed else 2)
+        if changed or args.pvp:  # other pieces to choose from: their set bonuses need more than one swap
+            outfit, total = with_sets(pool, free, outfit, total, config)
         outfit, total, table = polish(pool, pick, free, outfit, total, config)
         result[config] = {"dps": total, "outfit": outfit, "table": table}
         print(config, f"{before:.1f} -> {total:.1f}", flush=True)
@@ -531,8 +536,9 @@ def refresh(pool, result):
 def main():
     started = time.time()
     if args.extras or args.refresh:
-        path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
-        result = json.loads(path.read_text())
+        path = args.out / f"{LIST}.json"
+        # a list with PvP items grows out of the one without them until it has a result of its own
+        result = json.loads((path if path.exists() else args.out / f"{SPEC}_{PHASE}_{FACTION}.json").read_text())
         with ThreadPoolExecutor(args.workers) as pool:
             if args.refresh:
                 refresh(pool, result)
@@ -543,7 +549,7 @@ def main():
         print(f"done in {time.time() - started:.0f} s, {len(cache)} sims", flush=True)
         return 0
     if args.presets:
-        path = args.out / f"{SPEC}_{PHASE}_{FACTION}.json"
+        path = args.out / f"{LIST}.json"
         result = json.loads(path.read_text())
         before, result["preset"] = result["preset"], compare(result)
         path.write_text(json.dumps(result))
@@ -602,7 +608,7 @@ def main():
     result["preset"] = compare(result)
     result["talents"] = settings["player"].get("talentsString")
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / f"{SPEC}_{PHASE}_{FACTION}.json").write_text(json.dumps(result))
+    (args.out / f"{LIST}.json").write_text(json.dumps(result))
     for config in spec["weapons"]:
         data = result[config]
         print("==", config, round(data["dps"], 1))

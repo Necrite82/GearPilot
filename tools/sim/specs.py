@@ -57,7 +57,8 @@ SPECS = {
     "warrior_fury": {"class": "WARRIOR", "tree": "Fury", "weapons": ["dual"], "melee": True, "from": "ts"},
     "warlock_affliction": {"class": "WARLOCK", "tree": "Affliction", "weapons": CASTER, "from": "build", "build": "aff_wrack"},
     "warlock_demonology": {"class": "WARLOCK", "tree": "Demonology", "weapons": CASTER, "from": "build", "build": "demo_fire_brand"},
-    "warlock_destruction": {"class": "WARLOCK", "tree": "Destruction", "weapons": CASTER, "from": "build", "build": "destro"},
+    "warlock_destruction": {"class": "WARLOCK", "tree": "Destruction", "weapons": CASTER, "from": "build", "build": "destro",
+                            "slow": True},  # five hours and more per list: longer than a job on GitHub may take
 }
 # Tanks and healers get two lists each. Tanks: "survival" ranks by TMI (the damage spikes the healing model cannot
 # catch, lower is better), "threat" by threat per second. Healers: "long" is a 6 minute raid fight where mana runs

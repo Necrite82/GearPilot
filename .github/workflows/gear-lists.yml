@@ -1,0 +1,69 @@
+name: Gear lists
+# One job per list for "Gear simulation", either with the items that only PvP brings or without them.
+on:
+  workflow_call:
+    inputs:
+      specs:
+        type: string
+        required: true
+      pvp:
+        type: boolean
+        required: true
+      outfits:
+        type: string
+        default: ''
+      refresh:
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(inputs.specs) }}
+        phase: [pre, raid]
+        faction: [Horde, Alliance]
+    env:
+      NAME: ${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}
+      PVP: ${{ inputs.pvp && '--pvp' || '' }}
+      SUFFIX: ${{ inputs.pvp && '-pvp' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simdata
+      - run: tar xzf simdata.tgz
+      - name: Search
+        if: inputs.outfits == ''
+        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results $PVP
+      - name: Outfits of an earlier run
+        if: inputs.outfits != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.outfits }}
+        run: |
+          mkdir -p results
+          # the newest run that has the list; the one with PvP items may start from the one without them
+          for run in $RUNS; do
+            for list in "list-$NAME$SUFFIX" "list-$NAME"; do
+              gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$list" -D results 2>/dev/null && break 2
+            done
+          done
+          ls results/*.json
+      - name: Enchants, consumables and fight values
+        env:
+          MODE: ${{ (inputs.outfits != '' && inputs.refresh) && '--refresh' || '--extras' }}
+        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results $PVP $MODE
+      - name: Only this list
+        run: ls results; test -z "$PVP" || find results -name '*.json' ! -name '*_pvp.json' -delete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: list-${{ env.NAME }}${{ env.SUFFIX }}
+          path: results/*.json
+          if-no-files-found: error
+          retention-days: 30
