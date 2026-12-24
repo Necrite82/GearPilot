@@ -48,7 +48,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Food | **Lobster Stew** | Baked Salmon (same), Soaring Pamplona (-0.8 %), Bat Hachee (-0.8 %), Prehistoric Pulled Raptor (-0.8 %) |
 | Main hand: stone or oil | **Wizard Oil** |  |
 | Potion in the fight | **Major Spellblasting Potion** | Superior Spellblasting Potion (-0.3 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
 
 ### Alliance
 
@@ -94,7 +94,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Food | **Lobster Stew** | Baked Salmon (same), Soaring Pamplona (-0.8 %), Bat Hachee (-0.8 %), Prehistoric Pulled Raptor (-0.8 %) |
 | Main hand: stone or oil | **Wizard Oil** |  |
 | Potion in the fight | **Major Spellblasting Potion** | Superior Spellblasting Potion (-0.3 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
 
 ## With raids
 
@@ -142,7 +142,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** |  |
 | Main hand: poison or stone | **Scroll of Imbue Precision** | Scroll of Imbue Greater Flame (-0.6 %) |
 | Potion in the fight | **Major Spellblasting Potion** | Superior Spellblasting Potion (-0.3 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
 
 ### Alliance
 
@@ -188,4 +188,4 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** |  |
 | Main hand: poison or stone | **Scroll of Imbue Precision** | Scroll of Imbue Greater Flame (-0.6 %) |
 | Potion in the fight | **Major Spellblasting Potion** | Superior Spellblasting Potion (-0.3 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |

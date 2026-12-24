@@ -733,7 +733,7 @@ local routeActions = actionPill({ "route" }, "Route", 90, {
                 if uiMap and x then
                     points[#points + 1] = { uiMap = uiMap, x = x, y = y, label = tostring(i), questID = t.kind == "accept" and t.quest.id or nil,
                         infoQuest = t.quest.id,
-                        kind = t.kind == "accept" and "quest" or t.kind == "turnin" and "active" or "done",
+                        kind = t.kind == "accept" and "quest" or t.kind == "turnin" and "active" or t.buy and "vendor" or "mob",
                         title = GP.QuestRoute.Title(t.quest), sub = GP.QuestRoute.TaskText(t) }
                 end
             end
@@ -989,7 +989,12 @@ U.paper:Hide()
 U.paperSlots = {}
 do
     local ok, model = pcall(CreateFrame, "DressUpModel", nil, U.paper)
-    if ok and model then U.paperModel = model end
+    if ok and model then
+        U.paperModel = model
+        -- put on or taken off while the page is open
+        model:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+        model:SetScript("OnEvent", function() if model:IsShown() and model.SetUnit then pcall(model.SetUnit, model, "player") end end)
+    end
 end
 U.paperHint = S.Text(U.paper, "GameFontDisableSmall", 12, 9, 360, L("Green arrow: an upgrade waits. Click a slot."))
 local PAPER = { left = { 1, 2, 3, 15, 5, 9 }, right = { 10, 6, 7, 8, 11, 12, 13, 14 }, bottom = { 16, 17, 18 } }
@@ -1665,9 +1670,7 @@ end
 GP.selected = {}
 local function money(copper)
     if type(copper) ~= "number" or copper <= 0 then return "—" end
-    if GetCoinTextureString then return GetCoinTextureString(math.floor(copper)) end
-    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), math.floor(copper % 100)
-    return (g > 0 and (g .. "g ") or "") .. (s > 0 and (s .. "s ") or "") .. c .. "c"
+    return GP.Money(copper)
 end
 local professionNames = {
     blacksmithing = "Blacksmithing", leatherworking = "Leatherworking", tailoring = "Tailoring",
@@ -1934,9 +1937,13 @@ local function showUpgrade(result, profile)
     if entry.source == "Bags" then
         detailLine("GameFontHighlightSmall", L("Already in your bags."))
         actions({ L("Equip"), function()
-            if InCombatLockdown() then return end
+            if InCombatLockdown() then
+                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cffe0b050GearPilot|r " .. L("Not in combat.")) end
+                return
+            end
             local equip = C_Item.EquipItemByName or EquipItemByName
-            if equip then equip(item.link) end
+            -- into the slot the page names, not the one the game would pick
+            if equip then equip(item.link, result and result.slot) end
         end, 120 })
     elseif entry.source == "Quests" then
         questBlock(row)
@@ -2333,7 +2340,13 @@ local function showZone(zone)
     detailY = detailY + 60
     local ids = {}
     for _, result in ipairs(zone.results) do ids[#ids + 1] = result.entry.row.sourceID end
-    actions({ (L("Waypoints to all quest givers (%d)")):format(#ids), function() GP.Route.ToMany(ids) end, 260 },
+    -- the giver you need now, not one who has nothing for you yet
+    local givers, known = {}, {}
+    for _, id in ipairs(ids) do
+        local step = GP.Route.NextGiver(GP.Route.Chain(id))
+        if step and not known[step.id] then known[step.id] = true; givers[#givers + 1] = step.id end
+    end
+    actions({ (L("Waypoints to all quest givers (%d)")):format(#givers), function() GP.Route.ToMany(givers) end, 260 },
         { L("Map"), function() GP.Map.Quests(zone.zone, ids) end, 90 })
     section(L("Quests in this zone"))
     for _, result in ipairs(zone.results) do
@@ -3195,7 +3208,7 @@ function U.BisRows(player, activeProfile, high, equipped)
     local now=Bis.Plan(group).phase=="now"
     -- the plan for level 60 is compared as at 60, like its ranks
     if profile and not now then profile=profile.at60 or profile end
-    local targets=Bis.Targets(group,ranks,known,profile)
+    local targets=Bis.Targets(group,ranks,known,profile,gear)
     local level=now and high or 60
     local view=Bis.View(group)
     local list,headers={},{}

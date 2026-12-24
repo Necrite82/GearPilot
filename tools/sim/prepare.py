@@ -60,7 +60,8 @@ def presets(folder, version):
 
 def gates(folder, build):
     """Items for a profession only: needed to wear them, or bound to the one who makes them."""
-    items = json.loads((folder / "db.json").read_text(encoding="utf-8"))["items"]
+    database = json.loads((folder / "db.json").read_text(encoding="utf-8"))
+    items = database["items"]
     table = get(f"https://wago.tools/db2/ItemSparse/csv?build={build}").decode("utf-8")
     game = {int(row["ID"]): row for row in csv.DictReader(io.StringIO(table))}
     out = {}
@@ -75,6 +76,10 @@ def gates(folder, build):
             out[item["id"]] = ["craft", SKILLS[sources[0]["crafted"]["profession"]], 0]
         elif crafted and not row and sources[0]["crafted"]["profession"] == 4:
             out[item["id"]] = ["wear", SKILLS[4], 0]  # engineering, and the table does not know the item: better not for everybody
+    # dynamite, sapper charges and the like: only for those who have the skill
+    for item in database.get("consumables", []):
+        if SKILLS.get(item.get("requiredProfession")):
+            out[item["id"]] = ["wear", SKILLS[item["requiredProfession"]], item.get("reqProfRank", 0)]
     if len(out) < 100:
         sys.exit(f"only {len(out)} profession items, the item table looks wrong")
     (folder / "gates.json").write_text(json.dumps(out))

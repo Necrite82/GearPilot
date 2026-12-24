@@ -46,7 +46,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+2.1 %)<br>**Scroll of Agility IV** (+1.3 %) | Juju Might (+1.2 %), Scroll of Strength IV (+1.2 %), Scroll of Spirit IV (+0.3 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-1.1 %) |
 | Mana or rage potion | **Major Mana Potion** | Major Rejuvenation Potion (-0.2 %), Superior Mana Potion (-0.5 %), Combat Mana Potion (-0.5 %), Lily Root (-0.6 %) |
-| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge (-0.3 %), Dense Dynamite (-0.5 %), Holy Hand Grenade of Alterac (-0.5 %) |
+| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge \* (-0.3 %), Dense Dynamite \* (-0.5 %), Holy Hand Grenade of Alterac (-0.5 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -91,7 +91,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+2.1 %)<br>**Scroll of Agility IV** (+1.3 %) | Juju Might (+1.2 %), Scroll of Strength IV (+1.2 %), Scroll of Spirit IV (+0.3 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-1.1 %) |
 | Mana or rage potion | **Major Mana Potion** | Major Rejuvenation Potion (-0.2 %), Superior Mana Potion (-0.5 %), Combat Mana Potion (-0.5 %), Lily Root (-0.6 %) |
-| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge (-0.3 %), Dense Dynamite (-0.5 %), Holy Hand Grenade of Alterac (-0.5 %) |
+| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge \* (-0.3 %), Dense Dynamite \* (-0.5 %), Holy Hand Grenade of Alterac (-0.5 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ## With raids
@@ -138,7 +138,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+2.1 %)<br>**Scroll of Agility IV** (+1.2 %) | Scroll of Strength IV (+1.2 %), Juju Might (+1.1 %), Scroll of Spirit IV (+0.3 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-1.0 %) |
 | Mana or rage potion | **Major Mana Potion** | Major Rejuvenation Potion (-0.1 %), Superior Mana Potion (-0.5 %), Combat Mana Potion (-0.5 %), Major Mana Draught (-0.6 %) |
-| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge (-0.3 %), Holy Hand Grenade of Alterac (-0.5 %), Dense Dynamite (-0.5 %) |
+| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge \* (-0.3 %), Holy Hand Grenade of Alterac (-0.5 %), Dense Dynamite \* (-0.5 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -183,5 +183,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+2.1 %)<br>**Scroll of Agility IV** (+1.2 %) | Scroll of Strength IV (+1.2 %), Juju Might (+1.1 %), Scroll of Spirit IV (+0.3 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-1.0 %) |
 | Mana or rage potion | **Major Mana Potion** | Major Rejuvenation Potion (-0.1 %), Superior Mana Potion (-0.5 %), Combat Mana Potion (-0.5 %), Major Mana Draught (-0.6 %) |
-| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge (-0.3 %), Holy Hand Grenade of Alterac (-0.5 %), Dense Dynamite (-0.5 %) |
+| Explosive | **SAF-T Clever Dynamite** | EZ-Thro Grenade (-0.3 %), Goblin Sapper Charge \* (-0.3 %), Holy Hand Grenade of Alterac (-0.5 %), Dense Dynamite \* (-0.5 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |

@@ -204,7 +204,7 @@ footer a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const T={
-en:{title:'GearPilot BiS lists',talents:'Talents of the simulation',talentLink:'Open in the talent calculator',kicker:'World of Warcraft: Forever · Level 60',goalTitle:'What was searched for',weightTitle:'Weights in this outfit',weaponTitle:'Weapon setup',gearTitle:'Gear by slot',gearNote:'The best item first; below, what the whole outfit loses with the others.',tree:'Class and talent tree',phase:'Phase',pre:'Before raids',raid:'With raids',side:'Faction',alliance:'Alliance',lang:'Deutsch',
+en:{title:'GearPilot BiS lists',noDruid:'Druid · Restoration: the simulator cannot play it yet',talents:'Talents of the simulation',talentLink:'Open in the talent calculator',kicker:'World of Warcraft: Forever · Level 60',goalTitle:'What was searched for',weightTitle:'Weights in this outfit',weaponTitle:'Weapon setup',gearTitle:'Gear by slot',gearNote:'The best item first; below, what the whole outfit loses with the others.',tree:'Class and talent tree',phase:'Phase',pre:'Before raids',raid:'With raids',side:'Faction',alliance:'Alliance',lang:'Deutsch',
  sub:(n,d)=>`Best gear at level 60 from simulated fights. ${n} lists, ${d}.`,later:'This list is still being calculated and follows with the next update.',
  best:'best',same:'as good',slots:['Head','Neck','Shoulders','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Rings','Trinkets','Main hand','Off hand','Ranged'],
  offTwo:'Off hand, without a two-hander',relic:{SHAMAN:'Totem',PALADIN:'Libram',DRUID:'Idol',MAGE:'Wand',PRIEST:'Wand',WARLOCK:'Wand'},
@@ -229,7 +229,7 @@ en:{title:'GearPilot BiS lists',talents:'Talents of the simulation',talentLink:'
  kinds:{flask:'Flask',elixirs:'Elixirs',food:'Food',extras:'More buffs',mainHand:'Main hand: stone or oil',mainHandImbue:'Main hand: poison or stone',offHand:'Off hand: stone or oil',offHandImbue:'Off hand: poison or stone',potion:'Potion in the fight',resourcePotion:'Mana or rage potion',defensivePotion:'Defensive potion',explosive:'Explosive',conjured:'Rune or healthstone'},
  cls:{SHAMAN:'Shaman',HUNTER:'Hunter',WARRIOR:'Warrior',PALADIN:'Paladin',ROGUE:'Rogue',PRIEST:'Priest',MAGE:'Mage',WARLOCK:'Warlock',DRUID:'Druid'},trees:{},
  prof:{164:'Blacksmithing',165:'Leatherworking',171:'Alchemy',182:'Herbalism',186:'Mining',197:'Tailoring',202:'Engineering',333:'Enchanting',393:'Skinning',755:'Jewelcrafting',773:'Inscription'}},
-de:{title:'GearPilot BiS-Listen',talents:'Talente der Simulation',talentLink:'Im Talentrechner öffnen',kicker:'World of Warcraft: Forever · Stufe 60',goalTitle:'Wonach gesucht wurde',weightTitle:'Gewichtung in dieser Ausrüstung',weaponTitle:'Waffenwahl',gearTitle:'Ausrüstung nach Platz',gearNote:'Das beste Teil zuerst, darunter, was die ganze Ausrüstung mit den anderen verliert.',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
+de:{title:'GearPilot BiS-Listen',noDruid:'Druide · Wiederherstellung: kann der Simulator noch nicht',talents:'Talente der Simulation',talentLink:'Im Talentrechner öffnen',kicker:'World of Warcraft: Forever · Stufe 60',goalTitle:'Wonach gesucht wurde',weightTitle:'Gewichtung in dieser Ausrüstung',weaponTitle:'Waffenwahl',gearTitle:'Ausrüstung nach Platz',gearNote:'Das beste Teil zuerst, darunter, was die ganze Ausrüstung mit den anderen verliert.',tree:'Klasse und Talentbaum',phase:'Stand',pre:'Vor Schlachtzügen',raid:'Mit Schlachtzügen',side:'Fraktion',alliance:'Allianz',lang:'English',
  sub:(n,d)=>`Beste Ausrüstung auf Stufe 60 aus simulierten Kämpfen. ${n} Listen, ${d}.`,later:'Diese Liste wird noch berechnet und kommt mit dem nächsten Update.',
  best:'am besten',same:'gleich gut',slots:['Kopf','Hals','Schultern','Rücken','Brust','Handgelenke','Hände','Taille','Beine','Füße','Ringe','Schmuckstücke','Waffenhand','Nebenhand','Distanz'],
  offTwo:'Nebenhand, falls ohne Zweihänder',relic:{SHAMAN:'Totem',PALADIN:'Buchband',DRUID:'Götze',MAGE:'Zauberstab',PRIEST:'Zauberstab',WARLOCK:'Zauberstab'},
@@ -280,7 +280,7 @@ const ic=(q,name,sm)=>`<span class="ic q${q||1}${sm?' sm':''}"><img src="${ICON}
 const link=i=>{const it=D.items[i],own=lang==='de'?it.de:it.name;return `<a class="q${it.quality}" href="${wh('item',i)}"${own?'':' data-wh-rename-link="true"'}>${esc(own||it.name)}</a>`};
 const enchLink=k=>{const e=D.enchants[k],own=lang==='de'?e.de:e.name;return `<a class="q2" href="${e.item?wh('item',e.item):wh('spell',e.spell)}"${own?'':' data-wh-rename-link="true"'}>${esc(own||e.name)}</a>`};
 const consLink=i=>{const c=D.consumables[i];return `<a class="q1" href="${wh('item',i)}">${esc(lang==='de'&&c.de||c.name)}</a>`};
-const gate=i=>{const g=D.items[i].gate;return g?`<small>${t()[g[0]]} ${esc(t().prof[g[1]]||g[1])}${g[2]?' '+g[2]:''}</small>`:''};
+const gate=i=>{const g=(D.items[i]||D.consumables[i]).gate;return g?`<small>${t()[g[0]]} ${esc(t().prof[g[1]]||g[1])}${g[2]?' '+g[2]:''}</small>`:''};
 const itemIc=(i,sm)=>{const it=D.items[i]||{};return ic(it.quality,it.icon,sm)};
 // the character sheet: the outfit as in the game, the result of the fight in the middle, the stats beside it
 const slotIcon=i=>{const it=D.items[i]||{};return `<span class="slot q${it.quality||1}"><img src="${ICON}${it.icon||'inv_misc_questionmark'}.jpg" alt="" loading="lazy"><a class="hit" href="${wh('item',i)}" aria-label="${esc(lang==='de'&&it.de||it.name||'')}"></a></span>`};
@@ -340,8 +340,8 @@ const draw=()=>{
    r.slice(1).map(([k,v])=>`<li class="row">${ic(2,'',1)}<span>${enchLink(k)}</span>${badge(v)}</li>`).join(''))}).join('')+'</div>';
  if(Object.keys(co).length)html+=`<h2>${T.consTitle}</h2><p>${T.consNote}</p><div class="grid">`+KINDS.filter(k=>co[k]).map(k=>{
   const r=co[k],stack=k==='elixirs'||k==='extras';
-  return card(T.kinds[k],r.slice(0,stack?Math.min(2,r.length):1).map(([i,v])=>`<div class="pick">${ic(1,'',0)}<div class="name">${consLink(i)}${stack?`<small>${gain(v)}</small>`:''}</div></div>`).join(''),
-   r.slice(stack?2:1).map(([i,v])=>`<li class="row">${ic(1,'',1)}<span>${consLink(i)}</span>${badge(v,stack)}</li>`).join(''))}).join('')+'</div>';
+  return card(T.kinds[k],r.slice(0,stack?Math.min(2,r.length):1).map(([i,v])=>`<div class="pick">${ic(1,'',0)}<div class="name">${consLink(i)}${gate(i)}${stack?`<small>${gain(v)}</small>`:''}</div></div>`).join(''),
+   r.slice(stack?2:1).map(([i,v])=>`<li class="row">${ic(1,'',1)}<span>${consLink(i)}${gate(i)}</span>${badge(v,stack)}</li>`).join(''))}).join('')+'</div>';
  $('list').innerHTML=html;
  // Wowhead knows the icons our data lacks: it puts a tiny one on each link; we take the large one
  let tries=0;const icons=()=>{let open=0;
@@ -352,7 +352,7 @@ const draw=()=>{
   if(open&&++tries<25)setTimeout(icons,300)};setTimeout(icons,300);
  if(window.$WowheadPower&&$WowheadPower.refreshLinks)$WowheadPower.refreshLinks();else if(window.WH&&WH.Tooltips&&WH.Tooltips.refreshLinks)WH.Tooltips.refreshLinks();
 };
-const options=()=>{const v=$('tree').value;$('tree').innerHTML=D.trees.map(e=>({k:e.key,n:treeName(e)})).sort((a,b)=>a.n.localeCompare(b.n,lang)).map(o=>`<option value="${o.k}">${esc(o.n)}</option>`).join('');if(v)$('tree').value=v};
+const options=()=>{const v=$('tree').value;$('tree').innerHTML=D.trees.map(e=>({k:e.key,n:treeName(e)})).sort((a,b)=>a.n.localeCompare(b.n,lang)).map(o=>`<option value="${o.k}">${esc(o.n)}</option>`).join('')+`<option disabled>${t().noDruid}</option>`;if(v)$('tree').value=v};
 const route=()=>{const h=location.hash.slice(1);if(D.trees.some(e=>e.key===h))$('tree').value=h;draw()};
 words();
 // counted once per visit: the language switch and the lists do not load it again

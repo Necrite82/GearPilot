@@ -13,7 +13,7 @@ function A.For(name)
         local id = entry.dungeon == name and entry[faction]
         if id and ForeverDB.quest and ForeverDB.quest[id] then
             local chain = GP.Route.Chain(id)
-            local done, nextIndex = GP.Planner.ChainStatus(chain)
+            local nextIndex, done = GP.Route.NextNeeded(chain)
             out[#out + 1] = { entry = entry, id = id, chain = chain, done = done, total = #chain,
                 complete = GP.Sources.QuestDone(id), next = nextIndex and chain[nextIndex] or nil }
         end
@@ -31,7 +31,8 @@ end
 function A.NextSteps(name)
     local ids = {}
     for _, a in ipairs(A.For(name)) do
-        if not a.complete and a.next and not a.next.active then ids[#ids + 1] = a.next.id end
+        local step = not a.complete and GP.Route.NextGiver(a.chain)
+        if step then ids[#ids + 1] = step.id end
     end
     return ids
 end

@@ -48,7 +48,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.4 %) |
 | Main hand: poison or stone | **Scroll of Imbue Greater Frost** | Scroll of Imbue Precision (-0.8 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-1.0 %), Combat Mana Potion (-1.0 %), Restored Mana Potion (-2.1 %), Major Mana Draught (-2.5 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), Goblin Sapper Charge (-0.6 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), Goblin Sapper Charge \* (-0.6 %) |
 | Rune or healthstone | **Mana Ruby** | Demonic Rune (same), Dark Rune (same) |
 
 ### Alliance
@@ -95,7 +95,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.4 %) |
 | Main hand: poison or stone | **Scroll of Imbue Greater Frost** | Scroll of Imbue Precision (-0.8 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-1.0 %), Combat Mana Potion (-1.0 %), Restored Mana Potion (-2.1 %), Major Mana Draught (-2.5 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), Goblin Sapper Charge (-0.6 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), Goblin Sapper Charge \* (-0.6 %) |
 | Rune or healthstone | **Mana Ruby** | Demonic Rune (same), Dark Rune (same) |
 
 ## With raids
@@ -144,7 +144,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.1 %) |
 | Main hand: poison or stone | **Scroll of Imbue Greater Frost** | Scroll of Imbue Precision (-0.8 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-1.2 %), Combat Mana Potion (-1.2 %), Restored Mana Potion (-2.3 %), Major Mana Draught (-3.4 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.6 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.6 %) |
 | Rune or healthstone | **Mana Ruby** | Demonic Rune (-0.1 %), Dark Rune (-0.1 %) |
 
 ### Alliance
@@ -191,5 +191,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.1 %) |
 | Main hand: poison or stone | **Scroll of Imbue Greater Frost** | Scroll of Imbue Precision (-0.8 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-1.2 %), Combat Mana Potion (-1.2 %), Restored Mana Potion (-2.3 %), Major Mana Draught (-3.4 %) |
-| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.6 %) |
+| Explosive | **Scroll of Greater Cryoblast** | Dense Dynamite \* (-0.2 %), SAF-T Clever Dynamite (-0.2 %), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.6 %) |
 | Rune or healthstone | **Mana Ruby** | Demonic Rune (-0.1 %), Dark Rune (-0.1 %) |

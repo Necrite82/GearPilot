@@ -157,7 +157,9 @@ def main():
                     for found in entry["consumables"].values():
                         for item, _ in found:
                             consumable = sources.consumables[item]
-                            out["consumables"].setdefault(item, {"name": consumable["name"], "de": sources.de["items"].get(item)})
+                            info = out["consumables"].setdefault(item, {"name": consumable["name"], "de": sources.de["items"].get(item)})
+                            if item in gates:
+                                info["gate"] = gates[item]
                 tree["lists"][f"{phase}-{side}"] = entry
         out["trees"].append(tree)
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -89,8 +89,9 @@ function XP.Get(questID, questLevel)
     if player.level >= (GP.MAX_LEVEL or 60) then
         return { xp = 0, money = money, source = (full or money) and "db" or nil, full = full }
     end
-    if entry then
-        -- Asked at another level: the server's value scaled is closer than nothing.
+    if not full and entry and (entry.xp or 0) > 0 then
+        -- Asked at another level, maybe by another character: closer than nothing. Nothing at all is what a
+        -- character at the top level gets, so it says nothing about you.
         return { xp = entry.xp, money = entry.money or money, source = "server" }
     end
     if not full then return { xp = nil, money = money, source = money and "db" or nil } end
@@ -143,7 +144,7 @@ end)
 function XP.Answer(questID, xp, money)
     local text = (L("Quest %d from the server: %s"):format(questID, XP.Text(xp) or L("no XP")))
     if money and money > 0 then
-        text = text .. ", " .. (GetCoinTextureString and GetCoinTextureString(money) or tostring(money))
+        text = text .. ", " .. GP.Money(money)
     end
     return text .. "."
 end
