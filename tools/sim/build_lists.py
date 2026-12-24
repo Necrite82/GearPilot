@@ -73,7 +73,7 @@ def table(data, spec, names, gates, side):
         star = lambda item: names.items[item]["name"] + (" \\*" if item in gates else "")
         lines.append(f"| {label} | {'<br>'.join('**' + star(i) + '**' for i, _ in best)} | {'<br>'.join(names.source(i, side) for i, _ in best)} | "
                      + ", ".join(f"{star(i)} ({'same' if abs(loss) < .05 else format(loss, '+.1f') + ' %'})" for i, loss in others) + " |")
-    lines += extras(data, names, side)
+    lines += extras(data, names, gates, side)
     return lines
 
 
@@ -85,7 +85,7 @@ KIND_NAMES = {"flaskId": "Flask", "elixirIds": "Elixirs", "foodId": "Food", "ext
               "explosiveId": "Explosive", "conjuredId": "Rune or healthstone"}
 
 
-def extras(data, names, side):
+def extras(data, names, gates, side):
     """enchants and consumables measured in the outfit, when the calculation brought them"""
     lines = []
     percent = lambda v: "same" if abs(v) < .05 else f"{v:+.1f} %"
@@ -98,14 +98,15 @@ def extras(data, names, side):
                 where = names.source(0, side, best) if best.get("sources") else "Enchanting trainer"
                 lines.append(f"| {label} | **{best['name']}** | {where} | " + ", ".join(f"{names.enchants[k]['name']} ({percent(v)})" for k, v in rows[1:4]) + " |")
     if data.get("consumables"):
+        needs = lambda item: names.consumables[item] + (" \\*" if item in gates else "")
         lines += ["", "Consumables (elixirs and more buffs: what each adds on its own):", "", "| Kind | Best | Others |", "|---|---|---|"]
         for field, label in KIND_NAMES.items():
             rows = data["consumables"].get(field)
             if rows:
                 stack = field in ("elixirIds", "extraIds")
                 first = rows[:2] if stack else rows[:1]
-                lines.append(f"| {label} | " + "<br>".join(f"**{names.consumables[i]}**" + (f" (+{v:.1f} %)" if stack else "") for i, v in first)
-                             + " | " + ", ".join(f"{names.consumables[i]} ({f'+{v:.1f} %' if stack else percent(v)})" for i, v in rows[len(first):5]) + " |")
+                lines.append(f"| {label} | " + "<br>".join(f"**{needs(i)}**" + (f" (+{v:.1f} %)" if stack else "") for i, v in first)
+                             + " | " + ", ".join(f"{needs(i)} ({f'+{v:.1f} %' if stack else percent(v)})" for i, v in rows[len(first):5]) + " |")
     return lines
 
 
