@@ -27,6 +27,18 @@ local function itemData(ref)
 end
 GP.ItemData = itemData
 
+-- An amount of money with the game's coin icons.
+function GP.Money(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    local coins = C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
+    if coins then
+        local ok, text = pcall(coins, copper)
+        if ok and type(text) == "string" and text ~= "" then return text end
+    end
+    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
+    return (g > 0 and (g .. "g ") or "") .. (s > 0 and (s .. "s ") or "") .. c .. "c"
+end
+
 -- What a vendor charges: ForeverDB knows the price of most items, otherwise five times what he pays for it.
 function GP.VendorPrice(item)
     if not item then return nil end
@@ -372,7 +384,7 @@ local professionKeys = {
 function GP.Professions()
     local known = {}
     if not (GetProfessions and GetProfessionInfo) then return known end
-    for _, index in ipairs({ GetProfessions() }) do
+    for _, index in pairs({ GetProfessions() }) do -- pairs: the list has gaps
         if index then
             local ok, name, _, rank, _, _, _, skillLine = pcall(GetProfessionInfo, index)
             if ok and skillLine and professionKeys[skillLine] then known[professionKeys[skillLine]] = { name = name, rank = rank } end

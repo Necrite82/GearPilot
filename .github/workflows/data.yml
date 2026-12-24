@@ -158,3 +158,5 @@ jobs:
           gh run watch "$id" --exit-status --interval 15 > /dev/null || { echo "lua check failed (run $id)"; exit 1; }
           gh pr merge data/auto --squash --delete-branch
           gh workflow run release.yml --ref main
+          # a merge made by this workflow does not start the website by itself
+          gh workflow run pages.yml --ref main

@@ -438,7 +438,7 @@ function Sources.ItemSources(db, itemID, options)
         local quest = db.quest and db.quest[questID]
         local detail = db.qx and db.qx[questID] or {}
         if quest and Sources.RaceAllowed(detail[1], options.raceBit, options.faction)
-            and Sources.ClassAllowed(detail[2], options.class) then
+            and Sources.ClassAllowed(detail[2], options.class) and not Sources.QuestGone(db, questID, att) then
             local superseded = false
             for _, other in ipairs(db.rew[itemID]) do
                 if replaced(db, questID, other) then superseded = true end
@@ -555,8 +555,9 @@ end
 
 -- Quest chain: every prerequisite (recursively), earliest first, ending with the quest itself.
 -- preQuestSingle means "one of these": a branch you have already done wins, otherwise the first one open to
--- your race (or faction). isDone(questID) is optional.
-function Sources.Chain(db, questID, faction, raceBit, isDone)
+-- your race (or faction) and class; one in your quest log goes before one you have not taken. isDone(questID),
+-- class and isActive(questID) are optional.
+function Sources.Chain(db, questID, faction, raceBit, isDone, class, isActive)
     local order, seen, parents = {}, {}, {}
     local function visit(id, depth)
         if seen[id] or depth > 20 then return end
@@ -564,14 +565,16 @@ function Sources.Chain(db, questID, faction, raceBit, isDone)
         parents[id] = {}
         local detail = db.qx and db.qx[id] or {}
         if type(detail[3]) == "table" then
-            local chosen
+            local chosen, active
             for _, pre in ipairs(detail[3]) do
                 local preDetail = db.qx and db.qx[pre] or {}
-                if Sources.RaceAllowed(preDetail[1], raceBit, faction) then
-                    if isDone and isDone(pre) then chosen = pre break end
+                if Sources.RaceAllowed(preDetail[1], raceBit, faction) and Sources.ClassAllowed(preDetail[2], class) then
+                    if isDone and isDone(pre) then chosen, active = pre, nil break end
+                    active = active or isActive and isActive(pre) and pre or nil
                     chosen = chosen or pre
                 end
             end
+            chosen = active or chosen
             if chosen then table.insert(parents[id], chosen); visit(chosen, depth + 1) end
         end
         if type(detail[4]) == "table" then

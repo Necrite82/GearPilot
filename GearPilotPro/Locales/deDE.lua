@@ -594,6 +594,8 @@ GP.locales.deDE = {
     ["Detour: objectives and turn-ins of quests you already have come first when they lie on the way to the next step and make the way at most this much longer (at least 60 m always count). Off: always the nearest step."] =
         "Umweg: Ziele und Abgaben von Quests, die du schon hast, kommen zuerst dran, wenn sie auf dem Weg zum nächsten Schritt liegen und den Weg höchstens um so viel verlängern (60 m zählen immer). Aus: immer der nächstgelegene Schritt.",
     ["Quest status unknown"] = "Queststatus unbekannt",
+    ["needs %s"] = "braucht %s", ["Not in combat."] = "Nicht im Kampf.",
+    ["Not in the game at the moment"] = "Zurzeit nicht im Spiel",
     ["Quest completed"] = "Quest abgeschlossen",
     ["In quest log"] = "Im Questlog",
     ["Prerequisite open"] = "Vorquest offen",

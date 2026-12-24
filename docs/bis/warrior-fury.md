@@ -49,7 +49,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.2 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.2 %) |
 
 ### Alliance
 
@@ -96,7 +96,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.2 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.2 %) |
 
 ## With raids
 
@@ -145,7 +145,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |
 
 ### Alliance
 
@@ -192,4 +192,4 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |

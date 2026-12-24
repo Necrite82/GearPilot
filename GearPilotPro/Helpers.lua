@@ -18,10 +18,9 @@ end
 local marks = {}
 local function rewardButton(index)
     local frame = QuestInfoFrame and QuestInfoFrame.rewardsFrame
-    if QuestInfo_GetRewardButton and frame then
-        local ok, button = pcall(QuestInfo_GetRewardButton, frame, index)
-        if ok and button then return button end
-    end
+    -- read only: QuestInfo_GetRewardButton would reset Blizzard's button
+    local buttons = frame and frame.RewardButtons
+    if type(buttons) == "table" and buttons[index] then return buttons[index] end
     return _G["QuestInfoRewardsFrameQuestInfoItem" .. index] or _G["QuestInfoItem" .. index]
 end
 local function clearMarks()
@@ -105,7 +104,7 @@ local function announceRoll(rollID, tries)
     end
     if not result then return end
     if result.usable == false then
-        say(link .. " · " .. L("not usable for your class"))
+        say(link .. " · " .. (GP.Sim.NeedText(item.id) or L("not usable for your class")))
     elseif result.worn then
         return
     elseif result.gain and result.gain > 0 then

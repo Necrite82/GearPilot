@@ -41,19 +41,25 @@ end
 function Wish.Toggle(ref)
     if Wish.Has(ref) then Wish.Remove(ref) else Wish.Add(ref) end
 end
+-- Where an item goes: known at once, also while the rest of the item is still loading.
+local function equipOf(id)
+    local equip = GP.ItemData(id).equip
+    if equip and equip ~= "" then return equip end
+    local get = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    return get and select(4, get(id)) or nil
+end
 -- One goal per slot (two for rings and trinkets): marking a goal clears the old goal of that slot.
 function Wish.SetGoal(id, on)
     local items = list()
     if not items[id] then return end
     if on then
-        local item = GP.ItemData(id)
-        local slots = item.equip and P.targetSlots[item.equip]
+        local slots = P.targetSlots[equipOf(id) or ""]
         local limit = slots and #slots or 1
         local same = {}
         for otherID, data in pairs(items) do
             if otherID ~= id and data.goal then
-                local other = GP.ItemData(otherID)
-                if other.equip and slots and P.targetSlots[other.equip] and P.targetSlots[other.equip][1] == slots[1] then same[#same + 1] = otherID end
+                local other = P.targetSlots[equipOf(otherID) or ""]
+                if other and slots and other[1] == slots[1] then same[#same + 1] = otherID end
             end
         end
         while #same >= limit do
@@ -130,7 +136,7 @@ local function checkAuction()
                 alarmed[key] = true
                 local item = GP.ItemData(id)
                 local text = L("Wishlist item in the auction house: ") .. (item.link or item.name or ("#" .. id)) .. " · "
-                    .. (GetCoinTextureString and GetCoinTextureString(price) or tostring(price))
+                    .. GP.Money(price)
                 say("|cff85d6a0" .. text .. "|r")
                 if UIErrorsFrame then UIErrorsFrame:AddMessage(text, .52, .84, .63) end
             end

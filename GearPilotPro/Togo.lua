@@ -49,11 +49,18 @@ function Togo.Quests(d)
     if not (db and d) then return out, 0 end
     local player = GP.Player()
     local options = { class = player.class, faction = player.faction, raceBit = player.raceBit }
+    local att = GP.Sources.AttIndex(GP.DungeonData)
     for _, id in ipairs(d.quests or {}) do
         local info = GP.Sources.DungeonQuest(db, id, options, d.quests)
         if info then
             info.done = GP.Sources.QuestDone(id)
             info.active = C_QuestLog and C_QuestLog.IsOnQuest and C_QuestLog.IsOnQuest(id) or false
+            -- not in the game, or its alternative is done: nothing you could still take
+            local detail = db.qx and db.qx[id] or {}
+            if not info.done and not info.active and (GP.Sources.QuestGone(db, id, att)
+                or GP.Sources.Excluded({ exclusive = type(detail[5]) == "table" and detail[5] or nil })) then info = nil end
+        end
+        if info then
             if not info.done then open = open + 1 end
             out[#out + 1] = info
         end
@@ -70,11 +77,10 @@ function Togo.NextSteps(quests)
     local ids, seen = {}, {}
     for _, info in ipairs(quests) do
         if not info.done and not info.active then
-            local chain = GP.Route.Chain(info.id)
-            local _, nextIndex = GP.Planner.ChainStatus(chain)
-            local step = nextIndex and chain[nextIndex]
-            local id = step and step.id or info.id
-            if not seen[id] then
+            -- nothing to pick up while the quest before it is still in your log
+            local step = GP.Route.NextGiver(GP.Route.Chain(info.id))
+            local id = step and step.id
+            if id and not seen[id] then
                 seen[id] = true
                 ids[#ids + 1] = id
             end

@@ -47,7 +47,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.8 %)<br>**Juju Might** (+1.1 %) | Scroll of Strength IV (+1.0 %), Scroll of Agility IV (+0.5 %), Juju Flurry (+0.1 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Mighty Rage Potion** | Major Frenzy Potion (-0.4 %), Superior Frenzy Potion (-0.6 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Dense Dynamite** | EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Dense Dynamite \*** | EZ-Thro Grenade (-0.1 %) |
 | Rune or healthstone | **Tea with Sugar** | Major Healthstone (same), Major Healthstone (-0.1 %), Whipper Root Tuber (-0.1 %), Night Dragon's Breath (-0.3 %) |
 
 ### Alliance
@@ -93,7 +93,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.8 %)<br>**Juju Might** (+1.1 %) | Scroll of Strength IV (+1.0 %), Scroll of Agility IV (+0.5 %), Juju Flurry (+0.1 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Mighty Rage Potion** | Major Frenzy Potion (-0.4 %), Superior Frenzy Potion (-0.6 %), Caustic Smog Potion (-0.6 %) |
-| Explosive | **Dense Dynamite** | EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Dense Dynamite \*** | EZ-Thro Grenade (-0.1 %) |
 | Rune or healthstone | **Tea with Sugar** | Major Healthstone (same), Major Healthstone (-0.1 %), Whipper Root Tuber (-0.1 %), Night Dragon's Breath (-0.3 %) |
 
 ## With raids
@@ -141,7 +141,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.1 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.4 %), Juju Flurry (+0.1 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Mighty Rage Potion** | Major Frenzy Potion (-0.3 %), Superior Frenzy Potion (-0.6 %), Caustic Smog Potion (-0.7 %) |
-| Explosive | **Dense Dynamite** | EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Dense Dynamite \*** | EZ-Thro Grenade (-0.1 %) |
 | Rune or healthstone | **Major Healthstone** | Major Healthstone (same), Tea with Sugar (-0.1 %), Whipper Root Tuber (-0.2 %), Razorlash Root (-0.2 %) |
 
 ### Alliance
@@ -187,5 +187,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.1 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.4 %), Juju Flurry (+0.1 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Mighty Rage Potion** | Major Frenzy Potion (-0.3 %), Superior Frenzy Potion (-0.6 %), Caustic Smog Potion (-0.7 %) |
-| Explosive | **Dense Dynamite** | EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Dense Dynamite \*** | EZ-Thro Grenade (-0.1 %) |
 | Rune or healthstone | **Major Healthstone** | Major Healthstone (same), Tea with Sugar (-0.1 %), Whipper Root Tuber (-0.2 %), Razorlash Root (-0.2 %) |

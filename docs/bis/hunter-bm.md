@@ -50,7 +50,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Scroll of Agility IV** (+1.2 %)<br>**Juju Might** (+0.9 %) |  |
 | Main hand: stone or oil | **Lesser Mana Oil** |  |
 | Potion in the fight | **Major Frenzy Potion** | Superior Frenzy Potion (-0.1 %), Caustic Smog Potion (-0.1 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.3 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.3 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -99,7 +99,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Scroll of Agility IV** (+1.2 %)<br>**Juju Might** (+0.9 %) |  |
 | Main hand: stone or oil | **Lesser Mana Oil** |  |
 | Potion in the fight | **Major Frenzy Potion** | Caustic Smog Potion (-0.1 %), Superior Frenzy Potion (-0.1 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.3 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.3 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ## With raids
@@ -150,7 +150,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Scroll of Agility IV** (+1.1 %)<br>**Juju Might** (+0.9 %) |  |
 | Potion in the fight | **Major Frenzy Potion** | Caustic Smog Potion (same), Superior Frenzy Potion (-0.1 %) |
 | Mana or rage potion | **Restored Mana Potion** | Major Mana Potion (same), Superior Mana Potion (same), Combat Mana Potion (same), Major Mana Draught (same) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.3 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.3 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -199,5 +199,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Scroll of Agility IV** (+1.1 %)<br>**Juju Might** (+0.9 %) |  |
 | Potion in the fight | **Major Frenzy Potion** | Caustic Smog Potion (same), Superior Frenzy Potion (-0.1 %) |
 | Mana or rage potion | **Restored Mana Potion** | Major Mana Potion (same), Superior Mana Potion (same), Combat Mana Potion (same), Major Mana Draught (same) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.3 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.3 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |

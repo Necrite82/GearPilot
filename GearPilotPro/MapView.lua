@@ -502,21 +502,20 @@ end
 function Map.Chain(questID, item)
     local points = {}
     local chain = GP.Route.Chain(questID)
-    local nextIndex, preferredMap
-    if item then nextIndex=GP.Route.NextNeeded(chain) else GP.Planner.ChainStatus(chain) end
+    local preferredMap
+    local nextIndex=GP.Route.NextNeeded(chain)
     for i, step in ipairs(chain) do
         local point
-        if item then
-            local spot, action, giver, zone=GP.Route.QuestDestination(step)
-            local map,x,y=GP.Sources.MapPoint(spot)
-            if map and x and y then
-                if i==nextIndex then preferredMap=map end
-                local kind=step.done and "done" or step.active and "active" or "quest"
-                local label=step.done and L("done") or step.skipped and L("skipped") or L(action)
-                local sub=label..(giver and (" · "..giver) or "")..(zone and (" · "..zone) or "")
-                point={uiMap=map,x=x,y=y,kind=kind,label=tostring(i),title=step.title,sub=sub,questID=step.id,target=true}
-            end
-        else
+        -- a quest in your log: its objective or its turn-in, not the giver you have been to
+        local spot, action, giver, zone=GP.Route.QuestDestination(step)
+        local map,x,y=GP.Sources.MapPoint(spot)
+        if map and x and y then
+            if i==nextIndex then preferredMap=map end
+            local kind=step.done and "done" or step.active and "active" or "quest"
+            local label=step.done and L("done") or step.skipped and L("skipped") or L(action)
+            local sub=label..(giver and (" · "..giver) or "")..(zone and (" · "..zone) or "")
+            point={uiMap=map,x=x,y=y,kind=kind,label=tostring(i),title=step.title,sub=sub,questID=step.id,target=true}
+        elseif not item then
             point=questPoint(step,tostring(i))
         end
         if point then

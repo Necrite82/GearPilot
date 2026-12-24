@@ -87,7 +87,7 @@ function CQ.Chains(class)
     for _, id in ipairs(ids) do
         if not followed[id] then
             local quest = db.quest[id]
-            local steps = GP.Sources.Chain(db, id, GP.Player().faction, GP.Player().raceBit)
+            local steps = GP.Sources.Chain(db, id, GP.Player().faction, GP.Player().raceBit, nil, class)
             local minLevel, dungeon = nil, nil
             for _, step in ipairs(steps) do
                 local q = db.quest[step]
@@ -110,7 +110,7 @@ end
 -- Status of a chain now: steps (Route.Chain with done/active), done count, next step.
 function CQ.Status(chain)
     local steps = GP.Route.Chain(chain.id)
-    local done, nextIndex = GP.Planner.ChainStatus(steps)
+    local nextIndex, done = GP.Route.NextNeeded(steps)
     return steps, done, nextIndex and steps[nextIndex] or nil
 end
 

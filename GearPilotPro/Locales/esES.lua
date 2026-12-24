@@ -596,6 +596,8 @@ GP.locales[locale] = {
     ["Detour: objectives and turn-ins of quests you already have come first when they lie on the way to the next step and make the way at most this much longer (at least 60 m always count). Off: always the nearest step."] =
         "Desvío: los objetivos y entregas de misiones que ya tienes van primero si están de camino al siguiente paso y alargan el trayecto como mucho esto (60 m cuentan siempre). No: siempre el paso más cercano.",
     ["Quest status unknown"] = "Estado de la misión desconocido",
+    ["needs %s"] = "requiere %s", ["Not in combat."] = "No en combate.",
+    ["Not in the game at the moment"] = "No está en el juego por ahora",
     ["Quest completed"] = "Misión completada",
     ["In quest log"] = "En el registro",
     ["Prerequisite open"] = "Misión previa pendiente",

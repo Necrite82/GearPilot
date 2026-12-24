@@ -49,6 +49,10 @@ def changed(name):
     return bool(lines)
 
 
+def instances(text):
+    return set(re.findall(r'^    \{ id = \d+, name = "([^"]+)"', text, re.M))
+
+
 def counts(name, text):
     if name == 'Dungeons.lua':
         raids = re.findall(r'name = "([^"]+)", level = \d+, raid = true', text)
@@ -56,6 +60,7 @@ def counts(name, text):
                 'bosses': len(re.findall(r'\{ name = ', text)) - len(re.findall(r'^    \{ id = ', text, re.M)),
                 'items': sum(len(m.split(',')) for m in re.findall(r'items = \{ ([^}]*) \}', text)),
                 'raids': ', '.join(raids)}
+
     if name == 'ItemSets.lua':
         return {'sets': len(re.findall(r'^    \[\d+\] = \{ name', text, re.M)),
                 'tokens': len(re.findall(r'^    \[\d+\] = \{ "', text, re.M))}
@@ -101,6 +106,10 @@ def plausible(rows):
             old = before.get(key)
             if isinstance(value, int) and isinstance(old, int) and old > 0 and value < old * (1 - MAX_LOSS):
                 problems.append(f'{label}: {key} {old} → {value}')
+        if name == 'Dungeons.lua':
+            lost = instances(old_text(name)) - instances((DATA / name).read_text(encoding='utf-8'))
+            if lost:
+                problems.append(f'{label}: missing now: {", ".join(sorted(lost))}')
     return problems
 
 
