@@ -490,8 +490,8 @@ GP.locales[locale] = {
     ["To go: your own list of dungeons to run. Order it, collect every quest you need before the runs in one go (nearest first), and see how often you have been there."] =
         "Pendientes: tu propia lista de mazmorras. Ordénala, recoge de una vez todas las misiones que necesitas antes de las incursiones (la más cercana primero) y mira cuántas veces has ido.",
     -- 1.1.0 map
-    ["Map"] = "Mapa", ["World map"] = "Mapa del mundo", ["Click: waypoint"] = "Clic: punto de ruta", ["Dungeons to go"] = "Mazmorras pendientes",
-    ["GearPilot cannot draw this map. Open it on the world map instead."] = "GearPilot no puede dibujar este mapa. Ábrelo en el mapa del mundo.",
+    ["Map"] = "Mapa", ["Click: waypoint"] = "Clic: punto de ruta", ["Dungeons to go"] = "Mazmorras pendientes",
+    ["GearPilot cannot draw this map."] = "GearPilot no puede dibujar este mapa.",
     ["No positions known for these points."] = "No se conocen posiciones para estos puntos.",
     -- 1.2.0
     ["%s still open"] = "faltan %s", ["(+%d without a value)"] = "(+%d sin valor)", ["(ForeverDB)"] = "(ForeverDB)",

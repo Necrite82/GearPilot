@@ -1,6 +1,7 @@
 -- Map window: a zoomable map section in GearPilot's look with numbered points (quest givers of a chain, the
 -- quests to collect before a dungeon, its entrance) and your own position. The map art comes from the game
--- (C_Map art layers); zones it cannot draw fall back to the world map.
+-- (C_Map art layers); zones it cannot draw offer the waypoint as a button.
+-- Never touch WorldMapFrame from here: that taints it, and the game then blocks the world map in combat.
 --
 -- GP.Map.Show(title, points): points = { { uiMap, x, y (0..1), kind = "quest"|"active"|"done"|"entrance",
 --   label = "1", title, sub, questID, spot } }
@@ -51,7 +52,7 @@ local title = S.Text(header, "GameFontNormal", 14, 13, W - 200)
 title:SetWordWrap(false)
 local itemTitle = I.Hotspot(header, title)
 -- 1.3.4: the buttons of the top row are children of the drag strip, otherwise the strip lies over them and
--- takes their clicks (world map, zoom and whole map did nothing). Close button in the same style as CraftPilot.
+-- takes their clicks (zoom and whole map did nothing). Close button in the same style as CraftPilot.
 local close = S.Button(header, 26, 24, "x", function() frame:Hide() end)
 close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -10)
 local grip = CreateFrame("Button", nil, frame)
@@ -66,7 +67,7 @@ grip:SetFrameLevel(frame:GetFrameLevel() + 20)
 
 -- Zone tabs and buttons.
 local tabs = {}
-local zoomIn, zoomOut, worldButton
+local zoomIn, zoomOut
 local view = CreateFrame("Frame", nil, frame, "BackdropTemplate")
 S.Round(view)
 view:SetBackdropColor(C.panel[1], C.panel[2], C.panel[3], 1)
@@ -200,10 +201,9 @@ function Map.Layout()
     fallback:Hide();previousPoint:Hide();nextPoint:Hide()
     local uiMap = state.map
     local info = uiMap and art(uiMap)
-    worldButton:SetEnabled(uiMap ~= nil)
     if not info then
         message:SetWidth((view:GetWidth() or 300) - 40)
-        message:SetText(uiMap and L("GearPilot cannot draw this map. Open it on the world map instead.") or L("No positions known for these points."))
+        message:SetText(uiMap and L("GearPilot cannot draw this map.") or L("No positions known for these points."))
         message:Show()
         local known={}
         for _,point in ipairs(state.points) do
@@ -351,22 +351,7 @@ end)
 
 zoomIn = S.Button(header, 28, 24, "+", function() Map.Zoom(1.25) end)
 zoomOut = S.Button(header, 28, 24, "-", function() Map.Zoom(0.8) end)
-worldButton = S.Button(header, 130, 24, L("World map"), function()
-    if not state.map then return end
-    if InCombatLockdown and InCombatLockdown() and not (WorldMapFrame and WorldMapFrame:IsShown()) then
-        -- the game does not let an addon open it in a fight
-        if UIErrorsFrame and ERR_NOT_IN_COMBAT then UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1, .3, .3) end
-        return
-    end
-    if WorldMapFrame and WorldMapFrame.SetMapID then
-        if not WorldMapFrame:IsShown() and ToggleWorldMap then ToggleWorldMap() end
-        WorldMapFrame:SetMapID(state.map)
-    elseif OpenWorldMap then
-        OpenWorldMap(state.map)
-    end
-end)
-worldButton:SetPoint("RIGHT", close, "LEFT", -8, 0)
-zoomIn:SetPoint("RIGHT", worldButton, "LEFT", -8, 0)
+zoomIn:SetPoint("RIGHT", close, "LEFT", -8, 0)
 zoomOut:SetPoint("RIGHT", zoomIn, "LEFT", -4, 0)
 -- Whole map or only what you have explored (for players who want to discover it themselves).
 local revealButton = S.Button(header, 130, 24, "", function(self)
@@ -379,7 +364,7 @@ revealButton:SetPoint("RIGHT", zoomOut, "LEFT", -8, 0)
 local function fitTitle()
     local width = frame:GetWidth()
     revealButton:SetShown(width >= 520)
-    local buttons = 10 + close:GetWidth() + 8 + worldButton:GetWidth() + 8 + zoomIn:GetWidth() + 4 + zoomOut:GetWidth()
+    local buttons = 10 + close:GetWidth() + 8 + zoomIn:GetWidth() + 4 + zoomOut:GetWidth()
         + (width >= 520 and 8 + revealButton:GetWidth() or 0)
     title:SetWidth(math.max(40, width - 14 - 10 - buttons))
 end
