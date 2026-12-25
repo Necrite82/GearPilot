@@ -232,4 +232,21 @@ assert(GP.Route.QuestAccess(50) == "Not in the game at the moment")
 quest(60, 100)
 GearPilotProCache = { quests = { [60] = { xp = 0, money = 500, level = 60 } } }
 assert(GP.QuestXP.Get(60, 30).xp == 1000)
+-- using the game's world map from an addon taints it: no file of ours may touch it
+do
+    local files = 0
+    for entry in io.lines("GearPilotPro/GearPilotPro.toc") do
+        local file = entry:match("^([^#%s].-%.lua)%s*$")
+        if file then
+            file = "GearPilotPro/" .. file:gsub("\\", "/")
+            files = files + 1
+            for line in io.lines(file) do
+                local code = line:gsub("%-%-.*", "")
+                assert(not (code:find("WorldMapFrame", 1, true) or code:find("ToggleWorldMap", 1, true)
+                    or code:find("OpenWorldMap", 1, true)), file .. " uses the world map: " .. line)
+            end
+        end
+    end
+    assert(files > 5, "files read from the TOC")
+end
 print("PASS: 3.5.4 review: enchants per weapon, professions, public lists, one goal per slot, quest chains, route and map")
