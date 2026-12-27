@@ -7,7 +7,7 @@ import datetime
 import json
 from pathlib import Path
 
-from build_ranks import outfit, shortlist
+from build_ranks import outfit, result, shortlist
 from specs import SPECS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -125,8 +125,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     index = []
     for key, spec in SPECS.items():
-        files = {(phase, side): args.results / f"{key}_{phase}_{side}.json" for phase in PHASES for side in ("Horde", "Alliance")}
-        sides = [side for side in ("Horde", "Alliance") if all(files[phase, side].exists() for phase in PHASES)]
+        lists = {(phase, side): result(args.results, f"{key}_{phase}_{side}") for phase in PHASES for side in ("Horde", "Alliance")}
+        with_pvp = {place: result(args.results, f"{key}_{'_'.join(place)}_pvp") for place in lists}
+        sides = [side for side in ("Horde", "Alliance") if all(lists[phase, side] for phase in PHASES)]
         if not sides:
             continue
         title = f"{spec['class'].title()} – {spec['tree']}" + (f" ({GOALS[spec['goal']]})" if spec.get("goal") else "")
@@ -137,13 +138,17 @@ def main():
                 "[All lists and how they are made](README.md)", ""]
         values = []
         for phase, label in PHASES.items():
-            both = {side: json.loads(files[phase, side].read_text()) for side in sides}
+            both = {side: lists[phase, side] for side in sides}
             tables = {side: table(both[side], spec, names, gates, 2 if side == "Horde" else 1) for side in both}
             values.append(" / ".join(f"{max(both[side][w]['dps'] for w in spec['weapons']):.0f}" if side in both else "later"
                                      for side in ("Horde", "Alliance")))
             page += [f"## {label}", ""]
             for side in ("Horde", "Alliance"):
                 page += [f"### {side}", "", *(tables[side] if side in tables else ["Still being calculated, it follows with the next update."]), ""]
+                if side in tables and with_pvp[phase, side]:
+                    own = table(with_pvp[phase, side], spec, names, gates, 2 if side == "Horde" else 1)
+                    page += ["PvP items change nothing here.", ""] if own == tables[side] else [
+                        "<details><summary>With PvP items</summary>", "", *own, "", "</details>", ""]
         name = key.replace("_", "-") + ".md"
         (args.out / name).write_text("\n".join(page), encoding="utf-8", newline="\n")
         index.append(f"| [{title}]({name}) | {values[0]} | {values[1]} |")
@@ -157,7 +162,8 @@ def main():
             "- **Whole outfits fight**, not single items. Hit caps, set bonuses and item effects count as far as the simulator knows them.",
             "- **Every list is checked:** it must not be behind the outfit the WoWSims authors use themselves.",
             "- **Professions:** items only a profession can wear or make are marked with \\* and never part of the best outfit.",
-            "- **Left out:** PvP rank items, rare epic world drops and bonuses for certain places or enemies.",
+            "- **PvP:** every list exists with and without the items that only PvP brings: rank gear, battleground vendors and quests.",
+            "- **Left out:** rare epic world drops and bonuses for certain places or enemies.",
             "- **Tanks** have a list for survival (the fewest damage spikes on WoWSims' raid boss with its healing model, crits and crushing blows included) and one for threat. **Healers** have one for long raid fights, where mana runs short, and one for short fights.",
             "- Holy Paladin and the priest healers use WoWSims' test builds. **Restoration Druid** has no simulation in WoWSims yet and keeps the ranks by stat weights.",
             "- Raid loot is a preview as long as not every boss and drop is known.", "",

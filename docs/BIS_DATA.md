@@ -8,7 +8,7 @@ Twenty damage trees and Restoration Shaman use ranks from simulated fights inste
 
 - Holy Paladin, Holy and Discipline Priest, Restoration Druid and the tanks have no fitting simulation. They keep the estimate by stat weights described below, and the item details say so.
 - Profession items appear only for a character who can use them: gear that needs a skill to be worn (most of Engineering) with enough skill, gear bound to its maker with the profession. Other crafted gear can be bought and counts for everybody.
-- PvP rank items, rare epic world drops and bonuses for certain places or enemies are left out.
+- Every list exists with and without the items that only PvP brings (rank gear, battleground vendors and quests); the BiS page has the switch. Rare epic world drops and bonuses for certain places or enemies are left out.
 - How the search works and how the lists are refreshed: [tools/sim](../tools/sim/README.md).
 
 ## Scoring

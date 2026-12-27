@@ -5,6 +5,7 @@ local Sim = {}
 GP.Sim = Sim
 
 local PHASES = { preraid = "pre", pre = "pre", raid = "raid" }
+local WITH_PVP = { pre = "prePvp", raid = "raidPvp" }
 
 -- Tanks and healers have two lists each: the one picked on the BiS page counts, else the first.
 local GOALS = { tank = { "survival", "threat" }, heal = { "long", "short" } }
@@ -35,6 +36,27 @@ end
 function Sim.Has(class, spec, faction)
     local found = tree(class, spec)
     return found ~= nil and (faction == nil or found[faction] ~= nil)
+end
+
+-- Every list exists with the items that only PvP brings and without them; with them until switched off on the BiS page.
+function Sim.Pvp()
+    return not (GP.settings and GP.settings.pvpItems == "without")
+end
+
+function Sim.HasPvp()
+    return GP.SimRanks ~= nil and GP.SimRanks.pvp ~= nil and next(GP.SimRanks.pvp) ~= nil
+end
+
+function Sim.PvpItem(id)
+    return GP.SimRanks ~= nil and GP.SimRanks.pvp ~= nil and GP.SimRanks.pvp[id] == true
+end
+
+local function lists(class, spec, faction, phase)
+    local found = tree(class, spec)
+    local own = found and found[faction]
+    phase = PHASES[phase] or phase
+    -- no list of its own: PvP items change nothing there
+    return own and (Sim.Pvp() and own[WITH_PVP[phase]] or own[phase])
 end
 
 -- Skill lines of the character with their rank.
@@ -84,9 +106,8 @@ end
 
 -- { {id, loss}, ... } best first for one slot, without what the character cannot use. Phase "preraid" or "raid".
 function Sim.Slot(class, spec, faction, phase, slot, professions)
-    local found = tree(class, spec)
-    local lists = found and found[faction] and found[faction][PHASES[phase]]
-    local flat = lists and lists[slot]
+    local data = lists(class, spec, faction, phase)
+    local flat = data and data[slot]
     if not flat then return nil end
     professions = professions or Sim.Professions()
     local list = {}
@@ -96,12 +117,7 @@ function Sim.Slot(class, spec, faction, phase, slot, professions)
     -- with a profession item in front the others fall back by what it adds
     local first = list[1] and list[1].loss or 0
     for _, row in ipairs(list) do row.loss = math.max(0, row.loss - math.min(0, first)) end
-    return list, lists.style
-end
-
-local function lists(class, spec, faction, phase)
-    local found = tree(class, spec)
-    return found and found[faction] and found[faction][PHASES[phase] or phase]
+    return list, data.style
 end
 
 -- Enchants measured in the simulated outfit: { { key = key of Data/Enchants.lua, loss = percent }, ... }, best first.
@@ -144,7 +160,7 @@ function Sim.Index(faction, player)
     if not GP.SimRanks then return {} end
     local professions = Sim.Professions()
     local goals = GP.settings and (GP.settings.tankGoal or "") .. (GP.settings.healGoal or "") or ""
-    local key = faction .. ":" .. (player and player.class or "") .. ":" .. Sim.ProfessionKey(professions) .. ":" .. goals
+    local key = faction .. ":" .. (player and player.class or "") .. ":" .. Sim.ProfessionKey(professions) .. ":" .. goals .. tostring(Sim.Pvp())
     if index and indexKey == key then return index end
     index, indexKey = {}, key
     for number, profile in ipairs(GP.BiSData.profiles) do

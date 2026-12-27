@@ -16,7 +16,8 @@ for key, spec in SPECS.items():
             for suffix in kinds:
                 path = folder / f"{key}_{phase}_{faction}{suffix}.json"
                 if not path.exists():
-                    missing.append(path.stem)
+                    if not spec.get("slow"):  # those are calculated by hand
+                        missing.append(path.stem)
                     continue
                 data = json.loads(path.read_text())
                 best = values[suffix] = max(data[config]["dps"] for config in spec["weapons"])

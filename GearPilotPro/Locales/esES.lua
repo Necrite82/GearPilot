@@ -369,6 +369,7 @@ GP.locales[locale] = {
     ["Threat"] = "Amenaza",
     ["Long fights"] = "Combates largos",
     ["Short fights"] = "Combates cortos",
+    ["PvP items"] = "Objetos JcJ", ["With"] = "Con", ["Without"] = "Sin", ["PvP reward"] = "Recompensa JcJ",
     ["Consumables"] = "Consumibles",
     ["Flask"] = "Frasco",
     ["Elixirs"] = "Elixires",

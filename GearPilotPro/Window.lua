@@ -368,6 +368,8 @@ local function setSetting(path, value)
     else
         s[path] = value
     end
+    -- the ranks in the tooltips follow the chosen list
+    if path == "tankGoal" or path == "healGoal" or path == "pvpItems" then GP.TooltipChanged() end
 end
 -- 3.0 window ------------------------------------------------------------------------------------------------------
 -- Four areas as tabs below the window (and Endgame once its first access quest opens), the pages of an area as
@@ -763,6 +765,16 @@ segmentPill({ "bis" }, "List", 96, { { "survival", "Survival" }, { "threat", "Th
 end
 segmentPill({ "bis" }, "List", 96, { { "long", "Long fights" }, { "short", "Short fights" } }, "healGoal", "long").when = function()
     return select(2, bisGoals()) == "heal"
+end
+-- the simulated lists with or without what only PvP brings
+local pvpPill = segmentPill({ "bis" }, "PvP items", 76, { { "with", "With" }, { "without", "Without" } }, "pvpItems", "with")
+pvpPill.always = true
+pvpPill.when = function()
+    if Bis.Plan(Bis.Group()).phase == "now" or not (GP.Sim and GP.Sim.HasPvp()) then return false end
+    local player = GP.Player()
+    local profile = GP.Profiles.Groups(player)[Bis.Group()]
+    if not profile and Bis.Group() == GP.Profiles.ActiveGroup() then profile = GP.Profiles.Active(player) end
+    return profile ~= nil and GP.Sim.Has(player.class, profile.bisSpec, player.faction)
 end
 -- the talents the list of this tree was simulated with, and a link to Wowhead's talent calculator
 local function bisTalents()
@@ -2073,6 +2085,7 @@ function U.BisSourceNotes(item)
         end
     end
     if #sources>3 then lines[#lines+1]=(L("+%d more sources in the item details")):format(#sources-3) end
+    if #lines==0 and GP.Sim and GP.Sim.PvpItem(item.id) then lines[1]=L("PvP reward") end
     if #lines==0 then lines[1]=GP.Sources.Database() and L("No known source yet.") or L("ForeverDB missing") end
     return lines
 end
@@ -2158,7 +2171,9 @@ local function showSources(id, item, bis)
         sourceLine2("auction", L("Auction house") .. " · " .. money(price), age and (age == 0 and L("today") or (L("%d d ago"):format(age))) or L("last scan"),
             GP.AuctionHouseOpen() and L("Search") or nil, GP.AuctionHouseOpen() and function() GP.SearchAuction({ item and item.name or "" }) end or nil)
     end
-    if #sources == 0 and not price then
+    if #sources == 0 and GP.Sim and GP.Sim.PvpItem(id) then
+        detailLine("GameFontHighlightSmall", L("PvP reward"), C.muted)
+    elseif #sources == 0 and not price then
         detailLine("GameFontDisableSmall", GP.Sources.Database() and L("No known source yet.") or L("ForeverDB missing"), C.muted)
     end
 end
@@ -3216,6 +3231,7 @@ function U.BisRows(player, activeProfile, high, equipped)
         data.item=pick and pick.item
         data.entry=pick and pick.entry
         data.sourceText=sourceShort(data.entry and data.entry.row)..raidOpensText(data.entry and data.entry.row)
+        if not data.entry and data.item and GP.Sim and GP.Sim.PvpItem(data.item.id) then data.sourceText=L("PvP reward") end
         data.result=data.item and profile and outfit~="unseen" and P.Compare(data.item,gear,profile,player.class,now and player.level or 60,slot)
         if data.item and profile then data.fitIssue=P.FitIssue(data.item,profile,player.class,level) end
         data.worn=gear[slot]

@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import specs
-from pvp import pvp_items
+from pvp import old_rank_gear, pvp_items
 from specs import SPECS, CLASS_RULES, load
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bis"))
@@ -61,7 +61,7 @@ CLASS_ID = {"WARRIOR": 1, "PALADIN": 2, "HUNTER": 3, "ROGUE": 4, "PRIEST": 5, "S
 
 db = json.load(open(HERE / "db.json", encoding="utf-8"))
 items = {i["id"]: i for i in db["items"]}
-LEFT_OUT = set() if args.pvp else pvp_items(db["items"])
+LEFT_OUT = old_rank_gear(db["items"]) if args.pvp else pvp_items(db["items"])
 GATES = {int(k): v for k, v in json.load(open(HERE / "gates.json")).items()}
 # "The Barrow Deeps" in the data, "barrow deeps" in GearPilot's list
 zones = {z["id"]: re.sub(r"^the ", "", z["name"].lower()) for z in db["zones"]}
@@ -366,7 +366,7 @@ def measure(pool, pick, outfit, total, config):
 
 
 def compare(result):
-    """The simulator's own outfits. In a list without PvP items the found outfit's item takes their place."""
+    """The simulator's own outfits. The found outfit's item takes the place of what this list leaves out."""
     own = max((result[config] for config in spec["weapons"]), key=lambda found: found["dps"])["outfit"]
     return {name: sim([own[n] if i in LEFT_OUT else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
 
@@ -521,12 +521,19 @@ def refresh(pool, result):
         if config not in result:
             continue
         before = result[config]["dps"]
-        # items the new data no longer has, or only PvP brings, leave their place empty, the swaps fill it
+        # items the new data no longer has, or this list leaves out, leave their place empty, the swaps fill it
         outfit = [i if i in items and i not in LEFT_OUT else 0 for i in result[config]["outfit"]]
         changed = outfit != result[config]["outfit"]
         outfit, total = climb(pool, free, outfit, config, 4 if changed else 2)
         if changed or args.pvp:  # other pieces to choose from: their set bonuses need more than one swap
             outfit, total = with_sets(pool, free, outfit, total, config)
+        # the simulator's own outfit can be ahead by now: then go on from there
+        for start in presets.values():
+            start = [outfit[n] if i in LEFT_OUT or i in GATES else i for n, i in enumerate(start)]
+            if fits(start, config) and legal(start) and all(not i or i in options(free, n, config) for n, i in enumerate(start)) \
+                    and sim(start, 15000) > total * 1.0004:
+                outfit, total = climb(pool, free, start, config)
+                outfit, total = with_sets(pool, free, outfit, total, config)
         outfit, total, table = polish(pool, pick, free, outfit, total, config)
         result[config] = {"dps": total, "outfit": outfit, "table": table}
         print(config, f"{before:.1f} -> {total:.1f}", flush=True)

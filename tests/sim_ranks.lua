@@ -107,6 +107,27 @@ assert(select(2, Sim.Goals("PRIEST", "Holy")) == "heal" and Sim.Goal("PRIEST", "
 GP.settings.healGoal = "short"
 assert(Sim.Has("PRIEST", "Holy", "Alliance") and not Sim.Has("PRIEST", "Holy", "Horde"), "a list missing for one faction")
 assert(not Sim.Goals("SHAMAN", "Enhancement") and not Sim.Goal("SHAMAN", "Enhancement"), "one list for damage dealers")
+
+-- With what only PvP brings until switched off; a list PvP items change nothing in exists once
+GP.SimRanks = { date = "x", version = "v", gates = {}, pvp = { [712] = true }, trees = { ["SHAMAN:Enhancement"] = { Horde = {
+    pre = { style = { two = 0 }, [1] = { 711, 0 }, enchants = { [1] = { 1101, 0 } } },
+    prePvp = { style = { two = -1 }, [1] = { 712, 0, 711, -2 }, enchants = { [1] = { 1201, 0 } } },
+    raid = { [1] = { 713, 0 } },
+} } } }
+local wide = { class = "SHAMAN", faction = "Horde" }
+GP.settings = {}
+local with, style = Sim.Slot("SHAMAN", "Enhancement", "Horde", "preraid", 1, {})
+assert(Sim.HasPvp() and Sim.Pvp() and with[1].id == 712 and with[2].loss == 2 and style.two == -1, "PvP items count by default")
+assert(Sim.Slot("SHAMAN", "Enhancement", "Horde", "raid", 1, {})[1].id == 713, "one list for both")
+assert(Sim.Enchants("SHAMAN", "Enhancement", "Horde", "preraid", 1)[1].key == 1201 and Sim.Index("Horde", wide)[712])
+GP.settings.pvpItems = "without"
+with, style = Sim.Slot("SHAMAN", "Enhancement", "Horde", "preraid", 1, {})
+assert(not Sim.Pvp() and with[1].id == 711 and #with == 1 and style.two == 0, "switched off")
+assert(Sim.Enchants("SHAMAN", "Enhancement", "Horde", "preraid", 1)[1].key == 1101, "the enchants follow")
+assert(not Sim.Index("Horde", wide)[712] and Sim.Index("Horde", wide)[711], "and so do the tooltips")
+assert(Sim.PvpItem(712) and not Sim.PvpItem(711))
+GP.SimRanks.pvp = nil
+assert(not Sim.HasPvp() and not Sim.PvpItem(712), "data without PvP lists")
 GP.SimRanks, GP.settings = real, nil
 
 -- The talents behind a list, and the link to Wowhead's talent calculator
