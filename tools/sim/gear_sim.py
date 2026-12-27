@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -368,7 +369,17 @@ def measure(pool, pick, outfit, total, config):
 def compare(result):
     """The simulator's own outfits. The found outfit's item takes the place of what this list leaves out."""
     own = max((result[config] for config in spec["weapons"]), key=lambda found: found["dps"])["outfit"]
-    return {name: sim([own[n] if i in LEFT_OUT else i for n, i in enumerate(outfit)], 15000) for name, outfit in presets.items()}
+    return {name: sim(ours_for_left_out(outfit, own), 15000) for name, outfit in presets.items()}
+
+
+def ours_for_left_out(preset, own):
+    """A preset as this list may have it: no profession items, rare world drops or items of a later phase. Whatever the
+    weights are, candidates() keeps the preset's items that are allowed."""
+    allowed = {i for ids in candidates(defaultdict(lambda: 1)).values() for i in ids if i not in GATES}
+    outfit = [i if not i or i in allowed else own[n] for n, i in enumerate(preset)]
+    if [i in allowed for i in preset[14:16] if i] != [True] * sum(map(bool, preset[14:16])):
+        outfit[14:16] = own[14:16]  # weapons only fit as a pair
+    return outfit if legal(outfit) else own
 
 
 import enchants as enchant_data  # noqa: E402  (tools/bis)
@@ -529,9 +540,8 @@ def refresh(pool, result):
             outfit, total = with_sets(pool, free, outfit, total, config)
         # the simulator's own outfit can be ahead by now: then go on from there
         for start in presets.values():
-            start = [outfit[n] if i in LEFT_OUT or i in GATES else i for n, i in enumerate(start)]
-            if fits(start, config) and legal(start) and all(not i or i in options(free, n, config) for n, i in enumerate(start)) \
-                    and sim(start, 15000) > total * 1.0004:
+            start = ours_for_left_out(start, outfit)
+            if fits(start, config) and sim(start, 15000) > total * 1.0004:
                 outfit, total = climb(pool, free, start, config)
                 outfit, total = with_sets(pool, free, outfit, total, config)
         outfit, total, table = polish(pool, pick, free, outfit, total, config)
