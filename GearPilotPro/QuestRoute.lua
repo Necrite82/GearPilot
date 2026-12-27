@@ -23,8 +23,26 @@ end
 QR.Distance = distance
 
 -- World spot of a ForeverDB reference ("c123" creature, "o45" object): the spawn nearest to near.
+local mapSpawns, mapDB = {}, nil
+local function spawnsOf(db, ref)
+    if type(ref) ~= "string" then return nil end
+    local spawns = db.spw and db.spw[ref]
+    if spawns and spawns[1] and type(spawns[1][2]) == "number" then return spawns end
+    -- only known as a point on a zone map: the game turns it into a world position
+    if mapDB ~= db then mapSpawns, mapDB = {}, db end
+    if mapSpawns[ref] then return mapSpawns[ref] end
+    local list = {}
+    for uiMap, xy in pairs(db.spm and db.spm[ref] or {}) do
+        if type(xy) == "table" and type(xy[1]) == "number" and type(xy[2]) == "number" then
+            local map, x, y = GP.Sources.WorldPoint({ world = false, map = uiMap, x = xy[1] / 1000, y = xy[2] / 1000 })
+            if map and x and y then list[#list + 1] = { map, x, y } end
+        end
+    end
+    if #list > 0 then mapSpawns[ref] = list end
+    return list
+end
 local function spot(db, ref, near)
-    local spawns = type(ref) == "string" and db.spw and db.spw[ref]
+    local spawns = spawnsOf(db, ref)
     local best, bestDistance
     for _, s in ipairs(spawns or {}) do
         if type(s[2]) == "number" then
@@ -163,6 +181,8 @@ local function available(db, id, ctx)
     -- and quests for a reputation or a profession you do not have.
     local flag = db.qflag and db.qflag[id]
     if type(flag) == "string" and flag:find("e", 1, true) then return false end
+    -- Repeatable turn-ins never count as done and would stay in the route for good.
+    if type(flag) == "string" and flag:find("p", 1, true) and not (ctx.picked and ctx.picked[id]) then return false end
     if S.QuestGone and S.QuestGone(db, id, S.AttIndex and S.AttIndex(GP.DungeonData)) then return false end
     if type(detail[6]) == "number" and (ctx.done(detail[6]) or ctx.active(detail[6])) then return false end
     local standing, skill = detail[19], detail[14]
@@ -401,14 +421,16 @@ function QR.Plan(db, ctx)
         -- My route: only the quests you picked (and the follow-ups of picked quests you have done).
         local byID = {}
         for _, q in ipairs(usable) do byID[q.id] = q end
+        local followUps = {}
         for id in pairs(ctx.mine) do
             if ctx.done(id) then
                 for _, child in ipairs(QR.children and QR.children[id] or {}) do
                     -- not the ones you took out yourself
-                    if byID[child] and not (ctx.dropped and ctx.dropped[child]) then ctx.mine[child] = true end
+                    if byID[child] and not (ctx.dropped and ctx.dropped[child]) then followUps[#followUps + 1] = child end
                 end
             end
         end
+        for _, child in ipairs(followUps) do ctx.mine[child] = true end
         local quests, xp = {}, 0
         for _, q in ipairs(usable) do
             if ctx.mine[q.id] then quests[#quests + 1] = q; xp = xp + q.xp end
@@ -487,7 +509,7 @@ local function rewardsOf()
     local rows = GP.Sources.Rows(player.class, player.faction, GP.settings.minChance, player.raceBit) or {}
     local byQuest = {}
     for _, row in ipairs(rows) do
-        if row.source == "Quests" then
+        if row.source == "Quests" and not row.gone and not GP.Sources.Excluded(row) then
             byQuest[row.sourceID] = byQuest[row.sourceID] or {}
             table.insert(byQuest[row.sourceID], row)
         end
@@ -517,7 +539,7 @@ end
 
 -- The current plan (cached until something changes).
 function QR.Current()
-    local db = ForeverDB
+    local db = GP.Sources.Database()
     if not db then return nil end
     local s = GP.settings
     local profileKey = GP.Planner.Signature(GP.ActiveProfile())
@@ -729,6 +751,31 @@ function QR.ZoneChoices(db, plan)
     return choices
 end
 
+-- Which objective of the quest a target is, by its kind and place in ForeverDB's list: the names in the quest log
+-- are in your language, ForeverDB's are English.
+local function objectiveByKind(t, list)
+    local detail = ForeverDB and ForeverDB.qx and ForeverDB.qx[t.quest.id]
+    if type(detail) ~= "table" then return nil end
+    local kind, field, target = "monster", 8, t.npc
+    if t.item then kind, field, target = "item", 10, t.item
+    elseif not t.npc then
+        kind, field, target = "object", 9, type(t.ref) == "string" and tonumber(t.ref:match("^o(%d+)$"))
+    end
+    local targets = type(detail[field]) == "table" and detail[field] or {}
+    local same, finished = {}, 0
+    for _, o in ipairs(list) do
+        if o.type == kind then
+            same[#same + 1] = o
+            if o.finished then finished = finished + 1 end
+        end
+    end
+    if #same == 0 then return nil end
+    if finished == 0 or finished == #same then return same[1] end
+    if #same ~= #targets then return nil end
+    for i, id in ipairs(targets) do if id == target then return same[i] end end
+    return nil
+end
+
 -- A task is done when its quest moved past it.
 -- Progress of an objective from your quest log: true/false when an objective of the quest names this target,
 -- nil when the quest is not in your log or no objective matches. Proximity is displayed separately.
@@ -738,11 +785,14 @@ function QR.ObjectiveState(t)
     if t.item and GP.ItemData then names[#names + 1] = GP.ItemData(t.item).name end
     if t.npc and GP.Names then names[#names + 1] = GP.Names.Get(t.npc) end
     names[#names + 1] = t.label
-    for _, o in ipairs(GP.QuestInfo.Objectives(t.quest.id)) do
+    local list = GP.QuestInfo.Objectives(t.quest.id)
+    for _, o in ipairs(list) do
         for _, name in ipairs(names) do
             if type(name) == "string" and name ~= "" and o.text:find(name, 1, true) then return o.finished == true, o end
         end
     end
+    local match = objectiveByKind(t, list)
+    if match then return match.finished == true, match end
     return nil
 end
 
@@ -774,6 +824,14 @@ end
 function QR.MapPoint(t)
     if not t.p then return nil end
     return GP.Sources.MapPoint({ world = true, map = t.p[1], x = t.p[2], y = t.p[3] })
+end
+
+-- Steps inside a dungeon have no point on the map: its entrance is the way there.
+function QR.DungeonDoor(t)
+    local db = ForeverDB
+    local dungeon = db and db.dng and db.dng[t.quest.zone]
+    if not (dungeon and dungeon[1]) then return nil end
+    return GP.Sources.MapPoint(GP.Sources.Entrance(db, dungeon[1]))
 end
 
 -- Zone name in your language: the game's name of the area, ForeverDB's English one as fallback.
@@ -947,7 +1005,14 @@ function QR.Follow(on, force, preferredKey)
     QR.current, QR.currentKey = t, key
     if GP.Tracker and GP.Tracker.Refresh then GP.Tracker.Refresh() end
     if not changed then return end
+    -- the route leads now: an older quest chain must not take the waypoint back
+    GP.Route.queue = nil
     local uiMap, x, y = QR.MapPoint(t)
+    if not (uiMap and x) then uiMap, x, y = QR.DungeonDoor(t) end
+    if not (uiMap and x) and QR.ownWaypoint then
+        if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+        QR.ownWaypoint = false
+    end
     if uiMap and x and C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(uiMap) then
         C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(uiMap, x, y))
         QR.ownWaypoint = true

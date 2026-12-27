@@ -173,6 +173,8 @@ function Planner.HeavyArmor(item, class)
 end
 
 function Planner.CanUse(item, class, level)
+    -- goggles and the like: only with the profession, also when they lie in your bags already
+    if item.id and GP.Sim and GP.Sim.Wearable and not GP.Sim.Wearable(item.id) then return false end
     if item.classes and GP.Stats and GP.Stats.ClassListed and not GP.Stats.ClassListed(item.classes, class) then return false end
     if item.classID == 4 then
         local sub = item.subclassID
@@ -218,8 +220,8 @@ function Planner.Weight(profile, key)
     local weight = profile and profile[key]
     if weight == nil and profile and key:sub(1, 7) == "SCHOOL_" then weight = profile.SCHOOL end
     if weight == nil and profile and key == "SPELL_DAMAGE" and not profile.HEAL then weight = profile.SP end
-    -- attack power of animal forms: for druids in the feral tree only
-    if weight == nil and profile and key == "FORM_AP" and profile.bisSpec == "Feral Combat" then weight = profile.AP end
+    -- attack power of animal forms: for cats and bears only
+    if weight == nil and profile and key == "FORM_AP" and (profile.bisSpec == "Feral Combat" or profile.bisSpec == "Guardian") then weight = profile.AP end
     return type(weight) == "number" and weight or nil
 end
 

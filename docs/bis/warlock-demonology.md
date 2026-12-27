@@ -48,7 +48,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.7 %) |
 | Main hand: poison or stone | **Major Firestone** | Greater Firestone (-0.2 %), Major Spellstone (-1.1 %), Greater Spellstone (-1.2 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-0.9 %), Combat Mana Potion (-0.9 %), Restored Mana Potion (-1.8 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.4 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -95,7 +95,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.7 %) |
 | Main hand: poison or stone | **Major Firestone** | Greater Firestone (-0.2 %), Major Spellstone (-1.1 %), Greater Spellstone (-1.2 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-0.9 %), Combat Mana Potion (-0.9 %), Restored Mana Potion (-1.8 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.3 %), EZ-Thro Grenade (-0.4 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ## With raids
@@ -144,7 +144,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.6 %) |
 | Main hand: poison or stone | **Major Firestone** | Greater Firestone (-0.2 %), Major Spellstone (-1.1 %), Greater Spellstone (-1.1 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-0.9 %), Combat Mana Potion (-0.9 %), Restored Mana Potion (-1.6 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -191,5 +191,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Lesser Mana Oil (-1.6 %) |
 | Main hand: poison or stone | **Major Firestone** | Greater Firestone (-0.2 %), Major Spellstone (-1.1 %), Greater Spellstone (-1.1 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (-0.9 %), Combat Mana Potion (-0.9 %), Restored Mana Potion (-1.6 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (-0.2 %), EZ-Thro Grenade (-0.4 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |

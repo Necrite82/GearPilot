@@ -50,16 +50,15 @@ local function count(id)
 end
 E.Count = count
 
-local function classOf(set)
+-- true or false when the game names the classes of a piece, else the class the set is known for
+local function forClass(set, class)
     for _, id in ipairs(set.items) do
         local item = GP.ItemData and GP.ItemData(id)
         if item and item.classes then
-            for _, cls in ipairs({ "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }) do
-                if GP.Stats.ClassListed(item.classes, cls) then return cls end
-            end
+            return GP.Stats.ClassListed(item.classes, class) == true
         end
     end
-    return setClass[set.name]
+    return setClass[set.name] == class
 end
 
 -- Name of a set in the game's language when the client knows it.
@@ -77,7 +76,7 @@ function E.Sets(tier, class)
     local out = {}
     local data = GP.ItemSetData
     for id, set in pairs(data and data.sets or {}) do
-        if set.tier == tier and classOf(set) == class then
+        if set.tier == tier and forClass(set, class) then
             local owned = 0
             for _, item in ipairs(set.items) do if count(item) > 0 then owned = owned + 1 end end
             out[#out + 1] = { id = id, name = set.name, tier = tier, items = set.items, bonuses = set.bonuses, owned = owned }
@@ -101,7 +100,7 @@ function E.Set2Chain(player)
     local id = E.SET2_FINAL[player.class] and E.SET2_FINAL[player.class][player.faction]
     if not (id and ForeverDB and ForeverDB.quest and ForeverDB.quest[id]) then return nil end
     local chain = GP.Route.Chain(id)
-    local done, nextIndex = GP.Planner.ChainStatus(chain)
+    local nextIndex, done = GP.Route.NextNeeded(chain)
     return { id = id, chain = chain, done = done, total = #chain, complete = GP.Sources.QuestDone(id),
         next = nextIndex and chain[nextIndex] or nil }
 end
@@ -157,13 +156,24 @@ function E.Tokens(raid)
 end
 
 -- Text of a set bonus as the game has it; nil while the spell is loading.
+local waiting = {}
 function E.BonusText(spellID)
     local text
     if C_Spell and C_Spell.GetSpellDescription then text = C_Spell.GetSpellDescription(spellID)
     elseif GetSpellDescription then text = GetSpellDescription(spellID) end
-    if (not text or text == "") and C_Spell and C_Spell.RequestLoadSpellData then pcall(C_Spell.RequestLoadSpellData, spellID) end
+    if (not text or text == "") and C_Spell and C_Spell.RequestLoadSpellData then
+        waiting[spellID] = true
+        pcall(C_Spell.RequestLoadSpellData, spellID)
+    end
     return text ~= "" and text or nil
 end
+local spells = CreateFrame("Frame")
+spells:RegisterEvent("SPELL_DATA_LOAD_RESULT")
+spells:SetScript("OnEvent", function(_, _, spellID, success)
+    if not waiting[spellID] then return end
+    waiting[spellID] = nil
+    if success and GP.ScheduleRefresh then GP.ScheduleRefresh(1) end
+end)
 
 -- Taldramir, the Whispering Wood: announced healer legendary. Only what Blizzard said is shown; the quest line
 -- comes in an update once it is in the game.

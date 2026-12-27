@@ -69,7 +69,8 @@ function Bis.Rankings(group,profile,player,high)
     local rows=GP.Sources.Rows(player.class,player.faction,GP.settings.minChance,player.raceBit)
     local cp=GP.CraftPilot()
     local catalog=cp and cp.CatalogData
-    local key=table.concat({target,P.Signature(profile),player.level,maxLevel,GP.Sim and GP.Sim.ProfessionKey() or ""},":")
+    local key=table.concat({target,P.Signature(profile),player.level,maxLevel,GP.Sim and GP.Sim.ProfessionKey() or "",
+        GP.Sim and GP.Sim.Goal(player.class,profile.bisSpec) or ""},":")
     local found=cache[group]
     if found and not found.loading and found.key==key and found.rows==rows and found.catalog==catalog then
         return found.ranks,found.items,false
@@ -157,7 +158,8 @@ function Bis.SetTarget(group,slot,ref,player,known)
     return true
 end
 
-function Bis.Targets(group,ranks,known,profile)
+-- worn: your gear, so that a ring or trinket you already have keeps the slot it sits in.
+function Bis.Targets(group,ranks,known,profile,worn)
     local targets={}
     for slot,ref in pairs(Bis.Plan(group).goals) do
         if P.slotNames[slot] then targets[slot]=manualPick(slot,ref,known,profile) end
@@ -182,13 +184,27 @@ function Bis.Targets(group,ranks,known,profile)
             end
         end
     end
+    for _,left in ipairs({11,13}) do
+        local right=left+1
+        local a,b=targets[left],targets[right]
+        if worn and a and b and not a.manual and not b.manual then
+            local first,second=worn[left] and worn[left].id,worn[right] and worn[right].id
+            local kept=(a.item.id==first and 1 or 0)+(b.item.id==second and 1 or 0)
+            local swapped=(b.item.id==first and 1 or 0)+(a.item.id==second and 1 or 0)
+            if swapped>kept then targets[left],targets[right]=b,a end
+        end
+    end
     return targets
 end
 
 function Bis.Status(target,worn,ranks,slot)
-    local best=ranks[slot] and ranks[slot][1]
     if target and worn and worn.id and target.item.id==worn.id then
-        if best and best.item.id==worn.id then return "BIS equipped" end
+        -- the two best rings and trinkets count in either slot
+        local pair=(slot==11 or slot==13) and slot+1 or (slot==12 or slot==14) and slot-1 or slot
+        for _,place in ipairs({slot,pair}) do
+            local best=ranks[place] and ranks[place][1]
+            if best and best.item.id==worn.id then return "BIS equipped" end
+        end
         return "Target equipped"
     end
     if target and target.manual then return "Own target" end

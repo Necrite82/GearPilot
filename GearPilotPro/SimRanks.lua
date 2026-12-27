@@ -11,7 +11,7 @@ local GOALS = { tank = { "survival", "threat" }, heal = { "long", "short" } }
 
 function Sim.Goals(class, spec)
     local trees = GP.SimRanks and GP.SimRanks.trees
-    if not (trees and class and spec) then return nil end
+    if not (trees and type(class) == "string" and type(spec) == "string") then return nil end
     for kind, goals in pairs(GOALS) do
         local base = class .. ":" .. spec .. ":"
         if trees[base .. goals[1]] or trees[base .. goals[2]] then return goals, kind end
@@ -27,7 +27,7 @@ end
 
 local function tree(class, spec)
     local trees = GP.SimRanks and GP.SimRanks.trees
-    if not (trees and class and spec) then return nil end
+    if not (trees and type(class) == "string" and type(spec) == "string") then return nil end
     local goal = Sim.Goal(class, spec)
     return trees[class .. ":" .. spec .. (goal and ":" .. goal or "")]
 end
@@ -62,6 +62,24 @@ function Sim.Allowed(id, professions)
     if not gate then return true end
     local rank = (professions or Sim.Professions())[gate[2]]
     return rank ~= nil and (gate[1] ~= "wear" or rank >= gate[3])
+end
+
+-- What only a profession can put on, whoever made it. Then the skill line and rank it takes.
+function Sim.Wearable(id, professions)
+    local gate = GP.SimRanks and GP.SimRanks.gates[id]
+    if not gate or gate[1] ~= "wear" then return true end
+    return Sim.Allowed(id, professions), gate[2], gate[3]
+end
+local SKILL_NAMES = { [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting" }
+function Sim.NeedText(id)
+    local allowed, line, rank = Sim.Wearable(id)
+    if allowed then return nil end
+    local name
+    if C_TradeSkillUI and C_TradeSkillUI.GetTradeSkillDisplayName then
+        local ok, text = pcall(C_TradeSkillUI.GetTradeSkillDisplayName, line)
+        name = ok and type(text) == "string" and text ~= "" and text or nil
+    end
+    return GP.L("needs %s"):format((name or GP.L(SKILL_NAMES[line] or "Profession")) .. ((rank or 0) > 0 and " " .. rank or ""))
 end
 
 -- { {id, loss}, ... } best first for one slot, without what the character cannot use. Phase "preraid" or "raid".
@@ -103,10 +121,18 @@ Sim.CONSUMABLE_KINDS = { "flask", "elixirs", "food", "extras", "mainHand", "main
 function Sim.Consumables(class, spec, faction, phase)
     local data = lists(class, spec, faction, phase)
     if not (data and data.consumables) then return nil end
-    local out = {}
+    local out, professions = {}, Sim.Professions()
     for kind, flat in pairs(data.consumables) do
-        out[kind] = {}
-        for i = 1, #flat, 2 do out[kind][#out[kind] + 1] = { id = flat[i], change = flat[i + 1] } end
+        local rows = {}
+        for i = 1, #flat, 2 do
+            -- dynamite and the like only for those who can throw it
+            if Sim.Wearable(flat[i], professions) then rows[#rows + 1] = { id = flat[i], change = flat[i + 1] } end
+        end
+        if rows[1] and kind ~= "elixirs" and kind ~= "extras" then
+            local best = rows[1].change
+            for _, row in ipairs(rows) do row.change = row.change - best end
+        end
+        if rows[1] then out[kind] = rows end
     end
     return out
 end

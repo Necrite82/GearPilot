@@ -74,22 +74,37 @@ function A.Simulated(slot, profile)
     return GP.Sim.Enchants(player.class, profile.bisSpec, player.faction, phase, source)
 end
 
+-- Those of them that go onto this item: the outfit may hold a two-hander where you wear a one-hander.
+function A.Fitting(slot, item, profile)
+    local wanted, list, seen = {}, {}, {}
+    for _, kind in ipairs(A.Kinds(slot, item)) do wanted[kind] = true end
+    for _, row in ipairs(A.Simulated(slot, profile) or {}) do
+        local entry = GP.Enchants and GP.Enchants.list[row.key]
+        local fits = false
+        for _, kind in ipairs(entry and entry.slots or {}) do fits = fits or wanted[kind] == true end
+        if fits and not seen[entry.effect] then
+            seen[entry.effect] = true
+            list[#list + 1] = { key = row.key, entry = entry, loss = row.loss, simulated = true }
+        end
+    end
+    local first = list[1] and list[1].loss or 0
+    for _, row in ipairs(list) do
+        row.loss = row.loss - first
+        row.score = 100 - row.loss
+    end
+    return list
+end
+
 -- Best first, one line per enchant name, at most "limit".
 function A.Ranked(slot, item, profile, limit)
     local data = GP.Enchants and GP.Enchants.list
     if not data or not item then return {} end
     local wanted = {}
     for _, kind in ipairs(A.Kinds(slot, item)) do wanted[kind] = true end
-    local simulated = A.Simulated(slot, profile)
-    if simulated then
-        local list = {}
-        for _, row in ipairs(simulated) do
-            local entry = data[row.key]
-            if entry and #list < (limit or 3) then
-                list[#list + 1] = { key = row.key, entry = entry, score = 100 - row.loss, loss = row.loss, simulated = true }
-            end
-        end
-        if list[1] then return list end
+    local simulated = A.Fitting(slot, item, profile)
+    if simulated[1] then
+        while #simulated > (limit or 3) do table.remove(simulated) end
+        return simulated
     end
     local list = {}
     for key, entry in pairs(data) do
@@ -151,9 +166,8 @@ function A.Slot(slot, item, profile)
             if best.simulated then
                 -- the worn one counts as fitting when it is in the list and close to the best
                 current = -1
-                for _, row in ipairs(A.Simulated(slot, profile) or {}) do
-                    local entry = GP.Enchants.list[row.key]
-                    if entry and entry.effect == effect then current = 100 - row.loss end
+                for _, row in ipairs(A.Fitting(slot, item, profile)) do
+                    if row.entry.effect == effect then current = row.score end
                 end
                 state = current >= best.score - GP.Sim.CLOSE and "best" or "better"
             else

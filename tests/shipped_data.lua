@@ -27,7 +27,8 @@ local groups, total = {}, 0
 for key, entry in pairs(GP.Enchants.list) do
     total = total + 1
     assert(entry.name ~= "" and entry.effect > 0 and #entry.slots > 0, "enchant " .. key)
-    assert(next(entry.stats) or entry.damage > 0, entry.name .. " does something")
+    -- weapon procs have no plain stats: only the simulator can rank them
+    assert(next(entry.stats) or entry.damage > 0 or entry.slots[1] == "WEAPON" or entry.slots[1] == "2HWEAPON", entry.name .. " does something")
     for _, slot in ipairs(entry.slots) do groups[slot] = (groups[slot] or 0) + 1 end
 end
 assert(total >= 100, "only " .. total .. " enchants")

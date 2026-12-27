@@ -46,7 +46,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.2 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.9 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |
 
 ### Alliance
 
@@ -90,7 +90,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.2 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.9 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |
 
 ## With raids
 
@@ -136,7 +136,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.2 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.9 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |
 
 ### Alliance
 
@@ -180,4 +180,4 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | More buffs | **Juju Power** (+1.9 %)<br>**Juju Might** (+1.2 %) | Scroll of Strength IV (+1.1 %), Scroll of Agility IV (+0.9 %) |
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Mana or rage potion | **Mighty Rage Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), EZ-Thro Grenade (-0.1 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), EZ-Thro Grenade (-0.1 %) |

@@ -76,6 +76,7 @@ local function build()
         P.SetCustom(weights)
         GP.settings.autoProfile = false
         GP.settings.profile = "custom"
+        GP.TooltipChanged()
         f:Hide()
         GP.Render()
     end))

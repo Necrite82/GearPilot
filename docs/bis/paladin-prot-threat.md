@@ -49,7 +49,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Elemental Sharpening Stone (-0.6 %) |
 | Mana or rage potion | **Major Rejuvenation Potion** | Lily Root (-0.1 %) |
 | Defensive potion | **Major Rejuvenation Potion** | Lily Root (-0.1 %), Major Healing Potion (-0.2 %), Restored Healing Potion (-0.2 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (-0.4 %), SAF-T Clever Dynamite (-0.4 %), EZ-Thro Grenade (-0.6 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (-0.4 %), SAF-T Clever Dynamite (-0.4 %), EZ-Thro Grenade (-0.6 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same), Razorlash Root (-0.1 %), Tea with Sugar (-0.2 %), Night Dragon's Breath (-0.5 %) |
 
 ### Alliance
@@ -97,7 +97,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Elemental Sharpening Stone (-0.6 %) |
 | Mana or rage potion | **Major Rejuvenation Potion** | Lily Root (-0.1 %) |
 | Defensive potion | **Major Rejuvenation Potion** | Lily Root (-0.1 %), Major Healing Potion (-0.1 %), Restored Healing Potion (-0.2 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (-0.4 %), SAF-T Clever Dynamite (-0.4 %), EZ-Thro Grenade (-0.6 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (-0.4 %), SAF-T Clever Dynamite (-0.4 %), EZ-Thro Grenade (-0.6 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same), Tea with Sugar (-0.1 %), Razorlash Root (-0.2 %), Night Dragon's Breath (-0.4 %) |
 
 ## With raids
@@ -147,7 +147,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Elemental Sharpening Stone (-0.6 %) |
 | Mana or rage potion | **Major Rejuvenation Potion** | Lily Root (same) |
 | Defensive potion | **Major Rejuvenation Potion** | Lily Root (same), Restored Healing Potion (-0.1 %), Major Healing Potion (-0.2 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (-0.4 %), SAF-T Clever Dynamite (-0.4 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (-0.4 %), SAF-T Clever Dynamite (-0.4 %) |
 | Rune or healthstone | **Tea with Sugar** | Razorlash Root (same), Major Healthstone (-0.2 %), Major Healthstone (-0.2 %), Major Healthstone (-0.2 %) |
 
 ### Alliance
@@ -195,5 +195,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Wizard Oil** | Elemental Sharpening Stone (-0.6 %) |
 | Mana or rage potion | **Major Rejuvenation Potion** | Lily Root (same) |
 | Defensive potion | **Major Rejuvenation Potion** | Lily Root (same), Restored Healing Potion (-0.1 %), Major Healing Potion (-0.2 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (-0.4 %), SAF-T Clever Dynamite (-0.4 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (-0.4 %), SAF-T Clever Dynamite (-0.4 %) |
 | Rune or healthstone | **Tea with Sugar** | Razorlash Root (same), Major Healthstone (-0.2 %), Major Healthstone (-0.2 %), Major Healthstone (-0.2 %) |

@@ -12,6 +12,9 @@ Skills.names = {
     [10] = { "Staves", "Stäbe" }, [13] = { "Fist Weapons", "Faustwaffen" }, [15] = { "Daggers", "Dolche" },
     [16] = { "Thrown", "Wurfwaffen" }, [18] = { "Crossbows", "Armbrüste" }, [19] = { "Wands", "Zauberstäbe" },
 }
+-- Weapon subclass -> skill line, the same in every language.
+Skills.lines = { [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55, [10] = 136, [13] = 473,
+    [15] = 173, [16] = 176, [18] = 226, [19] = 228 }
 local lookup = {}
 for subclass, names in pairs(Skills.names) do
     for _, name in ipairs(names) do lookup[name:lower()] = subclass end
@@ -37,6 +40,18 @@ function Skills.Read()
     local now = GetTime and GetTime() or 0
     if cache and cacheTime and now - cacheTime < 2 then return cache.found, cache.any end
     local lines = {}
+    if C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then
+        local found, any = {}, false
+        for subclass, line in pairs(Skills.lines) do
+            local ok, info = pcall(C_SkillInfo.GetSkillLineInfoByID, line)
+            if ok and type(info) == "table" and type(info.rank) == "number" and info.rank > 0 then
+                found[subclass] = { rank = info.rank, max = info.maxRank, name = info.name }
+                any = true
+            end
+        end
+        cache, cacheTime = { found = found, any = any }, now
+        return found, any
+    end
     if GetNumSkillLines and GetSkillLineInfo then
         for i = 1, GetNumSkillLines() do
             local ok, name, header, _, rank, _, _, max = pcall(GetSkillLineInfo, i)
@@ -48,6 +63,15 @@ function Skills.Read()
     return found, any
 end
 
+-- The game's own name of a weapon type, else ours.
+function Skills.Name(subclass)
+    local get = C_Item and C_Item.GetItemSubClassInfo or GetItemSubClassInfo
+    local ok, name = pcall(get or error, 2, subclass)
+    if ok and type(name) == "string" and name ~= "" then return name end
+    local names = Skills.names[subclass]
+    return GetLocale and GetLocale() == "deDE" and names[2] or names[1]
+end
+
 -- nil = nothing to say (not a weapon, or the game gives no skill list). Otherwise { state, rank, max, name }:
 -- state "missing" (not learned) or "low" (below 80 % of the maximum).
 function Skills.Weapon(item)
@@ -55,8 +79,8 @@ function Skills.Weapon(item)
     local names = Skills.names[item.subclassID]
     if not names then return nil end
     local found, any = Skills.Read()
-    local name = GetLocale and GetLocale() == "deDE" and names[2] or names[1]
     local skill = found[item.subclassID]
+    local name = skill and skill.name or Skills.Name(item.subclassID)
     if not skill then
         if any then return { state = "missing", name = name } end
         return nil

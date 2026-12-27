@@ -44,9 +44,12 @@ jobs:
           att=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['commit'][:10])" "$RUNNER_TEMP/att/att.json")
           lua5.1 tools/dungeons/build.lua "$RUNNER_TEMP/att" GearPilotPro/Data/Dungeons.lua "$att"
           python3 tools/sets/build_sets.py "$RUNNER_TEMP/att"
-          if python3 tools/data/changes.py summary; then
+          code=0; python3 tools/data/changes.py summary || code=$?
+          # 3 means unchanged, 0 changed; anything else is a crash and proves nothing
+          if [ "$code" = 0 ]; then
             echo "::error::The data is older than its sources. Run the Data update workflow first."; exit 1
           fi
+          [ "$code" = 3 ] || { echo "::error::The comparison itself failed ($code)."; exit 1; }
           git checkout -- GearPilotPro/Data
       - name: Verify install archive
         run: python3 tools/build_release.py --check

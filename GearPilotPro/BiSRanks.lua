@@ -53,12 +53,14 @@ end
 
 -- For other addons.
 GearPilotAPI = { version = 2 }
+local FACTIONS = { Alliance = true, Horde = true }
+local PHASES = { pre = true, raid = true }
 
 -- Simulated outfits: { [slot] = { {id, loss in percent}, ... }, style = { two = 0, one = 3.6 } } for phase "pre" or
 -- "raid", best first, without profession items the character cannot use. Then the date and "simulated". Nil for a
 -- tree without a simulation; GetRanks has an estimate by stat weights for it.
 function GearPilotAPI.GetOutfit(class, faction, spec, phase)
-    if not GP.Sim.Has(class, spec, faction) then return nil end
+    if not FACTIONS[faction] or not PHASES[phase] or not GP.Sim.Has(class, spec, faction) then return nil end
     local professions, slots = GP.Sim.Professions(), {}
     for slot = 1, 18 do
         local rows, style = GP.Sim.Slot(class, spec, faction, phase, slot, professions)
@@ -79,7 +81,7 @@ end
 -- changes nothing in that slot. The tables belong to the caller.
 function GearPilotAPI.GetRanks(class, faction, spec)
     local data = GP.BiSData
-    if not data then return nil end
+    if not data or type(faction) ~= "string" or not FACTIONS[faction] then return nil end
     local profile
     for i, row in ipairs(data.profiles) do
         if row[1] == class and row[2] == spec then profile = i end
@@ -103,15 +105,23 @@ function GearPilotAPI.GetRanks(class, faction, spec)
     if scoring == "wowsims" and not data.sims then scoring = "gearpilot" end
     local items = (scoring == "wowsims" and data.sims or data)[faction]
     if not profile or not items then return nil end
-    local slots = {}
+    local slots, professions = {}, GP.Sim.Professions()
     for id, rows in pairs(items) do
         for _, row in ipairs(rows) do
-            if row[1] == profile then
+            if row[1] == profile and GP.Sim.Allowed(id, professions) then
                 local slot = slots[row[2]] or { pre = {}, raid = {} }
                 slots[row[2]] = slot
                 if row[3] > 0 then slot.pre[row[3]] = id end
                 if row[4] > 0 then slot.raid[row[4]] = id end
             end
+        end
+    end
+    -- no holes where a profession item was left out
+    for _, slot in pairs(slots) do
+        for phase, list in pairs(slot) do
+            local kept = {}
+            for i = 1, 5 do if list[i] then kept[#kept + 1] = list[i] end end
+            slot[phase] = kept
         end
     end
     return slots, data.date, scoring

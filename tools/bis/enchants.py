@@ -124,7 +124,11 @@ def build(database, revision):
         damage = enchant.get("weaponDamage")
         if isinstance(damage, list):
             damage = sum(damage) / len(damage)
-        if not slots or not (stats or damage):
+        # effects without plain stats (Fiery Weapon, Lifestealing) are ranked by the simulator only
+        if not slots or not (stats or damage or enchant.get("enchantEffects")):
+            continue
+        # one effect for any weapon and for two-handers: the entry that fits every weapon stands for both
+        if key_of(enchant) in entries and slots == ["2HWEAPON"]:
             continue
         entries[key_of(enchant)] = (enchant, slots, stats, damage or 0)
 

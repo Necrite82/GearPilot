@@ -53,7 +53,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Off hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-1.0 %) |
 | Potion in the fight | **Major Frenzy Potion** | Caustic Smog Potion (-0.1 %), Superior Frenzy Potion (-0.1 %) |
 | Mana or rage potion | **Major Mana Potion** | Superior Mana Potion (same), Combat Mana Potion (same), Major Mana Draught (same), Restored Mana Potion (-0.1 %) |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.2 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.2 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -105,7 +105,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Major Frenzy Potion** | Superior Frenzy Potion (-0.1 %), Caustic Smog Potion (-0.2 %) |
 | Mana or rage potion | **Major Mana Potion** |  |
-| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.2 %) |
+| Explosive | **Holy Hand Grenade of Alterac** | Dense Dynamite \* (same), SAF-T Clever Dynamite (same), EZ-Thro Grenade (-0.2 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ## With raids
@@ -158,7 +158,7 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-0.9 %) |
 | Off hand: stone or oil | **Elemental Sharpening Stone** | Lesser Mana Oil (-0.9 %) |
 | Potion in the fight | **Major Frenzy Potion** | Caustic Smog Potion (-0.1 %), Superior Frenzy Potion (-0.1 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.2 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.2 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |
 
 ### Alliance
@@ -209,5 +209,5 @@ Consumables (elixirs and more buffs: what each adds on its own):
 | Main hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Off hand: stone or oil | **Elemental Sharpening Stone** |  |
 | Potion in the fight | **Major Frenzy Potion** | Superior Frenzy Potion (-0.1 %), Caustic Smog Potion (-0.1 %) |
-| Explosive | **Dense Dynamite** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.2 %), M73 Frag Grenade (-0.4 %) |
+| Explosive | **Dense Dynamite \*** | SAF-T Clever Dynamite (same), Holy Hand Grenade of Alterac (same), EZ-Thro Grenade (-0.2 %), M73 Frag Grenade (-0.4 %) |
 | Rune or healthstone | **Demonic Rune** | Dark Rune (same) |

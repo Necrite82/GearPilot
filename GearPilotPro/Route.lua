@@ -35,7 +35,7 @@ function Route.Chain(questID)
     local steps = {}
     if not ForeverDB then return steps end
     local player = GP.Player()
-    local ids, parents = S.Chain(ForeverDB, questID, player.faction, player.raceBit, S.QuestDone)
+    local ids, parents = S.Chain(ForeverDB, questID, player.faction, player.raceBit, S.QuestDone, player.class, onQuest)
     for _, id in ipairs(ids) do
         local step = Route.Step(id)
         step.pre = parents and parents[id] or {}
@@ -61,6 +61,21 @@ function Route.NextNeeded(chain)
     return active or nextIndex, done
 end
 
+-- The next quest of a chain you can pick up: not done, not in your log, and nothing before it still open.
+function Route.NextGiver(chain)
+    GP.Planner.ChainStatus(chain)
+    local open = {}
+    for _, step in ipairs(chain) do if not step.done and not step.skipped then open[step.id] = true end end
+    for _, step in ipairs(chain) do
+        if open[step.id] and not step.active then
+            local free = true
+            for _, pre in ipairs(step.pre or {}) do if open[pre] then free = false end end
+            if free then return step end
+        end
+    end
+    return nil
+end
+
 -- Use the turn-in NPC for complete quests and a known open objective for active quests.
 function Route.QuestDestination(step)
     if not step.active or step.done then
@@ -76,7 +91,7 @@ function Route.QuestDestination(step)
     local closest, distance
     for _, objective in ipairs(qr.Objectives(ForeverDB, step.id, position)) do
         local task = { kind = "objective", quest = step, p = objective.p, label = objective.label,
-            item = objective.item, npc = objective.npc, buy = objective.buy }
+            item = objective.item, npc = objective.npc, ref = objective.ref, buy = objective.buy }
         if qr.ObjectiveState(task) == false and not qr.TaskDone(task) then
             local map, x, y = qr.MapPoint(task)
             local d = position and qr.Distance(position, objective.p) or 0
@@ -102,6 +117,9 @@ function Route.QuestAccess(questID)
     local log = C_QuestLog
     if not (log and log.IsQuestFlaggedCompleted and log.IsOnQuest) then
         return L("Quest status unknown"), quest.giver and quest or nil, chain
+    end
+    if GP.Sources.QuestGone(db, questID, GP.Sources.AttIndex(GP.DungeonData)) then
+        return L("Not in the game at the moment"), nil, chain
     end
     if detail and GP.Sources.Excluded({ exclusive = type(detail[5]) == "table" and detail[5] or nil }) then
         return L("Alternative quest completed"), nil, chain
@@ -146,10 +164,15 @@ local function describe(step)
     return ("%s · %s%s"):format(step.title, step.giver or "?", step.zone and (", " .. step.zone) or "")
 end
 
--- Waypoint to the giver of one quest.
+-- Waypoint to the giver of one quest. A quest in your log leads on to its objective or its turn-in instead.
 function Route.ToGiver(questID)
     Route.queue = nil
     local step = Route.Step(questID)
+    if step and step.active and not step.done then
+        local spot, _, giver, zone = Route.QuestDestination(step)
+        step.uiMap, step.x, step.y = S.MapPoint(spot)
+        step.giver, step.zone = giver or L("Complete objectives"), zone
+    end
     if place(step) then
         say(L("Waypoint: ") .. describe(step))
     else

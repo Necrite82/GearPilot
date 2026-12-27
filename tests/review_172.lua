@@ -68,7 +68,7 @@ H.Sources = setmetatable({ Rows = function()
     return { { source = "Quests", sourceID = 1, itemID = 910201 } }
 end }, { __index = GP.Sources })
 H.settings = {}
-ForeverDB = { quest = { [1] = { "Test quest", 20, 15 } }, qrw = { [1] = { 0, 1000 } },
+ForeverDB = { item = {}, quest = { [1] = { "Test quest", 20, 15 } }, qrw = { [1] = { 0, 1000 } },
     qx = { [1] = { [11] = 40 } }, qg = { [1] = { "c10" } }, qe = { [1] = { "c10" } },
     spw = { c10 = { { 0, 100, 100 } } }, area = { [40] = { "Westfall" } } }
 GearPilotProCache = nil

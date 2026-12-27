@@ -114,7 +114,8 @@ for _, file in ipairs(files) do
     setfenv(chunk, env)
     collected = {}
     local ok, failure = pcall(chunk)
-    if not ok then io.stderr:write("skipped " .. file .. ": " .. tostring(failure) .. "\n") end
+    -- a file that no longer loads would quietly take its dungeon out of the addon
+    if not ok then error(file .. ": " .. tostring(failure)) end
     local instanceName, bossNames = names(readFile(path))
     for _, root in ipairs(collected) do
         local t = root.t

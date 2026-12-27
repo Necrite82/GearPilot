@@ -18,7 +18,7 @@ local function format(result)
     -- rounded so the column stays calm: whole numbers from 10 on, one decimal below, ±0 for next to nothing
     local function rounded(value, pattern)
         if math.abs(value)<.05 then return "±0" end
-        if math.abs(value)>=10 then return pattern:gsub("%%%+%.1f","%%+d"):format(math.floor(value+(value>0 and .5 or -.5))) end
+        if math.abs(value)>=10 then return pattern:gsub("%%%+%.1f","%%+d"):format(value>0 and math.floor(value+.5) or math.ceil(value-.5)) end
         return decimal(pattern:format(value))
     end
     if result.percent then
@@ -80,7 +80,7 @@ function GP.TooltipLine(link)
     if not result then
         entry = {}
     elseif result.usable == false then
-        entry = { left = "GearPilot", text = L("not usable for your class"), r = .62, g = .64, b = .68 }
+        entry = { left = "GearPilot", text = GP.Sim.NeedText(item.id) or L("not usable for your class"), r = .62, g = .64, b = .68 }
     else
         local candidates={{profile=profile,result=result,primary=true}}
         if GP.settings.tooltipSpecs~=false then
@@ -118,6 +118,10 @@ function GP.TooltipLine(link)
     end
     entry.id = item.id
     entry.ranks = ranks
+    -- worn gear the game has not answered for yet would leave a wrong comparison behind
+    for _, worn in pairs(equipped) do
+        if worn.loading then return entry end
+    end
     lines[link] = entry
     return entry
 end
