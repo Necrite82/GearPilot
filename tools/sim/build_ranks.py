@@ -4,7 +4,9 @@
 
 The results artifact of the workflow brings gates.json and version.txt itself.
 
-Without --partial every list must be there and must not be behind WoWSims' own preset.
+Without --partial every list must be there and must not be behind WoWSims' own preset. Every list exists without and
+with (_pvp) the items that only PvP brings. Lists a job on GitHub is too short for are calculated by hand and kept in
+tools/sim/by_hand; a results folder that has them comes first.
 """
 import argparse
 import datetime
@@ -14,6 +16,7 @@ import sys
 from pathlib import Path
 
 import specs
+from pvp import pvp_items
 from specs import SPECS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +24,7 @@ PLACES = {"head": 1, "neck": 2, "shoulder": 3, "chest": 5, "waist": 6, "legs": 7
 KEEP = 5      # for everybody; profession items come on top
 CLOSE = 12.0  # percent of the outfit: worse than that is no recommendation
 BEHIND = .995
+KINDS = {"": "", "_pvp": "Pvp"}  # end of the file name -> of the phase in SimRanks.lua
 
 
 ENCHANT_SLOTS = {"head": 1, "shoulder": 3, "back": 15, "chest": 5, "wrist": 9, "hands": 10, "legs": 7, "feet": 8, "main": 16, "off": 17, "ranged": 18}
@@ -32,6 +36,12 @@ CONSUMABLES = {"flaskId": "flask", "foodId": "food", "elixirIds": "elixirs", "ex
 def tree_key(spec):
     """CLASS:Tree, and :goal for the trees with two lists (tanks: survival, threat; healers: long, short)"""
     return f"{spec['class']}:{spec['tree']}" + (f":{spec['goal']}" if spec.get("goal") else "")
+
+
+def result(folder, stem):
+    """one list, or None: from the results folder, else from the ones calculated by hand"""
+    path = next((p / f"{stem}.json" for p in (folder, specs.BY_HAND) if (p / f"{stem}.json").exists()), None)
+    return json.loads(path.read_text()) if path else None
 
 
 def percent(rows, total):
@@ -78,6 +88,31 @@ def shortlist(rows, gates, styles=1):
     return sorted(free + [row for row in rows if row[0] in gates and row[1] >= floor], key=lambda row: -row[1])
 
 
+def list_lines(data, spec, gates, used):
+    """the Lua lines of one list, behind "pre = {" and the like"""
+    slots, style = outfit(data, spec["weapons"])
+    lines = [f" style = {{ {', '.join(f'{k} = {v:g}' for k, v in style.items())} }},"]
+    for number in sorted(slots):
+        rows = shortlist(slots[number], gates, len(spec["weapons"]) if number in (16, 17) else 1)
+        used.update(item for item, _ in rows)
+        if rows:
+            lines.append(f"                    [{number}] = {{ {', '.join(f'{item},{loss:g}' for item, loss in rows)} }},")
+    # enchants per slot (the keys of Data/Enchants.lua) and consumables per kind, change in percent
+    if data.get("enchants"):
+        lines.append("                    enchants = {")
+        for place, rows in data["enchants"].items():
+            if rows and place in ENCHANT_SLOTS:
+                lines.append(f"                        [{ENCHANT_SLOTS[place]}] = {{ {', '.join(f'{key},{loss:g}' for key, loss in rows)} }},")
+        lines.append("                    },")
+    if data.get("consumables"):
+        lines.append("                    consumables = {")
+        for field, rows in data["consumables"].items():
+            if rows:
+                lines.append(f"                        {CONSUMABLES[field]} = {{ {', '.join(f'{item},{change:g}' for item, change in rows)} }},")
+        lines.append("                    },")
+    return lines + ["                },"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", type=Path)
@@ -101,17 +136,18 @@ def main():
         found = {}
         for faction in ("Alliance", "Horde"):
             for phase in ("pre", "raid"):
-                path = args.results / f"{key}_{phase}_{faction}.json"
-                if not path.exists():
-                    problems.append(f"{path.stem} is missing")
-                    continue
-                data = json.loads(path.read_text())
-                best = max(data[name]["dps"] for name in spec["weapons"])
-                preset = data["preset"].get(phase, 0)
-                if best < preset * BEHIND:
-                    problems.append(f"{path.stem} is behind the preset: {best:.0f} against {preset:.0f}")
-                found.setdefault(faction, {})[phase] = data
-        if not found or args.partial and any(len(phases) < 2 for phases in found.values()):
+                for kind, ending in KINDS.items():
+                    stem = f"{key}_{phase}_{faction}{kind}"
+                    data = result(args.results, stem)
+                    if not data:
+                        problems.append(f"{stem} is missing")
+                        continue
+                    best = max(data[name]["dps"] for name in spec["weapons"])
+                    preset = data["preset"].get(phase, 0)
+                    if best < preset * BEHIND:
+                        problems.append(f"{stem} is behind the preset: {best:.0f} against {preset:.0f}")
+                    found.setdefault(faction, {})[phase + ending] = data
+        if not found or args.partial and any("pre" not in phases or "raid" not in phases for phases in found.values()):
             continue
         body.append(f'        ["{tree_key(spec)}"] = {{')
         talents = specs.talents(key, args.results)
@@ -119,44 +155,32 @@ def main():
             body.append(f'            talents = "{talents}",')
         for faction, phases in found.items():
             body.append(f"            {faction} = {{")
-            for phase, data in phases.items():
+            lines = {phase: list_lines(data, spec, gates, used) for phase, data in phases.items()}
+            for phase, own in lines.items():
                 count += 1
-                slots, style = outfit(data, spec["weapons"])
-                body.append(f"                {phase} = {{ style = {{ {', '.join(f'{k} = {v:g}' for k, v in style.items())} }},")
-                for number in sorted(slots):
-                    rows = shortlist(slots[number], gates, len(spec["weapons"]) if number in (16, 17) else 1)
-                    used.update(item for item, _ in rows)
-                    if rows:
-                        body.append(f"                    [{number}] = {{ {', '.join(f'{item},{loss:g}' for item, loss in rows)} }},")
-                # enchants per slot (the keys of Data/Enchants.lua) and consumables per kind, change in percent
-                if data.get("enchants"):
-                    body.append("                    enchants = {")
-                    for place, rows in data["enchants"].items():
-                        if rows and place in ENCHANT_SLOTS:
-                            body.append(f"                        [{ENCHANT_SLOTS[place]}] = {{ {', '.join(f'{key},{loss:g}' for key, loss in rows)} }},")
-                    body.append("                    },")
-                if data.get("consumables"):
-                    body.append("                    consumables = {")
-                    for field, rows in data["consumables"].items():
-                        if rows:
-                            body.append(f"                        {CONSUMABLES[field]} = {{ {', '.join(f'{item},{change:g}' for item, change in rows)} }},")
-                    body.append("                    },")
-                body.append("                },")
+                # PvP items change nothing here: the addon takes the list without them
+                if phase.endswith("Pvp") and own == lines.get(phase[:-3]):
+                    continue
+                body += [f"                {phase} = {{{own[0]}", *own[1:]]
             body.append("            },")
         body.append("        },")
     if problems and not args.partial:
         sys.exit("Not published:\n" + "\n".join(problems))
+    pvp = pvp_items(json.loads((args.data / "db.json").read_text(encoding="utf-8"))["items"]) & used
     out = ["-- Generated by tools/sim/build_ranks.py from simulated fights with WoWSims Forever (MIT). Do not edit.",
            "local _, GP = ...", "GP.SimRanks = {", f'    version = "{version}", date = "{date}",',
            "    -- per slot: item, change of the whole outfit in percent, and so on; style: what a way to fight is behind the best one;",
            "    -- enchants: per slot the keys of Data/Enchants.lua; consumables: per kind item and change, for elixirs and extras",
            "    -- the gain over none of them, each counted on its own; talents: the build the tree was simulated with, Wowhead's format",
+           "    -- prePvp, raidPvp: the same with the items that only PvP brings, where they change something",
            "    trees = {", *body, "    },",
+           "    -- the items in the lists that only PvP brings", "    pvp = {",
+           *(f"        [{item}] = true," for item in sorted(pvp)), "    },",
            "    -- profession items: worn with this skill line and rank, or bound to the one who makes them", "    gates = {"]
     out += [f'        [{item}] = {{ "{gates[item][0]}", {gates[item][1]}, {gates[item][2]} }},' for item in sorted(gates)]
     out += ["    },", "}", ""]
     args.out.write_text("\n".join(out), encoding="utf-8", newline="\n")
-    print(f"{count} lists, {len(used)} items, WoWSims {version}")
+    print(f"{count} lists, {len(used)} items, {len(pvp)} of them only from PvP, WoWSims {version}")
     for problem in problems:
         print("note:", problem)
 

@@ -10,7 +10,7 @@ import datetime
 import json
 from pathlib import Path
 
-from build_ranks import CONSUMABLES, outfit, shortlist
+from build_ranks import CONSUMABLES, KINDS, outfit, result, shortlist
 import specs
 from specs import SPECS
 
@@ -101,17 +101,16 @@ def main():
     gates = {int(k): v for k, v in json.loads((folder / "gates.json").read_text()).items()}
     made = args.results / "date.txt"
     out = {"date": made.read_text().strip() if made.exists() else str(datetime.date.today()),
-           "version": (folder / "version.txt").read_text().strip(), "trees": [], "items": {}, "enchants": {}, "consumables": {}}
+           "version": (folder / "version.txt").read_text().strip(), "count": 0, "trees": [], "items": {}, "enchants": {}, "consumables": {}}
     for key, spec in SPECS.items():
         tree = {"key": key.replace("_", "-"), "class": spec["class"], "tree": spec["tree"], "goal": spec.get("goal"), "metric": spec.get("metric") or
                 ("hps" if spec.get("heal") else "dps"), "seconds": spec.get("seconds", 300 if spec.get("heal") else 180),
                 "talents": specs.talents(key, args.results), "lists": {}}
         for side, number in SIDES.items():
-            for phase in PHASES:
-                path = args.results / f"{key}_{phase}_{side}.json"
-                if not path.exists():
+            for phase, kind in ((phase, kind) for phase in PHASES for kind in KINDS):
+                data = result(args.results, f"{key}_{phase}_{side}{kind}")
+                if not data:
                     continue
-                data = json.loads(path.read_text())
                 slots, style = outfit(data, spec["weapons"])
                 rows = {}
                 for slot, found in slots.items():
@@ -160,11 +159,15 @@ def main():
                             info = out["consumables"].setdefault(item, {"name": consumable["name"], "de": sources.de["items"].get(item)})
                             if item in gates:
                                 info["gate"] = gates[item]
-                tree["lists"][f"{phase}-{side}"] = entry
+                out["count"] += 1
+                # PvP items change nothing here: the page takes the list without them
+                if kind and entry == tree["lists"].get(f"{phase}-{side}"):
+                    continue
+                tree["lists"][f"{phase}-{side}" + ("-pvp" if kind else "")] = entry
         out["trees"].append(tree)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-    print(f"{sum(len(t['lists']) for t in out['trees'])} lists, {len(out['items'])} items")
+    print(f"{out['count']} lists, {len(out['items'])} items")
 
 
 if __name__ == "__main__":

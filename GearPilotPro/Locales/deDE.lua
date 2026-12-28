@@ -367,6 +367,7 @@ GP.locales.deDE = {
     ["Threat"] = "Bedrohung",
     ["Long fights"] = "Lange Kämpfe",
     ["Short fights"] = "Kurze Kämpfe",
+    ["PvP items"] = "PvP-Teile", ["With"] = "Mit", ["Without"] = "Ohne", ["PvP reward"] = "PvP-Belohnung",
     ["Consumables"] = "Verbrauchsgüter",
     ["Flask"] = "Fläschchen",
     ["Elixirs"] = "Elixiere",

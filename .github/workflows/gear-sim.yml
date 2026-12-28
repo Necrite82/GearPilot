@@ -1,5 +1,6 @@
 name: Gear simulation
-# Finds the best whole outfit per talent tree, phase and faction with the WoWSims Forever simulator: one job per list.
+# Finds the best whole outfit per talent tree, phase and faction with the WoWSims Forever simulator: one job per list, each list
+# once with the items that only PvP brings and once without them.
 # Once a week, when WoWSims has a new release, or by hand. The run only succeeds when every list is there and none is
 # behind WoWSims' own preset. The next data update (data.yml) then takes the lists of the newest successful run on main.
 on:
@@ -8,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       specs:
-        description: Spec keys from tools/sim/specs.py separated by spaces, empty for all
+        description: Spec keys from tools/sim/specs.py separated by spaces, empty for all but those a job here is too short for
         default: ''
       version:
         description: WoWSims release, empty for the newest
@@ -20,6 +21,11 @@ on:
         description: With outfits, check them in this simulator and take the swaps that win now (else only the extras)
         type: boolean
         default: true
+      pvp:
+        description: Which lists
+        type: choice
+        options: [both, with, without]
+        default: both
 
 permissions:
   contents: read
@@ -65,7 +71,7 @@ jobs:
           WANTED: ${{ inputs.specs }}
         run: |
           cd tools/sim
-          keys=$(python3 -c "import os, specs; w = os.environ['WANTED'].split(); print(' '.join(k for k in specs.SPECS if not w or k in w))")
+          keys=$(python3 -c "import os, specs; w = os.environ['WANTED'].split(); print(' '.join(k for k, s in specs.SPECS.items() if k in w or not w and not s.get('slow')))")
           for key in $keys; do python3 gear_sim.py "$key" pre --data ../../simdata --out /tmp/none --check; done
           echo "specs=$(python3 -c "import json, sys; print(json.dumps(sys.argv[1:]))" $keys)" >> "$GITHUB_OUTPUT"
       - run: tar czf simdata.tgz simdata
@@ -74,48 +80,26 @@ jobs:
           name: simdata
           path: simdata.tgz
           retention-days: 3
-  search:
+  without_pvp:
     needs: prepare
-    runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        spec: ${{ fromJSON(needs.prepare.outputs.specs) }}
-        phase: [pre, raid]
-        faction: [Horde, Alliance]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: simdata
-      - run: tar xzf simdata.tgz
-      - name: Search
-        if: inputs.outfits == '' || inputs.outfits == null
-        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results
-      - name: Outfits of an earlier run
-        if: inputs.outfits != '' && inputs.outfits != null
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUNS: ${{ inputs.outfits }}
-          NAME: ${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}
-        run: |
-          mkdir -p results
-          for run in $RUNS; do
-            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "list-$NAME" -D results 2>/dev/null && break
-          done
-          ls results/*.json
-      - name: Enchants, consumables and fight values
-        env:
-          MODE: ${{ (inputs.outfits != '' && inputs.outfits != null && inputs.refresh) && '--refresh' || '--extras' }}
-        run: python3 -u tools/sim/gear_sim.py ${{ matrix.spec }} ${{ matrix.phase }} --faction ${{ matrix.faction }} --data simdata --out results $MODE
-      - uses: actions/upload-artifact@v4
-        with:
-          name: list-${{ matrix.spec }}-${{ matrix.phase }}-${{ matrix.faction }}
-          path: results/*.json
-          retention-days: 14
+    if: inputs.pvp != 'with'
+    uses: ./.github/workflows/gear-lists.yml
+    with:
+      specs: ${{ needs.prepare.outputs.specs }}
+      pvp: false
+      outfits: ${{ inputs.outfits || '' }}
+      refresh: ${{ github.event_name == 'schedule' || inputs.refresh }}
+  with_pvp:
+    needs: prepare
+    if: inputs.pvp != 'without'
+    uses: ./.github/workflows/gear-lists.yml
+    with:
+      specs: ${{ needs.prepare.outputs.specs }}
+      pvp: true
+      outfits: ${{ inputs.outfits || '' }}
+      refresh: ${{ github.event_name == 'schedule' || inputs.refresh }}
   collect:
-    needs: [prepare, search]
+    needs: [prepare, without_pvp, with_pvp]
     if: always() && needs.prepare.result == 'success'
     runs-on: ubuntu-latest
     steps:

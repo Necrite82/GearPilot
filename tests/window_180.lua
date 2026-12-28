@@ -708,6 +708,37 @@ do
     GP.SimRanks, GP.Player = real, player
 end
 
+-- The switch for PvP items: on the BiS page at level 60, for a tree with simulated lists.
+do
+    local real, player, page = GP.SimRanks, GP.Player, GP.settings.page
+    GP.SimRanks = { date = "x", version = "v", gates = {}, pvp = { [712] = true }, trees = { ["WARRIOR:Arms"] = { Horde = {
+        pre = { [1] = { 711, 0 } }, prePvp = { [1] = { 712, 0 } } } } } }
+    local groups = GP.Profiles.Groups
+    GP.Player = function() return { class = "WARRIOR", faction = "Horde", level = 60 } end
+    GP.Profiles.Groups = function() return { { bisSpec = "Arms" }, { bisSpec = "Fury" } } end
+    local pill
+    for _, frame in ipairs(frames) do
+        if frame.field == "pvpItems" then pill = frame.parent end
+    end
+    local B = GP.BisPlans
+    local plan = B.Plan(B.Group())
+    local phase = plan.phase
+    plan.phase = "now"
+    assert(pill and pill.pages.bis and not pill.when(), "nothing to switch in your own range")
+    plan.phase = "preraid"
+    assert(pill.when() == (B.Group() == 1), "only for a tree with a list")
+    local tooltips, called = GP.TooltipChanged
+    GP.TooltipChanged = function() called = true end
+    local render = GP.Render
+    GP.Render = function() end
+    pill.buttons[2]:Click()
+    assert(GP.settings.pvpItems == "without" and called and not GP.Sim.Pvp(), "switched off, and the tooltips with it")
+    pill.buttons[1]:Click()
+    assert(GP.Sim.Pvp())
+    GP.settings.pvpItems, plan.phase, GP.settings.page = nil, phase, page
+    GP.SimRanks, GP.Player, GP.Profiles.Groups, GP.TooltipChanged, GP.Render = real, player, groups, tooltips, render
+end
+
 -- Best enchants: ranked with the profile's weights, the right group per slot, sources for the faction.
 do
     local A = GP.EnchantAdvice

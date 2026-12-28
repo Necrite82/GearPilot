@@ -70,7 +70,7 @@ function Bis.Rankings(group,profile,player,high)
     local cp=GP.CraftPilot()
     local catalog=cp and cp.CatalogData
     local key=table.concat({target,P.Signature(profile),player.level,maxLevel,GP.Sim and GP.Sim.ProfessionKey() or "",
-        GP.Sim and GP.Sim.Goal(player.class,profile.bisSpec) or ""},":")
+        GP.Sim and GP.Sim.Goal(player.class,profile.bisSpec) or "",GP.Sim and tostring(GP.Sim.Pvp()) or ""},":")
     local found=cache[group]
     if found and not found.loading and found.key==key and found.rows==rows and found.catalog==catalog then
         return found.ranks,found.items,false
