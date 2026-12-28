@@ -1,179 +1,361 @@
 # Priest – Discipline (long raid fights)
 
-Best gear at level 60 from simulated fights with WoWSims Forever v1.0.130, 2026-12-23. The percentage is what the whole outfit loses in healing with that item. \* needs a profession. [All lists and how they are made](README.md)
+Best gear at level 60 from simulated fights with WoWSims Forever v1.0.143, 2026-12-27. The percentage is what the whole outfit loses in healing with that item. \* needs a profession. [All lists and how they are made](README.md)
 
 ## Before raids
 
 ### Horde
 
-Weapons: two-hand weapon is best, one hand with shield or held item -1.45 %.
+Weapons: two-hand weapon is best, one hand with shield or held item -4.79 %.
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Magister's Crown** | Scholomance: Darkmaster Gandling | Soulcatcher Halo (-0.5 %), Slime-Resistant Shroud (-0.9 %), Ironweave Cowl (-2.1 %), Devout Crown (-2.2 %) |
-| Neck | **Demon Worshipper's Necklace** | World Drop | Beads of Ogre Mojo (same), Archlight Talisman (-0.4 %), Glowing Eye of Mordresh (-0.4 %), Museum Keeper's Chain (-0.5 %) |
-| Shoulders | **Devout Mantle** | Blackrock Spire: Solakar Flamewreath | Darkspear Shoulderpads (-3.6 %), Magister's Mantle (-4.4 %), Elder Wizard's Mantle (-4.5 %), Soulstealer Mantle (-4.6 %) |
-| Back | **Hide of the Wild** | Leatherworking | Cloak of the Cosmos (-0.1 %), Royal Tribunal Cloak (-0.4 %), Wisdom of Ursol (-0.9 %), Frostweaver Cape (-0.9 %) |
-| Chest | **Devout Robe** | Blackrock Spire: General Drakkisath | Magister's Robes (-3.8 %), Virtuous Robe (-4.2 %), The Postmaster's Tunic (-4.4 %), Dreadmist Robe (-4.8 %) |
-| Wrist | **Devout Bracers** | Stratholme: Trash | Dryad's Wrist Bindings (-3.2 %), Sublime Wristguards (-3.2 %), Virtuous Wraps (-3.3 %), Magister's Bindings (-3.4 %) |
-| Hands | **Raider Handwraps** | Darkspear Raiders, Exalted | Mooncloth Gloves (-1.2 %), Brightspark Gloves (-2.0 %), Desert Bloom Gloves (-3.4 %), Handguards of Conviction (-4.2 %) |
-| Waist | **Devout Belt** | Blackrock Spire: Trash | Magician's Cord (-3.6 %), Wisdom of the Timbermaw (-3.9 %), Grimgore Noose (-4.0 %), Elunarian Belt (-4.2 %) |
-| Legs | **Devout Skirt** | Stratholme: Baron Rivendare | Padre's Trousers (-2.5 %), Virtuous Skirt (-3.4 %), The Postmaster's Trousers (-3.9 %), Dreadmist Leggings (-3.9 %) |
-| Feet | **Boots of Conviction** | Tailoring | Dragonrider Boots (-0.9 %), Kayser's Boots of Precision (-1.1 %), Tattered Sandals (-1.2 %), Swarmtender's Footpads (-2.4 %) |
-| Rings | **Emerald Flame Ring**<br>**Malefactor's End** | Dire Maul: Prince Tortheldrin<br>Quest: Blackmaw Reclamation (Blackmaw Hold) | Jereman's Bauble (-0.1 %), Band of the Damned (-0.1 %), Seal of Rivendare (-0.1 %) |
-| Trinkets | **Royal Seal of Eldre'Thalas**<br>**Burst of Knowledge** | Quest: Holy Bologna: What the Light Won't Tell You (Dire Maul)<br>Blackrock Depths: Ambassador Flamelash | Serenity Field (same), Weakness Analyzer (-0.1 %), Uther's Strength (-0.1 %) |
-| Main hand | **Argent Crusader** | Quest: The Argent Hold (Eastern Plaguelands) | Gift of the Elven Magi (-1.4 %), Charstone Dirk (-1.9 %), Yaely's Mending Tool (-3.3 %), Rod of the Ogre Magi (-3.3 %) |
-| Off hand, without a two-hander | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Book of the Dead (-1.5 %), Tome of Divine Right (-2.1 %), Spellbound Tome (-2.6 %), Elunarian Sphere (-2.8 %) |
-| Wand | **Wand of Eternal Light** | Blackrock Depths: Dark Coffer | Oblivion's Touch (-0.2 %), Brilliant Wand \* (-0.2 %), Jaina's Firestarter (-0.3 %), Bonecreeper Stylus (-0.3 %) |
+| Head | **Bad Hat** | Quest: Deadliest Catch (Azshara) | Devout Crown (-0.1 %), Virtuous Crown (-0.1 %), Crown of Caer Darrow (-0.3 %), Crown of the Penitent (-0.3 %) |
+| Neck | **Darkmoon Necklace** | Vendor: Lhara (Mulgore) | Tooth of Gnarr (-0.2 %), Gruff's Tough Tongue (-0.3 %), Amulet of the Redeemed (-0.4 %), Dragon's Eye (-0.4 %) |
+| Shoulders | **Virtuous Mantle** | Vendor: Mokvar (Orgrimmar) | Devout Mantle (-4.4 %), Sunderseer Mantle (-4.6 %), Mantle of Lost Hope (-4.6 %), Mantle of the Scarlet Crusade (-4.6 %) |
+| Back | **Gracious Cape** | Stratholme: Trash | Faded Hakkari Cloak (-0.1 %), Priestess Cloak (-0.4 %), Darkspear Raider's Cloak (-0.6 %), Amplifying Cloak (-0.7 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Mindsurge Robe (-0.3 %), Robes of the Exalted (-0.6 %), Mooncloth Vest (-0.7 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Mokvar (Orgrimmar) | Virtuous Wraps (-0.2 %), Wyrmthalak's Shackles (-4.7 %), Verek's Loyal Wraps (-4.7 %), Devout Bracers (-4.8 %) |
+| Hands | **Handguards of Conviction** | Tailoring | Virtuous Mitts (-1.8 %), Hands of the Exalted Herald (-2.2 %), Devout Gloves (-2.2 %), Magister's Gloves (-2.4 %) |
+| Waist | **Virtuous Belt** | Vendor: Mokvar (Orgrimmar) | Virtuous Cord (-0.5 %), Whipvine Cord (-4.6 %), Devout Belt (-5.0 %), Grimgore Noose (-5.0 %) |
+| Legs | **Leggings of Conviction** | Tailoring | Padre's Trousers (-0.7 %), Devout Skirt (-1.0 %), Virtuous Skirt (-1.3 %), Haunting Specter Leggings (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Mokvar (Orgrimmar) | Virtuous Slippers (-1.4 %), Mooncloth Boots (-5.5 %), Ogreseer Tower Boots (-5.6 %), Devout Sandals (-5.7 %) |
+| Rings | **Warden's Signet of Resolve**<br>**Rosewine Circle** | The Watchers, Exalted<br>Blackrock Spire: Urok Doomhowl | Malefactor's End (-0.1 %), Emerald Flame Ring (-0.3 %), Watcher's Signet of Resolve (-0.3 %) |
+| Trinkets | **Burst of Knowledge**<br>**Darkmoon Card: Blue Dragon** | Blackrock Depths: Ambassador Flamelash<br>Quest: Darkmoon Beast Deck | Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %), Shard of the Splithooves (-0.6 %) |
+| Main hand | **Redemption** | Stratholme: Cannon Master Willey | Quel'dorai Channeling Rod (-0.5 %), Staff of Metanoia (-1.4 %), Argent Crusader (-1.6 %), Resurgence Rod (-2.0 %) |
+| Off hand, without a two-hander | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Tome of Divine Right (-4.9 %), Book of the Dead (-5.0 %), Lapidis Tankard of Tidesippe (-5.0 %), Milli's Lexicon (-5.0 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.5 %), Wand of Mana Concentration (-0.7 %), Jaina's Firestarter (-0.8 %) |
 
 Enchants:
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %) |
-| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Superior Intellect (-0.1 %), Enchant Chest - Greater Intellect (-0.5 %), Enchant Chest - Intellect (-0.7 %) |
-| Wrist | **Enchant Bracer - Superior Intellect** | Vendor: Beneris (The Barrens) | Enchant Bracer - Greater Intellect (-0.3 %), Enchant Bracer - Healing Power (-0.5 %), Enchant Bracer - Greater Spellpower (-0.8 %) |
-| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %), Mystic Rugged Armor Kit (-1.0 %), Mystic Thick Armor Kit (-1.0 %) |
-| Feet | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Beneris (The Barrens) | Enchant Weapon - Mighty Intellect (-0.2 %), Enchant 2H Weapon - Spellblasting (-1.1 %), Enchant Weapon - Healing Power (-1.5 %) |
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (same), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.2 %), Enchant Bracer - Greater Spirit (-0.4 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (same) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.4 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Beneris (The Barrens) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
 
 Consumables (elixirs and more buffs: what each adds on its own):
 
 | Kind | Best | Others |
 |---|---|---|
 | Flask | **Flask of Distilled Wisdom** |  |
-| Elixirs | **Greater Mageblood Elixir** (+1.9 %)<br>**Greater Cleric's Elixir** (+1.3 %) | Elixir of the Mongoose (+0.4 %) |
-| Food | **Soaring Pamplona** | Bat Hachee (same), Prehistoric Pulled Raptor (same), Sage's Tea (-1.4 %) |
-| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-2.8 %) |
+| Elixirs | **Greater Mageblood Elixir** (+6.6 %)<br>**Elixir of Wicked Regeneration** (+3.3 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.0 %) |
+
+<details><summary>With PvP items</summary>
+
+Weapons: two-hand weapon is best, one hand with shield or held item -0.76 %.
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Bad Hat** | Quest: Deadliest Catch (Azshara) | Devout Crown (-0.1 %), Virtuous Crown (-0.1 %), Crown of Caer Darrow (-0.3 %), Crown of the Penitent (-0.3 %) |
+| Neck | **Darkmoon Necklace** | Vendor: Lhara (Mulgore) | Tooth of Gnarr (-0.2 %), Gruff's Tough Tongue (-0.3 %), Frostwolf Advisor's Pendant (-0.3 %), Amulet of the Redeemed (-0.4 %) |
+| Shoulders | **Virtuous Mantle** | Vendor: Mokvar (Orgrimmar) | Devout Mantle (-4.4 %), Defiler's Epaulets (-4.5 %), Sunderseer Mantle (-4.6 %), Mantle of Lost Hope (-4.6 %) |
+| Back | **Gracious Cape** | Stratholme: Trash | Faded Hakkari Cloak (-0.1 %), Priestess Cloak (-0.4 %), Darkspear Raider's Cloak (-0.6 %), Drape of Recovery (-0.6 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Mindsurge Robe (-0.3 %), Robes of the Exalted (-0.6 %), Mooncloth Vest (-0.7 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Mokvar (Orgrimmar) | Virtuous Wraps (-0.2 %), Wyrmthalak's Shackles (-4.7 %), Verek's Loyal Wraps (-4.7 %), Devout Bracers (-4.8 %) |
+| Hands | **Handguards of Conviction** | Tailoring | Virtuous Mitts (-1.8 %), Hands of the Exalted Herald (-2.2 %), Devout Gloves (-2.2 %), Magister's Gloves (-2.4 %) |
+| Waist | **Virtuous Belt** | Vendor: Mokvar (Orgrimmar) | Virtuous Cord (-0.5 %), Whipvine Cord (-4.6 %), Penitent's Cinch (-4.8 %), Devout Belt (-5.0 %) |
+| Legs | **Leggings of Conviction** | Tailoring | Padre's Trousers (-0.7 %), Devout Skirt (-1.0 %), Virtuous Skirt (-1.3 %), Haunting Specter Leggings (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Mokvar (Orgrimmar) | Virtuous Slippers (-1.4 %), Mooncloth Boots (-5.5 %), Ogreseer Tower Boots (-5.6 %), Devout Sandals (-5.7 %) |
+| Rings | **Warden's Signet of Resolve**<br>**Rosewine Circle** | The Watchers, Exalted<br>Blackrock Spire: Urok Doomhowl | Malefactor's End (-0.1 %), Emerald Flame Ring (-0.3 %), Watcher's Signet of Resolve (-0.3 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Burst of Knowledge** | Quest: Darkmoon Beast Deck<br>Blackrock Depths: Ambassador Flamelash | Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %), Shard of the Splithooves (-0.6 %) |
+| Main hand | **Redemption** | Stratholme: Cannon Master Willey | Quel'dorai Channeling Rod (-0.5 %), Premier High Warlord's Battle Mace (-0.8 %), Staff of Metanoia (-1.4 %), Argent Crusader (-1.6 %) |
+| Off hand, without a two-hander | **Premier High Warlord's Tome of Mending** | PvP reward | Penelope's Rose (-1.0 %), Lei of the Lifegiver (-1.0 %), Tome of Divine Right (-1.1 %), Book of the Dead (-1.1 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.5 %), Wand of Mana Concentration (-0.7 %), Jaina's Firestarter (-0.8 %) |
+
+Enchants:
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (same), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.2 %), Enchant Bracer - Greater Spirit (-0.4 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (same) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.4 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Beneris (The Barrens) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
+
+Consumables (elixirs and more buffs: what each adds on its own):
+
+| Kind | Best | Others |
+|---|---|---|
+| Flask | **Flask of Distilled Wisdom** |  |
+| Elixirs | **Greater Mageblood Elixir** (+6.6 %)<br>**Elixir of Wicked Regeneration** (+3.3 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.0 %) |
+
+</details>
 
 ### Alliance
 
-Weapons: two-hand weapon is best, one hand with shield or held item -1.45 %.
+Weapons: two-hand weapon is best, one hand with shield or held item -4.79 %.
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Magister's Crown** | Scholomance: Darkmaster Gandling | Soulcatcher Halo (-0.5 %), Lost Researcher's Hood (-0.9 %), Ironweave Cowl (-2.1 %), Devout Crown (-2.2 %) |
-| Neck | **Demon Worshipper's Necklace** | World Drop | Beads of Ogre Mojo (same), High Order Pendant (-0.3 %), Opaline Medallion (-0.3 %), Archlight Talisman (-0.4 %) |
-| Shoulders | **Devout Mantle** | Blackrock Spire: Solakar Flamewreath | Theramore Shoulderpads (-3.6 %), Magister's Mantle (-4.4 %), Elder Wizard's Mantle (-4.5 %), Soulstealer Mantle (-4.6 %) |
-| Back | **Hide of the Wild** | Leatherworking | Cloak of the Cosmos (-0.1 %), Royal Tribunal Cloak (-0.4 %), Wisdom of Ursol (-0.9 %), Frostweaver Cape (-0.9 %) |
-| Chest | **Devout Robe** | Blackrock Spire: General Drakkisath | Magister's Robes (-3.8 %), Virtuous Robe (-4.2 %), The Postmaster's Tunic (-4.4 %), Dreadmist Robe (-4.8 %) |
-| Wrist | **Devout Bracers** | Stratholme: Trash | Dryad's Wrist Bindings (-3.2 %), Sublime Wristguards (-3.2 %), Virtuous Wraps (-3.3 %), Magister's Bindings (-3.4 %) |
-| Hands | **Theramore Handwraps** | Theramore Expeditionary Force, Exalted | Mooncloth Gloves (-1.2 %), Brightspark Gloves (-2.0 %), Desert Bloom Gloves (-3.4 %), Handguards of Conviction (-4.2 %) |
-| Waist | **Devout Belt** | Blackrock Spire: Trash | Magician's Cord (-3.6 %), Wisdom of the Timbermaw (-3.9 %), Grimgore Noose (-4.0 %), Elunarian Belt (-4.2 %) |
-| Legs | **Devout Skirt** | Stratholme: Baron Rivendare | Padre's Trousers (-2.5 %), Virtuous Skirt (-3.4 %), The Postmaster's Trousers (-3.9 %), Dreadmist Leggings (-3.9 %) |
-| Feet | **Boots of Conviction** | Tailoring | Dragonrider Boots (-0.9 %), Kayser's Boots of Precision (-1.1 %), Swarmtender's Footpads (-2.4 %), The Postmaster's Treads (-2.7 %) |
-| Rings | **Emerald Flame Ring**<br>**Malefactor's End** | Dire Maul: Prince Tortheldrin<br>Quest: Blackmaw Reclamation (Blackmaw Hold) | Jereman's Bauble (-0.1 %), Band of the Damned (-0.1 %), Seal of Rivendare (-0.1 %) |
-| Trinkets | **Royal Seal of Eldre'Thalas**<br>**Burst of Knowledge** | Quest: Holy Bologna: What the Light Won't Tell You (Dire Maul)<br>Blackrock Depths: Ambassador Flamelash | Serenity Field (same), Weakness Analyzer (-0.1 %), Uther's Strength (-0.1 %) |
-| Main hand | **Argent Crusader** | Quest: The Argent Hold (Eastern Plaguelands) | Gift of the Elven Magi (-1.4 %), Charstone Dirk (-1.9 %), Yaely's Mending Tool (-3.3 %), Rod of the Ogre Magi (-3.3 %) |
-| Off hand, without a two-hander | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Book of the Dead (-1.5 %), Tome of Divine Right (-2.1 %), Spellbound Tome (-2.6 %), Elunarian Sphere (-2.8 %) |
-| Wand | **Wand of Eternal Light** | Blackrock Depths: Dark Coffer | Oblivion's Touch (-0.2 %), Brilliant Wand \* (-0.2 %), Jaina's Firestarter (-0.3 %), Cairnstone Sliver (-0.3 %) |
+| Head | **Bad Hat** | Quest: Deadliest Catch (Azshara) | Devout Crown (-0.1 %), Virtuous Crown (-0.1 %), Crown of Caer Darrow (-0.3 %), Crown of the Penitent (-0.3 %) |
+| Neck | **Darkmoon Necklace** | Vendor: Lhara (Mulgore) | Tooth of Gnarr (-0.2 %), Gruff's Tough Tongue (-0.3 %), Amulet of the Redeemed (-0.4 %), Dragon's Eye (-0.4 %) |
+| Shoulders | **Virtuous Mantle** | Vendor: Deliana (Ironforge) | Devout Mantle (-4.4 %), Sunderseer Mantle (-4.6 %), Mantle of Lost Hope (-4.6 %), Mantle of the Scarlet Crusade (-4.6 %) |
+| Back | **Gracious Cape** | Stratholme: Trash | Faded Hakkari Cloak (-0.1 %), Priestess Cloak (-0.4 %), Expeditionary's Cape (-0.6 %), Amplifying Cloak (-0.7 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Mindsurge Robe (-0.3 %), Robes of the Exalted (-0.6 %), Mooncloth Vest (-0.7 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Deliana (Ironforge) | Virtuous Wraps (-0.2 %), Wyrmthalak's Shackles (-4.7 %), Verek's Loyal Wraps (-4.7 %), Devout Bracers (-4.8 %) |
+| Hands | **Handguards of Conviction** | Tailoring | Virtuous Mitts (-1.8 %), Hands of the Exalted Herald (-2.2 %), Devout Gloves (-2.2 %), Magister's Gloves (-2.4 %) |
+| Waist | **Virtuous Belt** | Vendor: Deliana (Ironforge) | Virtuous Cord (-0.5 %), Whipvine Cord (-4.6 %), Devout Belt (-5.0 %), Grimgore Noose (-5.0 %) |
+| Legs | **Leggings of Conviction** | Tailoring | Padre's Trousers (-0.7 %), Devout Skirt (-1.0 %), Virtuous Skirt (-1.3 %), Haunting Specter Leggings (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Deliana (Ironforge) | Virtuous Slippers (-1.4 %), Mooncloth Boots (-5.5 %), Ogreseer Tower Boots (-5.6 %), Devout Sandals (-5.7 %) |
+| Rings | **Warden's Signet of Resolve**<br>**Rosewine Circle** | The Watchers, Exalted<br>Blackrock Spire: Urok Doomhowl | Malefactor's End (-0.1 %), Emerald Flame Ring (-0.3 %), Watcher's Signet of Resolve (-0.3 %) |
+| Trinkets | **Burst of Knowledge**<br>**Darkmoon Card: Blue Dragon** | Blackrock Depths: Ambassador Flamelash<br>Quest: Darkmoon Beast Deck | Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %), Shard of the Splithooves (-0.6 %) |
+| Main hand | **Redemption** | Stratholme: Cannon Master Willey | Quel'dorai Channeling Rod (-0.5 %), Staff of Metanoia (-1.4 %), Argent Crusader (-1.6 %), Resurgence Rod (-2.0 %) |
+| Off hand, without a two-hander | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Tome of Divine Right (-4.9 %), Book of the Dead (-5.0 %), Lapidis Tankard of Tidesippe (-5.0 %), Milli's Lexicon (-5.0 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.5 %), Cairnstone Sliver (-0.6 %), Wand of Mana Concentration (-0.7 %) |
 
 Enchants:
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %) |
-| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Superior Intellect (-0.1 %), Enchant Chest - Greater Intellect (-0.5 %), Enchant Chest - Intellect (-0.7 %) |
-| Wrist | **Enchant Bracer - Superior Intellect** | Vendor: Alynsia (Redridge Mountains) | Enchant Bracer - Greater Intellect (-0.3 %), Enchant Bracer - Healing Power (-0.5 %), Enchant Bracer - Greater Spellpower (-0.8 %) |
-| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %), Mystic Rugged Armor Kit (-1.0 %), Mystic Thick Armor Kit (-1.0 %) |
-| Feet | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Alynsia (Redridge Mountains) | Enchant Weapon - Mighty Intellect (-0.2 %), Enchant 2H Weapon - Spellblasting (-1.1 %), Enchant Weapon - Healing Power (-1.5 %) |
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (same), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.2 %), Enchant Bracer - Greater Spirit (-0.4 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (same) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.4 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Alynsia (Redridge Mountains) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
 
 Consumables (elixirs and more buffs: what each adds on its own):
 
 | Kind | Best | Others |
 |---|---|---|
 | Flask | **Flask of Distilled Wisdom** |  |
-| Elixirs | **Greater Mageblood Elixir** (+1.9 %)<br>**Greater Cleric's Elixir** (+1.3 %) | Elixir of the Mongoose (+0.4 %) |
-| Food | **Soaring Pamplona** | Bat Hachee (same), Prehistoric Pulled Raptor (same), Sage's Tea (-1.4 %) |
-| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-2.8 %) |
+| Elixirs | **Greater Mageblood Elixir** (+6.6 %)<br>**Elixir of Wicked Regeneration** (+3.3 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.0 %) |
+
+<details><summary>With PvP items</summary>
+
+Weapons: two-hand weapon is best, one hand with shield or held item -0.76 %.
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Bad Hat** | Quest: Deadliest Catch (Azshara) | Devout Crown (-0.1 %), Virtuous Crown (-0.1 %), Crown of Caer Darrow (-0.3 %), Crown of the Penitent (-0.3 %) |
+| Neck | **Darkmoon Necklace** | Vendor: Lhara (Mulgore) | Tooth of Gnarr (-0.2 %), Gruff's Tough Tongue (-0.3 %), Stormpike Sage's Pendant (-0.3 %), Amulet of the Redeemed (-0.4 %) |
+| Shoulders | **Virtuous Mantle** | Vendor: Deliana (Ironforge) | Devout Mantle (-4.4 %), Highlander's Epaulets (-4.5 %), Sunderseer Mantle (-4.6 %), Mantle of Lost Hope (-4.6 %) |
+| Back | **Gracious Cape** | Stratholme: Trash | Faded Hakkari Cloak (-0.1 %), Priestess Cloak (-0.4 %), Expeditionary's Cape (-0.6 %), Drape of Recovery (-0.6 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Mindsurge Robe (-0.3 %), Robes of the Exalted (-0.6 %), Mooncloth Vest (-0.7 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Deliana (Ironforge) | Virtuous Wraps (-0.2 %), Wyrmthalak's Shackles (-4.7 %), Verek's Loyal Wraps (-4.7 %), Devout Bracers (-4.8 %) |
+| Hands | **Handguards of Conviction** | Tailoring | Virtuous Mitts (-1.8 %), Hands of the Exalted Herald (-2.2 %), Devout Gloves (-2.2 %), Magister's Gloves (-2.4 %) |
+| Waist | **Virtuous Belt** | Vendor: Deliana (Ironforge) | Virtuous Cord (-0.5 %), Whipvine Cord (-4.6 %), Penitent's Cinch (-4.8 %), Devout Belt (-5.0 %) |
+| Legs | **Leggings of Conviction** | Tailoring | Padre's Trousers (-0.7 %), Devout Skirt (-1.0 %), Virtuous Skirt (-1.3 %), Haunting Specter Leggings (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Deliana (Ironforge) | Virtuous Slippers (-1.4 %), Mooncloth Boots (-5.5 %), Ogreseer Tower Boots (-5.6 %), Devout Sandals (-5.7 %) |
+| Rings | **Warden's Signet of Resolve**<br>**Rosewine Circle** | The Watchers, Exalted<br>Blackrock Spire: Urok Doomhowl | Malefactor's End (-0.1 %), Emerald Flame Ring (-0.3 %), Watcher's Signet of Resolve (-0.3 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Burst of Knowledge** | Quest: Darkmoon Beast Deck<br>Blackrock Depths: Ambassador Flamelash | Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %), Shard of the Splithooves (-0.6 %) |
+| Main hand | **Redemption** | Stratholme: Cannon Master Willey | Quel'dorai Channeling Rod (-0.5 %), Premier Grand Marshal's Warhammer (-0.8 %), Staff of Metanoia (-1.4 %), Argent Crusader (-1.6 %) |
+| Off hand, without a two-hander | **Premier Grand Marshal's Tome of Restoration** | PvP reward | Penelope's Rose (-1.0 %), Lei of the Lifegiver (-1.0 %), Tome of Divine Right (-1.1 %), Book of the Dead (-1.1 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.5 %), Cairnstone Sliver (-0.6 %), Wand of Mana Concentration (-0.7 %) |
+
+Enchants:
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (same), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.2 %), Enchant Bracer - Greater Spirit (-0.4 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (same) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.3 %), Arcanum of Focus (-0.6 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.4 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Alynsia (Redridge Mountains) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
+
+Consumables (elixirs and more buffs: what each adds on its own):
+
+| Kind | Best | Others |
+|---|---|---|
+| Flask | **Flask of Distilled Wisdom** |  |
+| Elixirs | **Greater Mageblood Elixir** (+6.6 %)<br>**Elixir of Wicked Regeneration** (+3.3 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.0 %) |
+
+</details>
 
 ## With raids
 
 ### Horde
 
-Weapons: two-hand weapon is best, one hand with shield or held item -4.77 %.
+Weapons: one hand with shield or held item is best, two-hand weapon -7.38 %.
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Magister's Crown** | Scholomance: Darkmaster Gandling | Circlet of Preserved Moments (-2.4 %), Soulcatcher Halo (-4.4 %), Crown of Conviction (-5.1 %), Tempestwing Circlet (-6.5 %) |
-| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Tooth of Gnarr (-0.9 %), Amulet of the Redeemed (-1.1 %), Horizon Choker (-1.5 %), Demon Worshipper's Necklace (-1.8 %) |
-| Shoulders | **Magister's Mantle** | Scholomance: Ras Frostwhisper | Spritewing Mantle (-2.4 %), Darkspear Shoulderpads (-3.0 %), Legion Commander Mantle (-3.1 %), Frozen Shoulderpads (-4.1 %) |
-| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Cloak of Wild Majesty (-0.6 %), Darkspear Raider's Cloak (-0.9 %), Hide of the Wild (-1.3 %), Cloak of the Cosmos (-1.5 %) |
-| Chest | **Magister's Robes** | Blackrock Spire: General Drakkisath | The Postmaster's Tunic (-5.0 %), Mooncloth Robe (-5.0 %), Vest of Unshackled Beasts (-5.1 %), Dreadmist Robe (-5.2 %) |
-| Wrist | **Magister's Bindings** | Blackrock Spire: Trash | Specterskin Bracers (-3.5 %), Dryad's Wrist Bindings (-3.9 %), Funeral Cuffs (-4.0 %), Magiskull Cuffs (-4.1 %) |
-| Hands | **Raider Handwraps** | Darkspear Raiders, Exalted | Gloves of Distant Self (-1.1 %), Mooncloth Gloves (-1.3 %), Gloves of Flourishing Grace (-1.5 %), Grips of Tortured Worlds (-1.9 %) |
-| Waist | **Magister's Belt** | Blackrock Spire: Trash | Magician's Cord (-3.1 %), Dawnspire Cord (-3.8 %), Belt of the Archmage (-4.0 %), Devout Belt (-6.9 %) |
-| Legs | **Legwraps of Gathering Flame** | The Barrow Deeps: Umbrinoth | Moonscribe Trousers (-0.1 %), Wildweave Pants (-1.6 %), Pants of Conviction (-3.6 %), Outrider's Silk Leggings (-3.7 %) |
-| Feet | **Sayaadstep Sandals** | The Barrow Deeps: Darlissa | Boots of Conviction (-1.8 %), Virtuous Slippers (-1.9 %), Mooncloth Boots (-1.9 %), Blackthorne Boots (-2.0 %) |
-| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Emerald Flame Ring (-0.7 %), Jereman's Bauble (-0.9 %), Band of the Damned (-1.0 %) |
-| Trinkets | **Burst of Knowledge**<br>**Shard of the Scale** | Blackrock Depths: Ambassador Flamelash<br>Onyxia's Lair: Onyxia | Mindtap Talisman (-0.7 %), Shard of the Splithooves (-0.7 %), Darkmoon Card: Blue Dragon (-1.5 %) |
-| Main hand | **Gallowsbough** | The Barrow Deeps: Khalith the Dreadspinner | Argent Crusader (-4.0 %), Soulrip Staff (-4.5 %), Matron's Call (-4.8 %), Whiteout Staff (-4.8 %) |
-| Off hand, without a two-hander | **Ancient Cornerstone Grimoire** | Onyxia's Lair: Onyxia | Penelope's Rose (-5.2 %), Book of the Dead (-5.3 %), Despair's End (-5.5 %), Spellbound Tome (-6.0 %) |
-| Wand | **Wand of Forgotten Wails** | Hyjal Summit: Old Gloomlurker | Oblivion's Touch (-0.1 %), Brilliant Wand \* (-0.1 %), Bonecreeper Stylus (-0.4 %), Nature's Breath (-0.6 %) |
+| Head | **Headdress of Enduring Faith** | Hyjal Summit: Elder Minderel | Hood of Twisted Renewal (-1.4 %), Halo of Conviction (-1.5 %), Devout Crown (-1.7 %), Bad Hat (-1.7 %) |
+| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Darkmoon Necklace (-0.6 %), Tooth of Gnarr (-0.8 %), Gruff's Tough Tongue (-0.8 %), Amulet of the Redeemed (-0.9 %) |
+| Shoulders | **Shoulders of the First Priestess** | Hyjal Summit: Anara Chillwind | Pauldrons of Conviction (-0.6 %), Devout Mantle (-1.2 %), Spritewing Mantle (-1.3 %), Virtuous Mantle (-1.4 %) |
+| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Gracious Cape (-0.4 %), Faded Hakkari Cloak (-0.5 %), Cloak of Wild Majesty (-0.7 %), Priestess Cloak (-0.8 %) |
+| Chest | **Virtuous Gown** | Vendor: Mokvar (Orgrimmar) | Virtuous Robe (-0.1 %), Ghostweave Vest (-3.9 %), Embrace of the Wind Serpent (-4.0 %), Mindsurge Robe (-4.2 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Mokvar (Orgrimmar) | Virtuous Wraps (-0.1 %), Shackles of Lost Sisters (-4.8 %), Wyrmthalak's Shackles (-5.1 %), Specterskin Bracers (-5.2 %) |
+| Hands | **Handguards of Conviction** | The Barrow Deeps: Ravus | Last Seer's Handwraps (-2.4 %), Virtuous Mitts (-2.4 %), Hands of the Exalted Herald (-2.8 %), Devout Gloves (-2.8 %) |
+| Waist | **Virtuous Belt** | Vendor: Mokvar (Orgrimmar) | Virtuous Cord (-0.5 %), Belt of Restorative Gales (-4.2 %), Stagspeaker Sash (-4.3 %), Defiance Waistcord (-4.5 %) |
+| Legs | **Leggings of Conviction** | The Barrow Deeps: Cache of the Warden | Moonwoven Leggings (-0.3 %), Lucid Slumber Leggings (-0.8 %), Padre's Trousers (-1.1 %), Devout Skirt (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Mokvar (Orgrimmar) | Virtuous Slippers (-1.5 %), Sayaadstep Sandals (-5.1 %), Moonstep Slippers (-5.2 %), Footwraps of Serenity (-5.6 %) |
+| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Warden's Signet of Resolve (-0.2 %), Rosewine Circle (-0.3 %), Malefactor's End (-0.4 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Burst of Knowledge** | Quest: Darkmoon Beast Deck<br>Blackrock Depths: Ambassador Flamelash | Shard of the Scale (same), Theka's Last Breath (-0.7 %), Mindtap Talisman (-0.7 %) |
+| Main hand | **Matron's Call** | Onyxia's Lair: Onyxia | Fang of the Forlorn (-0.1 %), Lorespinner (-1.0 %), Gift of the Elven Magi (-1.1 %), Hammer of Revitalization (-1.2 %) |
+| Off hand | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Ancient Cornerstone Grimoire (-0.1 %), Tome of Divine Right (-0.2 %), Book of the Dead (-0.2 %), Lapidis Tankard of Tidesippe (-0.3 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.6 %), Wand of Mana Concentration (-0.7 %), Jaina's Firestarter (-0.7 %) |
 
 Enchants:
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %) |
-| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Superior Intellect (-0.3 %), Enchant Chest - Greater Intellect (-0.6 %), Enchant Chest - Intellect (-0.9 %) |
-| Wrist | **Enchant Bracer - Superior Intellect** | Vendor: Beneris (The Barrens) | Enchant Bracer - Greater Intellect (-0.4 %), Enchant Bracer - Healing Power (-0.7 %), Enchant Bracer - Intellect (-0.7 %) |
-| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %), Mystic Rugged Armor Kit (-1.0 %), Mystic Thick Armor Kit (-1.0 %) |
-| Feet | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Main hand | **Enchant Weapon - Mighty Intellect** | Thorium Brotherhood, Revered | Enchant 2H Weapon - Mighty Healing Power (-0.1 %), Enchant 2H Weapon - Spellblasting (-1.2 %), Enchant Weapon - Healing Power (-1.5 %) |
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %) |
+| Chest | **Enchant Chest - Greater Stats** | World Drop | Enchant Chest - Major Intellect (-0.1 %), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.3 %), Enchant Bracer - Greater Spirit (-0.5 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.5 %), Mystic Thick Armor Kit (-0.5 %) |
+| Main hand | **Enchant Weapon - Mighty Spirit** | Thorium Brotherhood, Honored | Enchant Weapon - Mighty Intellect (-0.7 %), Enchant Weapon - Healing Power (-1.2 %), Enchant Weapon - Spell Power (-1.8 %) |
+| Off hand | **Enchant Off-Hand - Excellent Spirit** | Quest: Dust to Dust | Enchant Off-Hand - Wisdom (-0.2 %), Enchant Off-Hand - Superior Intellect (-0.6 %) |
 
 Consumables (elixirs and more buffs: what each adds on its own):
 
 | Kind | Best | Others |
 |---|---|---|
 | Flask | **Flask of Distilled Wisdom** |  |
-| Elixirs | **Greater Mageblood Elixir** (+1.4 %)<br>**Greater Cleric's Elixir** (+1.2 %) | Elixir of the Mongoose (+0.5 %) |
-| Food | **Soaring Pamplona** | Bat Hachee (same), Prehistoric Pulled Raptor (same), Sage's Tea (-1.5 %) |
-| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-2.9 %) |
+| Elixirs | **Greater Mageblood Elixir** (+7.0 %)<br>**Elixir of Wicked Regeneration** (+3.5 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.6 %), Bat Hachee (-0.6 %), Prehistoric Pulled Raptor (-0.6 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.2 %) |
+
+<details><summary>With PvP items</summary>
+
+Weapons: two-hand weapon is best, one hand with shield or held item -1.48 %.
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Headdress of Enduring Faith** | Hyjal Summit: Elder Minderel | Hood of Twisted Renewal (-1.4 %), Halo of Conviction (-1.6 %), Devout Crown (-1.7 %), Bad Hat (-1.7 %) |
+| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Darkmoon Necklace (-0.6 %), Tooth of Gnarr (-0.7 %), Frostwolf Advisor's Pendant (-0.9 %), Amulet of the Redeemed (-0.9 %) |
+| Shoulders | **Pauldrons of Conviction** | Hyjal Summit: Kathris | Shoulders of the First Priestess (-0.4 %), Devout Mantle (-1.7 %), Defiler's Epaulets (-1.7 %), Spritewing Mantle (-1.8 %) |
+| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Gracious Cape (-0.5 %), Faded Hakkari Cloak (-0.5 %), Cloak of Wild Majesty (-0.8 %), Priestess Cloak (-0.8 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Robe of Unseen Whispers (-0.2 %), Mindsurge Robe (-0.2 %), Mooncloth Vest (-0.6 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Mokvar (Orgrimmar) | Virtuous Wraps (-0.1 %), Shackles of Lost Sisters (-4.9 %), Specterskin Bracers (-5.2 %), Wyrmthalak's Shackles (-5.2 %) |
+| Hands | **Handguards of Conviction** | The Barrow Deeps: Ravus | Last Seer's Handwraps (-2.3 %), Virtuous Mitts (-2.4 %), Hands of the Exalted Herald (-2.8 %), Devout Gloves (-2.9 %) |
+| Waist | **Virtuous Belt** | Vendor: Mokvar (Orgrimmar) | Virtuous Cord (-0.5 %), Belt of Restorative Gales (-4.3 %), Stagspeaker Sash (-4.4 %), Defiance Waistcord (-4.6 %) |
+| Legs | **Virtuous Skirt** | Vendor: Mokvar (Orgrimmar) | Virtuous Leggings (-0.9 %), Moonwoven Leggings (-3.5 %), Lucid Slumber Leggings (-4.0 %), Leggings of Conviction (-4.2 %) |
+| Feet | **Virtuous Sandals** | Vendor: Mokvar (Orgrimmar) | Virtuous Slippers (-1.4 %), Moonstep Slippers (-5.1 %), Sayaadstep Sandals (-5.2 %), Footwraps of Serenity (-5.5 %) |
+| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Warden's Signet of Resolve (-0.3 %), Rosewine Circle (-0.3 %), Malefactor's End (-0.3 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Shard of the Scale** | Quest: Darkmoon Beast Deck<br>Onyxia's Lair: Onyxia | Burst of Knowledge (same), Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %) |
+| Main hand | **Twisted Bough of the World Tree** | Hyjal Summit: Nythus the Dreambound | Redemption (-0.7 %), Quel'dorai Channeling Rod (-1.1 %), Premier High Warlord's Battle Mace (-1.5 %), Matron's Call (-1.7 %) |
+| Off hand, without a two-hander | **Premier High Warlord's Tome of Mending** | PvP reward | Penelope's Rose (-1.7 %), Ancient Cornerstone Grimoire (-1.7 %), Lei of the Lifegiver (-1.8 %), Tome of Divine Right (-1.8 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.2 %), Peacekeeper Wand (-0.5 %), Wand of Mana Concentration (-0.6 %), Wand of Forgotten Wails (-0.7 %) |
+
+Enchants:
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.1 %), Enchant Chest - Stats (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.3 %), Enchant Bracer - Superior Intellect (-0.5 %), Enchant Bracer - Greater Spirit (-0.6 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.3 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Beneris (The Barrens) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
+
+Consumables (elixirs and more buffs: what each adds on its own):
+
+| Kind | Best | Others |
+|---|---|---|
+| Flask | **Flask of Distilled Wisdom** |  |
+| Elixirs | **Greater Mageblood Elixir** (+6.8 %)<br>**Elixir of Wicked Regeneration** (+3.5 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.1 %) |
+
+</details>
 
 ### Alliance
 
-Weapons: two-hand weapon is best, one hand with shield or held item -4.77 %.
+Weapons: one hand with shield or held item is best, two-hand weapon -7.38 %.
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Magister's Crown** | Scholomance: Darkmaster Gandling | Circlet of Preserved Moments (-2.4 %), Soulcatcher Halo (-4.4 %), Crown of Conviction (-5.1 %), Tempestwing Circlet (-6.5 %) |
-| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Tooth of Gnarr (-0.9 %), Amulet of the Redeemed (-1.1 %), Horizon Choker (-1.5 %), Demon Worshipper's Necklace (-1.8 %) |
-| Shoulders | **Magister's Mantle** | Scholomance: Ras Frostwhisper | Spritewing Mantle (-2.4 %), Theramore Shoulderpads (-3.0 %), Legion Commander Mantle (-3.1 %), Frozen Shoulderpads (-4.1 %) |
-| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Cloak of Wild Majesty (-0.6 %), Expeditionary's Cape (-0.9 %), Hide of the Wild (-1.3 %), Cloak of the Cosmos (-1.5 %) |
-| Chest | **Magister's Robes** | Blackrock Spire: General Drakkisath | The Postmaster's Tunic (-5.0 %), Mooncloth Robe (-5.0 %), Vest of Unshackled Beasts (-5.1 %), Dreadmist Robe (-5.2 %) |
-| Wrist | **Magister's Bindings** | Blackrock Spire: Trash | Specterskin Bracers (-3.5 %), Dryad's Wrist Bindings (-3.9 %), Funeral Cuffs (-4.0 %), Magiskull Cuffs (-4.1 %) |
-| Hands | **Theramore Handwraps** | Theramore Expeditionary Force, Exalted | Gloves of Distant Self (-1.1 %), Mooncloth Gloves (-1.3 %), Gloves of Flourishing Grace (-1.5 %), Grips of Tortured Worlds (-1.9 %) |
-| Waist | **Magister's Belt** | Blackrock Spire: Trash | Magician's Cord (-3.1 %), Dawnspire Cord (-3.8 %), Belt of the Archmage (-4.0 %), Devout Belt (-6.9 %) |
-| Legs | **Legwraps of Gathering Flame** | The Barrow Deeps: Umbrinoth | Moonscribe Trousers (-0.1 %), Wildweave Pants (-1.6 %), Pants of Conviction (-3.6 %), Sentinel's Silk Leggings (-3.7 %) |
-| Feet | **Sayaadstep Sandals** | The Barrow Deeps: Darlissa | Boots of Conviction (-1.8 %), Virtuous Slippers (-1.9 %), Mooncloth Boots (-1.9 %), Blackthorne Boots (-2.0 %) |
-| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Emerald Flame Ring (-0.7 %), Jereman's Bauble (-0.9 %), Band of the Damned (-1.0 %) |
-| Trinkets | **Burst of Knowledge**<br>**Shard of the Scale** | Blackrock Depths: Ambassador Flamelash<br>Onyxia's Lair: Onyxia | Mindtap Talisman (-0.7 %), Shard of the Splithooves (-0.7 %), Darkmoon Card: Blue Dragon (-1.5 %) |
-| Main hand | **Gallowsbough** | The Barrow Deeps: Khalith the Dreadspinner | Argent Crusader (-4.0 %), Soulrip Staff (-4.5 %), Matron's Call (-4.8 %), Crackling Staff (-4.8 %) |
-| Off hand, without a two-hander | **Ancient Cornerstone Grimoire** | Onyxia's Lair: Onyxia | Penelope's Rose (-5.2 %), Book of the Dead (-5.3 %), Despair's End (-5.5 %), Spellbound Tome (-6.0 %) |
-| Wand | **Wand of Forgotten Wails** | Hyjal Summit: Old Gloomlurker | Oblivion's Touch (-0.1 %), Brilliant Wand \* (-0.1 %), Bonecreeper Stylus (-0.4 %), Sorrow's Reflection (-0.6 %) |
+| Head | **Headdress of Enduring Faith** | Hyjal Summit: Elder Minderel | Hood of Twisted Renewal (-1.4 %), Halo of Conviction (-1.5 %), Devout Crown (-1.7 %), Bad Hat (-1.7 %) |
+| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Darkmoon Necklace (-0.6 %), Tooth of Gnarr (-0.8 %), Gruff's Tough Tongue (-0.8 %), Amulet of the Redeemed (-0.9 %) |
+| Shoulders | **Shoulders of the First Priestess** | Hyjal Summit: Anara Chillwind | Pauldrons of Conviction (-0.6 %), Devout Mantle (-1.2 %), Spritewing Mantle (-1.3 %), Virtuous Mantle (-1.4 %) |
+| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Gracious Cape (-0.4 %), Faded Hakkari Cloak (-0.5 %), Cloak of Wild Majesty (-0.7 %), Priestess Cloak (-0.8 %) |
+| Chest | **Virtuous Gown** | Vendor: Deliana (Ironforge) | Virtuous Robe (-0.1 %), Ghostweave Vest (-3.9 %), Embrace of the Wind Serpent (-4.0 %), Mindsurge Robe (-4.2 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Deliana (Ironforge) | Virtuous Wraps (-0.1 %), Shackles of Lost Sisters (-4.8 %), Wyrmthalak's Shackles (-5.1 %), Specterskin Bracers (-5.2 %) |
+| Hands | **Handguards of Conviction** | The Barrow Deeps: Ravus | Last Seer's Handwraps (-2.4 %), Virtuous Mitts (-2.4 %), Hands of the Exalted Herald (-2.8 %), Devout Gloves (-2.8 %) |
+| Waist | **Virtuous Belt** | Vendor: Deliana (Ironforge) | Virtuous Cord (-0.5 %), Belt of Restorative Gales (-4.2 %), Stagspeaker Sash (-4.3 %), Defiance Waistcord (-4.5 %) |
+| Legs | **Leggings of Conviction** | The Barrow Deeps: Cache of the Warden | Moonwoven Leggings (-0.3 %), Lucid Slumber Leggings (-0.8 %), Padre's Trousers (-1.1 %), Devout Skirt (-1.4 %) |
+| Feet | **Virtuous Sandals** | Vendor: Deliana (Ironforge) | Virtuous Slippers (-1.5 %), Sayaadstep Sandals (-5.1 %), Moonstep Slippers (-5.2 %), Footwraps of Serenity (-5.6 %) |
+| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Warden's Signet of Resolve (-0.2 %), Rosewine Circle (-0.3 %), Malefactor's End (-0.4 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Burst of Knowledge** | Quest: Darkmoon Beast Deck<br>Blackrock Depths: Ambassador Flamelash | Shard of the Scale (same), Theka's Last Breath (-0.7 %), Mindtap Talisman (-0.7 %) |
+| Main hand | **Matron's Call** | Onyxia's Lair: Onyxia | Fang of the Forlorn (-0.1 %), Lorespinner (-1.0 %), Gift of the Elven Magi (-1.1 %), Hammer of Revitalization (-1.2 %) |
+| Off hand | **Penelope's Rose** | Quest: Kirtonos the Herald (Scholomance) | Ancient Cornerstone Grimoire (-0.1 %), Tome of Divine Right (-0.2 %), Book of the Dead (-0.2 %), Lapidis Tankard of Tidesippe (-0.3 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.3 %), Peacekeeper Wand (-0.6 %), Cairnstone Sliver (-0.6 %), Wand of Mana Concentration (-0.7 %) |
 
 Enchants:
 
 | Slot | Best | Where | Next best |
 |---|---|---|---|
-| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %) |
-| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Superior Intellect (-0.3 %), Enchant Chest - Greater Intellect (-0.6 %), Enchant Chest - Intellect (-0.9 %) |
-| Wrist | **Enchant Bracer - Superior Intellect** | Vendor: Alynsia (Redridge Mountains) | Enchant Bracer - Greater Intellect (-0.4 %), Enchant Bracer - Healing Power (-0.7 %), Enchant Bracer - Intellect (-0.7 %) |
-| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Arcanum of Focus (-0.9 %), Mystic Rugged Armor Kit (-1.0 %), Mystic Thick Armor Kit (-1.0 %) |
-| Feet | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %), Mystic Medium Armor Kit (-0.1 %) |
-| Main hand | **Enchant Weapon - Mighty Intellect** | Thorium Brotherhood, Revered | Enchant 2H Weapon - Mighty Healing Power (-0.1 %), Enchant 2H Weapon - Spellblasting (-1.2 %), Enchant Weapon - Healing Power (-1.5 %) |
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %) |
+| Chest | **Enchant Chest - Greater Stats** | World Drop | Enchant Chest - Major Intellect (-0.1 %), Enchant Chest - Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.3 %), Enchant Bracer - Greater Spirit (-0.5 %), Enchant Bracer - Superior Intellect (-0.5 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.5 %), Mystic Thick Armor Kit (-0.5 %) |
+| Main hand | **Enchant Weapon - Mighty Spirit** | Thorium Brotherhood, Honored | Enchant Weapon - Mighty Intellect (-0.7 %), Enchant Weapon - Healing Power (-1.2 %), Enchant Weapon - Spell Power (-1.8 %) |
+| Off hand | **Enchant Off-Hand - Excellent Spirit** | Quest: Dust to Dust | Enchant Off-Hand - Wisdom (-0.2 %), Enchant Off-Hand - Superior Intellect (-0.6 %) |
 
 Consumables (elixirs and more buffs: what each adds on its own):
 
 | Kind | Best | Others |
 |---|---|---|
 | Flask | **Flask of Distilled Wisdom** |  |
-| Elixirs | **Greater Mageblood Elixir** (+1.4 %)<br>**Greater Cleric's Elixir** (+1.2 %) | Elixir of the Mongoose (+0.5 %) |
-| Food | **Soaring Pamplona** | Bat Hachee (same), Prehistoric Pulled Raptor (same), Sage's Tea (-1.5 %) |
-| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-2.9 %) |
+| Elixirs | **Greater Mageblood Elixir** (+7.0 %)<br>**Elixir of Wicked Regeneration** (+3.5 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.6 %), Bat Hachee (-0.6 %), Prehistoric Pulled Raptor (-0.6 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.2 %) |
+
+<details><summary>With PvP items</summary>
+
+Weapons: two-hand weapon is best, one hand with shield or held item -1.48 %.
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Headdress of Enduring Faith** | Hyjal Summit: Elder Minderel | Hood of Twisted Renewal (-1.4 %), Halo of Conviction (-1.6 %), Devout Crown (-1.7 %), Bad Hat (-1.7 %) |
+| Neck | **Umbrinoth's Heart** | The Barrow Deeps: Umbrinoth | Darkmoon Necklace (-0.6 %), Tooth of Gnarr (-0.7 %), Stormpike Sage's Pendant (-0.9 %), Amulet of the Redeemed (-0.9 %) |
+| Shoulders | **Pauldrons of Conviction** | Hyjal Summit: Kathris | Shoulders of the First Priestess (-0.4 %), Devout Mantle (-1.7 %), Highlander's Epaulets (-1.7 %), Spritewing Mantle (-1.8 %) |
+| Back | **Shroud of Vitality** | Hyjal Summit: Elder Minderel | Gracious Cape (-0.5 %), Faded Hakkari Cloak (-0.5 %), Cloak of Wild Majesty (-0.8 %), Priestess Cloak (-0.8 %) |
+| Chest | **Ghostweave Vest** | Tailoring | Embrace of the Wind Serpent (-0.1 %), Robe of Unseen Whispers (-0.2 %), Mindsurge Robe (-0.2 %), Mooncloth Vest (-0.6 %) |
+| Wrist | **Virtuous Bracers** | Vendor: Deliana (Ironforge) | Virtuous Wraps (-0.1 %), Shackles of Lost Sisters (-4.9 %), Specterskin Bracers (-5.2 %), Wyrmthalak's Shackles (-5.2 %) |
+| Hands | **Handguards of Conviction** | The Barrow Deeps: Ravus | Last Seer's Handwraps (-2.3 %), Virtuous Mitts (-2.4 %), Hands of the Exalted Herald (-2.8 %), Devout Gloves (-2.9 %) |
+| Waist | **Virtuous Belt** | Vendor: Deliana (Ironforge) | Virtuous Cord (-0.5 %), Belt of Restorative Gales (-4.3 %), Stagspeaker Sash (-4.4 %), Defiance Waistcord (-4.6 %) |
+| Legs | **Virtuous Skirt** | Vendor: Deliana (Ironforge) | Virtuous Leggings (-0.9 %), Moonwoven Leggings (-3.5 %), Lucid Slumber Leggings (-4.0 %), Leggings of Conviction (-4.2 %) |
+| Feet | **Virtuous Sandals** | Vendor: Deliana (Ironforge) | Virtuous Slippers (-1.4 %), Moonstep Slippers (-5.1 %), Sayaadstep Sandals (-5.2 %), Footwraps of Serenity (-5.5 %) |
+| Rings | **Astraea's Promise**<br>**Votive Ring** | Hyjal Summit: Vaelorian<br>Hyjal Summit: Bandalar, Summit Guardian | Warden's Signet of Resolve (-0.3 %), Rosewine Circle (-0.3 %), Malefactor's End (-0.3 %) |
+| Trinkets | **Darkmoon Card: Blue Dragon**<br>**Shard of the Scale** | Quest: Darkmoon Beast Deck<br>Onyxia's Lair: Onyxia | Burst of Knowledge (same), Theka's Last Breath (-0.6 %), Mindtap Talisman (-0.6 %) |
+| Main hand | **Twisted Bough of the World Tree** | Hyjal Summit: Nythus the Dreambound | Redemption (-0.7 %), Quel'dorai Channeling Rod (-1.1 %), Premier Grand Marshal's Warhammer (-1.5 %), Matron's Call (-1.7 %) |
+| Off hand, without a two-hander | **Premier Grand Marshal's Tome of Restoration** | PvP reward | Penelope's Rose (-1.7 %), Ancient Cornerstone Grimoire (-1.7 %), Lei of the Lifegiver (-1.8 %), Tome of Divine Right (-1.8 %) |
+| Wand | **Torch of Light** | Enchanting | Wand of Eternal Light (-0.2 %), Peacekeeper Wand (-0.5 %), Wand of Mana Concentration (-0.6 %), Wand of Forgotten Wails (-0.7 %) |
+
+Enchants:
+
+| Slot | Best | Where | Next best |
+|---|---|---|---|
+| Head | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %) |
+| Chest | **Enchant Chest - Major Intellect** | Eastern Plaguelands: Scarlet Enchanter | Enchant Chest - Greater Stats (-0.1 %), Enchant Chest - Superior Intellect (-0.1 %), Enchant Chest - Stats (-0.2 %) |
+| Wrist | **Enchant Bracer - Mana Regeneration** | Argent Dawn, Honored | Enchant Bracer - Superior Spirit (-0.3 %), Enchant Bracer - Superior Intellect (-0.5 %), Enchant Bracer - Greater Spirit (-0.6 %) |
+| Hands | **Mystic Rugged Armor Kit** | Leatherworking | Mystic Thick Armor Kit (same), Mystic Heavy Armor Kit (-0.1 %) |
+| Legs | **Lesser Arcane Amalgamation** | Quest: Libram of Voracity (Burning Steppes) | Lesser Arcane Amalgamation (-0.2 %), Arcanum of Focus (-0.7 %), Mystic Rugged Armor Kit (-0.7 %) |
+| Feet | **Enchant Boots - Spirit** | World Drop | Enchant Boots - Lesser Spirit (-0.1 %), Mystic Rugged Armor Kit (-0.3 %), Mystic Thick Armor Kit (-0.4 %) |
+| Main hand | **Enchant 2H Weapon - Mighty Healing Power** | Vendor: Alynsia (Redridge Mountains) | Enchant Weapon - Mighty Spirit (-0.1 %), Enchant Weapon - Mighty Intellect (-0.7 %), Enchant 2H Weapon - Spellblasting (-0.8 %) |
+
+Consumables (elixirs and more buffs: what each adds on its own):
+
+| Kind | Best | Others |
+|---|---|---|
+| Flask | **Flask of Distilled Wisdom** |  |
+| Elixirs | **Greater Mageblood Elixir** (+6.8 %)<br>**Elixir of Wicked Regeneration** (+3.5 %) | Greater Cleric's Elixir (+0.9 %), Elixir of the Mongoose (+0.2 %) |
+| Food | **Wicked Smoothie** | Soaring Pamplona (-0.5 %), Bat Hachee (-0.5 %), Prehistoric Pulled Raptor (-0.5 %), Clamlette Surprise (-0.8 %) |
+| Main hand: stone or oil | **Lesser Mana Oil** | Wizard Oil (-3.1 %) |
+
+</details>
