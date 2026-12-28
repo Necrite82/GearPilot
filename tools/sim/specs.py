@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+from pathlib import Path
 
 DATA = None  # the folder prepare.py filled, set by gear_sim.py
 CONSUMABLES = {}
@@ -297,12 +298,16 @@ def load(key):
     return data
 
 
+BY_HAND = Path(__file__).with_name("by_hand")  # lists calculated on a PC
+
+
 def talents(key, results=None):
     """the talent string the lists of a tree were simulated with, as Wowhead's talent calculator takes it"""
-    for path in sorted(results.glob(f"{key}_*.json")) if results else []:
-        found = json.loads(path.read_text()).get("talents")
-        if found:
-            return found
+    for folder in (results, BY_HAND):
+        for path in sorted(folder.glob(f"{key}_*.json")) if folder else []:
+            found = json.loads(path.read_text()).get("talents")
+            if found:
+                return found
     if DATA and (DATA / "ui").exists():
         return load(key)["player"].get("talentsString")
     return None

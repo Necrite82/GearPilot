@@ -24,7 +24,6 @@ PLACES = {"head": 1, "neck": 2, "shoulder": 3, "chest": 5, "waist": 6, "legs": 7
 KEEP = 5      # for everybody; profession items come on top
 CLOSE = 12.0  # percent of the outfit: worse than that is no recommendation
 BEHIND = .995
-BY_HAND = Path(__file__).with_name("by_hand")
 KINDS = {"": "", "_pvp": "Pvp"}  # end of the file name -> of the phase in SimRanks.lua
 
 
@@ -41,7 +40,7 @@ def tree_key(spec):
 
 def result(folder, stem):
     """one list, or None: from the results folder, else from the ones calculated by hand"""
-    path = next((p / f"{stem}.json" for p in (folder, BY_HAND) if (p / f"{stem}.json").exists()), None)
+    path = next((p / f"{stem}.json" for p in (folder, specs.BY_HAND) if (p / f"{stem}.json").exists()), None)
     return json.loads(path.read_text()) if path else None
 
 
