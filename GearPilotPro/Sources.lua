@@ -356,6 +356,8 @@ function Sources.Build(db, options)
                 local key, name, raid, forever, mapID = attDungeon(db, found.instance)
                 local estimate = 1 / math.max(1, #found.boss.items)
                 local known = best[name]
+                -- ForeverDB has the drop but not always the name of the new raid bosses.
+                if known and not known.npc then known.npc = bossName(db, found.boss.npcs[1], found.boss) end
                 -- A recorded rate below the minimum stays out; ATT only fills in unknown rates.
                 if not known and not recorded[name] then
                     best[name] = { key = key, name = name, raid = raid, forever = forever, mapID = mapID, chance = 0, estimate = estimate,

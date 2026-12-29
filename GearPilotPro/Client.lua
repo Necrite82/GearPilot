@@ -1,17 +1,27 @@
 local addonName, GP = ...
 local P = GP.Planner
 local pending, missing = {}, {}
+-- 3.7.7: what was read once stays. The client forgets items again while a long list is loading, and the raid page
+-- jumped between two results. It also reports items that are not in Forever as loaded, so ask only a few times.
+local known, asked = {}, {}
+local MAX_REQUESTS = 3
 GP.version = (C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(addonName, "Version"))
     or (GetAddOnMetadata and GetAddOnMetadata(addonName, "Version")) or ""
 
 local function itemData(ref)
     if ref == nil or ref == "" then return { loading = true } end
+    if known[ref] then return known[ref] end
     local name, link, quality, _, minLevel, _, _, _, equip, icon, sellPrice, classID, subclassID = C_Item.GetItemInfo(ref)
     if not name or not link then
         local id = type(ref) == "number" and ref or tonumber(tostring(ref):match("item:(%d+)"))
         if id and not pending[id] and not missing[id] then
-            pending[id] = true
-            C_Item.RequestLoadItemDataByID(id)
+            asked[id] = (asked[id] or 0) + 1
+            if asked[id] > MAX_REQUESTS then
+                missing[id] = true
+            else
+                pending[id] = true
+                C_Item.RequestLoadItemDataByID(id)
+            end
         end
         return { id = id, link = type(ref) == "string" and ref or nil, loading = id and not missing[id] }
     end
@@ -23,6 +33,8 @@ local function itemData(ref)
     if equip == "INVTYPE_FINGER" or equip == "INVTYPE_TRINKET" or equip == "INVTYPE_WEAPON" then
         item.unique, item.limitCategory, item.limitMax = GP.Stats.ItemLimits(link)
     end
+    if item.id then asked[item.id] = nil end
+    if type(ref) == "number" and item.stats then known[ref] = item end
     return item
 end
 GP.ItemData = itemData
