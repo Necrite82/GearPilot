@@ -324,6 +324,14 @@ do
     GP.Render()
     click("Show fewer steps")
     assert(button("Show all 13 steps") and not hasText("13. Chain quest 13"))
+    -- The upgrade itself can be followed: its chain and the item go into the small window.
+    click("Track chain")
+    local followed=GP.ChainTracker.Selection()
+    assert(followed.questID==113 and followed.item==GP.ItemLinks.Reference(item) and GP.ChainTracker.IsShown())
+    GP.Render()
+    click("Hide tracker")
+    assert(not GP.ChainTracker.IsShown())
+    GP.settings.chainTracker=nil
 end
 do
     local dungeon = { name = "Fixture dungeon", low = 26, high = 32, quests = {113}, bosses = {
@@ -375,9 +383,16 @@ do
     local tracker, T = GearPilotProChainTracker, GP.ChainTracker
     assert(tracker:IsShown() and T.Selection().questID == 113)
     GearPilotProWindow:Hide()
-    assert(tracker:IsShown() and hasText("2 of 13 done") and hasText("Chain quest 3"))
-    click("Waypoint")
+    local tool = T.symbols
+    local function track(name)
+        assert(visible(tool[name]) and tool[name]:IsEnabled(), "Tracker symbol hidden: " .. name)
+        tool[name]:Click()
+    end
+    assert(tracker:IsShown() and hasText("2/13") and hasText("3. Chain quest 3"))
+    track("waypoint")
     assert(point.map == 1 and point.x == .35)
+    assert(hasText("4. Chain quest 4") and hasText("8. Chain quest 8") and not hasText("9. Chain quest 9")
+        and hasText("+5 more quests"), "Five quests follow, the rest is counted")
 
     local events
     for _, f in ipairs(frames) do
@@ -397,38 +412,69 @@ do
     accepted = 103
     update("QUEST_ACCEPTED")
     assert(hasText("Complete objectives") and hasText("Collect the key 0/1\nNo waypoint for this step."))
-    assert(not button("Waypoint"):IsEnabled())
+    assert(not visible(tool.waypoint))
     ForeverDB.qx[103][8] = {1500}
     ForeverDB.spw = { c1500 = {{0, 110, 220}} }
     ForeverDB.npc[1500] = {"Crypt keeper"}
     goal.text = "Crypt keeper slain 0/1"
     update("QUEST_LOG_UPDATE")
-    click("Waypoint")
+    track("waypoint")
     assert(point.map == 7 and point.x == .35 and hasText(goal.text))
     ready = true
     update("QUEST_LOG_UPDATE")
     assert(T.Current().action == "Turn in" and T.Current().giver == "Different turn-in NPC")
-    click("Waypoint")
+    track("waypoint")
     assert(point.map == 4 and point.x == .2 and point.y == .7)
     finished, accepted = 3, nil
     ForeverDB.quest[104][3] = 40
     update("QUEST_TURNED_IN")
-    assert(hasText("3 of 13 done") and hasText("Chain quest 4") and hasText("Next step from level 40."))
-    assert(not button("Waypoint"):IsEnabled())
+    assert(hasText("3/13") and hasText("4. Chain quest 4") and hasText("Next step from level 40."))
+    assert(not visible(tool.waypoint))
     ForeverDB.quest[104][3] = 26
 
-    click("+")
+    -- Dragging the corner: more room shows more quests, and the size stays.
+    local function resize(w, h)
+        tool.grip.scripts.OnMouseDown(tool.grip, "LeftButton")
+        assert(tracker.sizing)
+        tracker.width, tracker.height = w, h
+        tracker.scripts.OnSizeChanged(tracker)
+        assert(tracker.width == w and tracker.height == h, "The window keeps the size under the mouse")
+        tool.grip.scripts.OnMouseUp(tool.grip, "LeftButton")
+    end
+    resize(400, 600)
+    assert(T.Selection().width == 400 and T.Selection().height == 600 and tracker.width == 400 and tracker.height < 600)
+    assert(hasText("13. Chain quest 13") and not hasText("+4 more quests"), "Room for the whole chain")
+    resize(300, 150)
+    assert(tracker.height <= 150 and hasText("5. Chain quest 5") and not hasText("13. Chain quest 13"))
+    local small = tracker.height
+    resize(260, small)
+    assert(T.Selection().width == 260 and T.Selection().height == 150, "Only the width was changed")
+    track("fold")
+    assert(T.Selection().collapsed and hasText("4. Chain quest 4") and not hasText("5. Chain quest 5") and tracker.height < small)
+    track("fold")
+    assert(hasText("5. Chain quest 5"))
+    track("lock")
+    tool.grip.scripts.OnMouseDown(tool.grip, "LeftButton")
+    tracker.scripts.OnDragStart(tracker)
+    assert(T.Selection().locked and not tracker.sizing and not tracker.moving and not visible(tool.grip), "A locked window stays put")
+    track("lock")
+    assert(visible(tool.grip))
+    T.Selection().height, T.Selection().width = nil, nil
+
+    tool.grip.scripts.OnMouseWheel(tool.grip, 1)
+    tool.grip.scripts.OnMouseWheel(tool.grip, 1)
     assert(tracker.scale == 1.1 and T.Selection().scale == 110)
+    tracker.scripts.OnDragStart(tracker)
     tracker:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 25, -60)
     tracker.scripts.OnDragStop(tracker)
     assert(T.Selection().point == "TOPLEFT" and T.Selection().x == 25)
-    click("x")
+    track("close")
     assert(not tracker:IsShown() and T.Selection().questID == 113 and not T.Selection().shown)
     GP.UpdateMinimapButton()
     shift = true
     GearPilotProMinimapButton:Click()
     shift = false
-    assert(tracker:IsShown() and not GearPilotProWindow:IsShown() and hasText("Chain quest 4"))
+    assert(tracker:IsShown() and not GearPilotProWindow:IsShown() and hasText("4. Chain quest 4"))
     tracker:Hide()
     tracker.placed = nil
     update("PLAYER_ENTERING_WORLD")
@@ -436,10 +482,35 @@ do
 
     finished = 13
     update("QUEST_TURNED_IN")
-    assert(hasText("Quest chain finished.") and not button("Waypoint"):IsEnabled())
+    assert(hasText("Quest chain finished.") and hasText("13/13") and not visible(tool.waypoint))
     finished = 3
     T.Follow(110, "Fixture dungeon", "Chain quest 10")
-    assert(T.Selection().questID == 110 and hasText("3 of 10 done"))
+    assert(T.Selection().questID == 110 and hasText("3/10"))
+    -- A chain for an item: the reward stands in the title and can be hovered; the same button hides it again.
+    byID[42].name = "Chain reward"
+    byID["item:42"] = byID[42]
+    T.Follow(113, nil, "Chain quest 13", byID[42])
+    assert(T.Selection().item == "item:42" and T.Selection().dungeon == nil and T.Follows(113))
+    local title
+    for _, f in ipairs(frames) do if visible(f) and f.text:find("Chain reward", 1, true) then title = f end end
+    assert(title and hasText("Chain quest 13") and hasText("3/13"))
+    -- a click on a quest further down leads to its giver
+    local giver, sent = GP.Route.ToGiver, nil
+    GP.Route.ToGiver = function(id) sent = id end
+    for _, f in ipairs(frames) do
+        if visible(f) and f.scripts.OnClick and rawget(f, "step") and f.step.id == 105 then f:Click(); break end
+    end
+    GP.Route.ToGiver = giver
+    assert(sent == 105)
+    T.Follow(113)
+    assert(not tracker:IsShown() and not T.Follows(113))
+    -- A single quest works as well.
+    T.Follow(101, nil, "Chain quest 1")
+    finished = 0
+    T.Refresh()
+    assert(hasText("0/1") and hasText("1. Chain quest 1"))
+    T.Hide()
+    finished = 3
     C_Timer.After = oldTimer
 end
 do

@@ -1309,11 +1309,15 @@ local function sourceLine2(kind, title, sub, buttonText, callback, mapCallback, 
     detailY = detailY + height + 4
 end
 
-local function chainTrackerAction(questID, dungeonName, questTitle)
-    local selected = GP.ChainTracker.Selection()
-    local shown = selected and selected.questID == questID and GP.ChainTracker.IsShown()
-    sourceLine2("questactive", L("Dungeon quest tracker"), L("Keep this chain visible while you play."),
-        L(shown and "Hide tracker" or "Track chain"), function() GP.ChainTracker.Follow(questID, dungeonName, questTitle) end)
+local function chainTrackerAction(questID, dungeonName, questTitle, item)
+    sourceLine2("questactive", L("Quest tracker"), L("Keep this chain visible while you play."),
+        L(GP.ChainTracker.Follows(questID) and "Hide tracker" or "Track chain"),
+        function() GP.ChainTracker.Follow(questID, dungeonName, questTitle, item) end)
+end
+-- The same as a small button: the chain up to this quest, with the reward you are after.
+local function trackButton(questID, title, item, single)
+    local label = GP.ChainTracker.Follows(questID) and "Hide tracker" or single and "Track quest" or "Track chain"
+    return { L(label), function() GP.ChainTracker.Follow(questID, nil, title, item) end, 140 }
 end
 U.priceBox = CreateFrame("EditBox", nil, U.detail, "InputBoxTemplate")
 U.priceBox:SetSize(60, 20)
@@ -1500,7 +1504,10 @@ U.chainToggle = S.Button(U.detail, 220, 22, "", nil)
 U.chainToggle:Hide()
 U.chainMap = S.Button(U.detail, 76, 22, L("Map"), nil)
 U.chainMap:Hide()
-local function chainSteps(chain, targetID, upgradeStatus, embedded)
+U.chainTrack = S.Button(U.detail, 140, 22, "", nil)
+U.chainTrack:Hide()
+-- item: the reward the chain is for, shown in the tracker; false when the page has a tracker button of its own.
+local function chainSteps(chain, targetID, upgradeStatus, embedded, item)
     if #chain == 0 then return end
     local done, nextIndex = P.ChainStatus(chain)
     local playerLevel = GP.Player().level
@@ -1538,25 +1545,27 @@ local function chainSteps(chain, targetID, upgradeStatus, embedded)
     detailY = detailY + 12
     local expanded = embedded or GP.chainOpen[targetID] or #chain <= 2
     local canToggle = not embedded and #chain > 2
+    local place = placer(8, 28)
     if canToggle then
         U.chainToggle:SetText(expanded and L("Show fewer steps") or (L("Show all %d steps"):format(#chain)))
         U.chainToggle:SetScript("OnClick", function()
             GP.chainOpen[targetID] = not GP.chainOpen[targetID]
             GP.Render()
         end)
-        U.chainToggle:ClearAllPoints()
-        U.chainToggle:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY)
-        U.chainToggle:SetWidth(math.min(220, width - (hasMap and 84 or 0)))
-        U.chainToggle:Show()
+        place(U.chainToggle, math.min(220, width - (hasMap and 84 or 0)))
     end
     if hasMap then
-        U.chainMap:ClearAllPoints()
-        if canToggle then U.chainMap:SetPoint("LEFT", U.chainToggle, "RIGHT", 8, 0)
-        else U.chainMap:SetPoint("TOPLEFT", U.detail, "TOPLEFT", 12, -detailY) end
         U.chainMap:SetScript("OnClick", function() GP.Map.Chain(targetID) end)
-        U.chainMap:Show()
+        place(U.chainMap, 76)
     end
-    if canToggle or hasMap then detailY = detailY + 28 end
+    local canTrack = not embedded and item ~= false and type(targetID) == "number"
+    if canTrack then
+        local track = trackButton(targetID, chain[#chain].title, item)
+        U.chainTrack:SetText(track[1])
+        U.chainTrack:SetScript("OnClick", track[2])
+        place(U.chainTrack, track[3])
+    end
+    if canToggle or hasMap or canTrack then detailY = detailY + 28 end
     if upgradeStatus then
         detailLine("GameFontHighlightSmall", (L("%d steps remaining")):format(#open), C.text)
         if #zones > 0 then
@@ -1661,6 +1670,7 @@ local function resetDetail()
     U.toolsUsed = 0
     U.chainToggle:Hide()
     U.chainMap:Hide()
+    U.chainTrack:Hide()
     U.wishButton:Hide()
     U.togoButton:Hide()
     U.orderUp:Hide()
@@ -1820,10 +1830,10 @@ local function percentText(gain, base)
     return signed(gain / base * 100) .. " %"
 end
 
-local function questBlock(row)
+local function questBlock(row, item)
     local status, step, chain = GP.Route.QuestAccess(row.sourceID)
     if #chain > 1 then
-        chainSteps(chain, row.sourceID, status)
+        chainSteps(chain, row.sourceID, status, nil, item)
     end
     detailLine("GameFontHighlight", GP.Sources.QuestTitle(row.sourceID, row.name))
     detailLine("GameFontHighlightSmall", (L("Quest level %d"):format(row.level))
@@ -1849,6 +1859,9 @@ local function questBlock(row)
     local buttons = {}
     if step then buttons[#buttons + 1] = { L("Next step"), function() GP.Route.ToGiver(step.id) end, 115 } end
     buttons[#buttons + 1] = { L("Map"), function() GP.Map.Chain(row.sourceID) end, 90 }
+    if not GP.Sources.QuestDone(row.sourceID) then
+        buttons[#buttons + 1] = trackButton(row.sourceID, GP.Sources.QuestTitle(row.sourceID, row.name), item, true)
+    end
     actions(unpack(buttons))
 end
 
@@ -1958,7 +1971,7 @@ local function showUpgrade(result, profile)
             if equip then equip(item.link, result and result.slot) end
         end, 120 })
     elseif entry.source == "Quests" then
-        questBlock(row)
+        questBlock(row, item)
     elseif entry.source == "Vendors" then
         vendorBlock(row, item)
     elseif entry.source == "Auction" then
@@ -2125,7 +2138,11 @@ local function showSources(id, item, bis)
                 map=function() if #chain>1 then GP.Map.Chain(src.questID) else GP.Map.Quests(title,{src.questID}) end end
             end
             sourceLine2("quest",title,sub,button,go,map,nil,src.questID,src.name)
-            if bis and #chain>1 and U.bisSourceChain==id..":"..src.questID then
+            local opened=bis and #chain>1 and U.bisSourceChain==id..":"..src.questID
+            if not GP.Sources.QuestDone(src.questID) and (opened or not bis or #chain==1) then
+                chainTrackerAction(src.questID,nil,title,item or {id=id})
+            end
+            if opened then
                 chainSteps(chain,src.questID,nil,true)
             end
         elseif src.kind == "dungeon" then
@@ -2799,9 +2816,15 @@ local function showRouteTask(data, profile, equipped)
         local via = q.rewardQuest and (L("from the follow-up quest ") .. GP.Sources.QuestTitle(q.rewardQuest, ForeverDB and ForeverDB.quest[q.rewardQuest]
             and ForeverDB.quest[q.rewardQuest][1] or ("#" .. q.rewardQuest))) or L("reward of this quest")
         itemLine(q.reward, via, signed(q.gain))
+        local target = q.rewardQuest or q.id
+        tools({ trackButton(target, GP.Sources.QuestTitle(target, not q.rewardQuest and q.title or nil), q.reward) })
     end
     local chain = GP.Route.Chain(q.id)
-    if #chain > 1 then chainSteps(chain, q.id) end
+    if #chain > 1 then
+        local tracked
+        if q.reward and (q.gain or 0) > 0 then tracked = false end
+        chainSteps(chain, q.id, nil, nil, tracked)
+    end
 end
 
 -- 1.5.0 details: a quest to choose, a quest in your log, a remembered and a skipped quest.

@@ -96,7 +96,7 @@ Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub accou
 |---|---|
 | `/gpp` | Open or close GearPilot |
 | `/gpp tracker` | Show or hide the quest route tracker |
-| Shift-click minimap button | Show or hide the dungeon chain tracker |
+| `/gpp chain` or Shift-click minimap button | Show or hide the quest chain you follow |
 | `/gpp ep <quest ID>` | Ask the server for a quest's experience |
 | `/gpp speicher` | 60-second memory check: what in GearPilot uses how much |
 
@@ -217,7 +217,7 @@ Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum �
 |---|---|
 | `/gpp` | GearPilot öffnen oder schließen |
 | `/gpp tracker` | Tracker der Questroute ein- oder ausblenden |
-| Umschalt-Klick auf den Minimap-Button | Tracker der Dungeon-Questreihe ein- oder ausblenden |
+| `/gpp chain` oder Umschalt-Klick auf den Minimap-Button | Die verfolgte Questreihe ein- oder ausblenden |
 | `/gpp ep <Quest-ID>` | Die EP einer Quest beim Server anfragen |
 | `/gpp speicher` | 60-Sekunden-Speichermessung: was in GearPilot wie viel braucht |
 
