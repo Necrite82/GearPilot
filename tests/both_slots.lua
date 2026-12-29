@@ -38,6 +38,25 @@ assert(rows[1].effect == effect and near(rows[2].result.percent, -10) and near(b
 best, rows = compare(gear(7, "Other Burst", "INVTYPE_TRINKET", {}), { [13] = effect, [14] = stats })
 assert(best.unrated and not best.gain and #rows == 2)
 
+-- an effect beside a stat that counts for nothing: no "100 % worse", the simulated fights decide
+local heart = gear(8, "Heart", "INVTYPE_TRINKET", { FIRE_RESIST = 13 }, { effect = true })
+best, rows = compare(heart, { [13] = trinket, [14] = stats })
+assert(best.unrated and rows[1].effect == heart and rows[2].effect == heart)
+local function judged(answers)
+    return function(_, current, slot) assert(slot == 13); return answers[current.id] end
+end
+local function fought(item, equipped, answers) return P.CompareSlots(item, equipped, profile, "WARRIOR", 60, nil, judged(answers)) end
+best, rows = fought(heart, { [13] = trinket, [14] = stats }, { [6] = 1, [5] = -1 })
+assert(best.sim == 1 and best.slot == 13 and not best.gain and rows[1].sim == 1 and rows[2].sim == -1)
+best = fought(heart, { [13] = trinket, [14] = stats }, { [6] = -1, [5] = 0 })
+assert(best.sim == 0 and best.slot == 14, "the better of the two swaps")
+-- without an answer the stats are compared, and the row says so; plain items never ask
+local breadth = gear(9, "Breadth", "INVTYPE_TRINKET", { STR = 12 }, { effect = true })
+best, rows = fought(breadth, { [13] = trinket, [14] = stats }, { [6] = -1 })
+assert(rows[1].sim == -1 and rows[2].stats and near(rows[2].result.gain, 2) and near(best.gain, 2) and not best.sim)
+best, rows = fought(trinket, { [13] = stats, [14] = stats }, { [5] = 1 })
+assert(not best.sim and not rows[1].stats)
+
 -- one-hand weapons: main and off hand, where weapon damage counts half
 local sword, dagger = gear(10, "Sword", "INVTYPE_WEAPON", { STR = 4, DPS = 40 }), gear(11, "Dagger", "INVTYPE_WEAPON", { STR = 10, DPS = 30 })
 local axe = gear(12, "Axe", "INVTYPE_WEAPON", { STR = 6, DPS = 42 })

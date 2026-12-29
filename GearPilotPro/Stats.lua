@@ -152,6 +152,19 @@ function Stats.ParseLine(line, nested)
     return nil
 end
 
+-- A use, a proc or anything else on the item that no stat stands for.
+local triggers = { "use:", "benutzen:", "uso:", "equip:", "anlegen:", "equipar:", "chance on hit:", "trefferchance:",
+    "probabilidad al golpear:", "probabilidad al acertar:" }
+function Stats.HasEffect(lines)
+    for _, line in ipairs(lines or {}) do
+        local text = Stats.Lower(line):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", "")
+        for _, trigger in ipairs(triggers) do
+            if text:sub(1, #trigger) == trigger and not Stats.ParseLine(line) then return true end
+        end
+    end
+    return false
+end
+
 -- Game stats plus tooltip lines -> one table of GearPilot keys. Tooltip values only fill keys the game stats
 -- do not already have, so nothing is counted twice. Weapon DPS is split: ranged weapons and wands get their
 -- own keys because they matter very differently to hunters, casters and melee.
@@ -307,12 +320,12 @@ function Stats.ClassListed(classes, class)
     return false
 end
 
-local cache, classes = {}, {}
-function Stats.ClearCache() cache, classes = {}, {} end
+local cache, classes, effects = {}, {}, {}
+function Stats.ClearCache() cache, classes, effects = {}, {}, {} end
 function Stats.Read(link, item)
     if not link then return nil end
     if cache[link] then
-        if item then item.classes = classes[link] end
+        if item then item.classes, item.effect = classes[link], effects[link] end
         return cache[link]
     end
     local raw = C_Item.GetItemStats and C_Item.GetItemStats(link)
@@ -320,7 +333,8 @@ function Stats.Read(link, item)
     local lines = tooltipLines(link)
     local values = Stats.Combine(raw, lines, item)
     classes[link] = Stats.TooltipClasses(lines)
-    if item then item.classes = classes[link] end
+    effects[link] = Stats.HasEffect(lines)
+    if item then item.classes, item.effect = classes[link], effects[link] end
     Stats.misses = (Stats.misses or 0) + 1
     cache[link] = values
     return values

@@ -9,7 +9,10 @@ local function decimal(text)
     return text
 end
 
+local verdicts = { [1] = { "better", better }, [0] = { "equal", neutral }, [-1] = { "worse", worse } }
+
 local function format(result)
+    if result.sim then return L(verdicts[result.sim][1]), verdicts[result.sim][2] end
     if result.worn then return L("worn"), neutral end
     if result.unrated then return L("no score"), neutral end
     if result.fitIssue then return L("Not recommended"), neutral end
@@ -42,6 +45,11 @@ end
 local function sentence(row)
     local label = L(P.slotNames[row.slot])
     if row.effect then return L("%s: the effect of %s cannot be scored"):format(label, row.effect.name or "?"), neutral end
+    if row.sim then
+        local target = withName(label, row.current)
+        return (row.sim > 0 and L("Simulation: better than %s") or row.sim < 0 and L("Simulation: worse than %s")
+            or L("Simulation: about as good as %s")):format(target), verdicts[row.sim][2]
+    end
     local result = row.result
     if row.kind == "slot" and not row.current then
         local text, color = format(result)
@@ -118,6 +126,14 @@ local function partners(item, equipped)
     return bagWeapons
 end
 
+-- At level 60 the simulated fights know what the effects of trinkets and rings are worth.
+local function judge(player, profile)
+    if player.level < 60 or not (GP.Sim and GP.Sim.Has(player.class, profile.bisSpec, player.faction)) then return nil end
+    return function(item, worn, slot)
+        return GP.Sim.Judge(player.class, profile.bisSpec, player.faction, slot, item, worn)
+    end
+end
+
 function GP.TooltipLine(link)
     local cached = lines[link]
     if cached then return cached end
@@ -127,7 +143,7 @@ function GP.TooltipLine(link)
     local profile = GP.ActiveProfile()
     local equipped=GP.ReadGear()
     local bags = partners(item, equipped)
-    local result, slots = P.CompareSlots(item, equipped, profile, player.class, player.level, bags)
+    local result, slots = P.CompareSlots(item, equipped, profile, player.class, player.level, bags, judge(player, profile))
     local ranks
     if GP.BiS and GP.settings.tooltipBiS~=false then
         local specialization = GP.Profiles.Active(player)
@@ -148,7 +164,7 @@ function GP.TooltipLine(link)
         end
         local rows={}
         for _, row in ipairs(candidates) do
-            local evaluation=row.result or P.CompareSlots(item,equipped,row.profile,player.class,player.level,bags)
+            local evaluation=row.result or P.CompareSlots(item,equipped,row.profile,player.class,player.level,bags,judge(player,row.profile))
             if evaluation and evaluation.usable then
                 local suffix
                 local sims=row.profile.scoring=="wowsims"
@@ -163,19 +179,20 @@ function GP.TooltipLine(link)
                 if not sims and GP.Profiles.Scoring()=="wowsims" then suffix=suffix.." · GearPilot" end
                 local text,color,detail=format(evaluation)
                 rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
-                    text=text,color=color,primary=row.primary,gain=evaluation.gain,worn=evaluation.worn,open=evaluation.open,
+                    text=text,color=color,primary=row.primary,gain=evaluation.sim or evaluation.gain,worn=evaluation.worn,open=evaluation.open,
                     reason=evaluation.fitIssue and L(evaluation.fitIssue)
                         or GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
         end
         local first=rows[1]
-        local compared
+        local compared, statsOnly
         for _, row in ipairs(slots or {}) do
+            statsOnly = statsOnly or row.stats
             local text, color = sentence(row)
             compared = compared or {}
             compared[#compared + 1] = { text = text, color = color }
         end
-        entry = { left = "GearPilot", rows=rows, slots=compared,
+        entry = { left = "GearPilot", rows=rows, slots=compared, statsOnly=statsOnly,
             text=first.text,r=first.color[1],g=first.color[2],b=first.color[3],
             requiredLevel = item.minLevel and item.minLevel > player.level and item.minLevel or nil,
             note = not result.worn and GP.Skills.Note(item) or nil }
@@ -207,82 +224,50 @@ local function pair(tooltip, left, right, color, valueColor)
     tooltip:AddDoubleLine(left, right, color[1], color[2], color[3], valueColor[1], valueColor[2], valueColor[3])
 end
 
--- The BiS line is set in a larger font; tooltips reuse their font strings, so the old
--- font goes back when the tooltip is cleared.
-local enlarged = {}
-local function bigLine(tooltip, text, color)
-    tooltip:AddLine(text, color[1], color[2], color[3])
-    local name = tooltip.GetName and tooltip:GetName()
-    local count = tooltip.NumLines and tooltip:NumLines()
-    local label = name and count and _G[name .. "TextLeft" .. count]
-    if label and label.GetFontObject and GameFontNormalLarge then
-        enlarged[#enlarged + 1] = { tooltip = tooltip, label = label, font = label:GetFontObject() }
-        label:SetFontObject(GameFontNormalLarge)
+-- "1 · 3": the places before and with raids, first places stand out
+local function places(row)
+    local function place(value)
+        return hex(value == 1 and bisColor or value > 0 and accent or neutral) .. (value > 0 and value or "–") .. "|r"
     end
+    return place(row.pre) .. hex(neutral) .. " · |r" .. place(row.raid)
 end
 
-local function restoreFonts(tooltip)
-    for i = #enlarged, 1, -1 do
-        local row = enlarged[i]
-        if row.tooltip == tooltip then
-            if row.font then row.label:SetFontObject(row.font) end
-            table.remove(enlarged, i)
+-- The ranks as a table like the comparison above it: your tree, your other trees, other classes.
+local OTHER_CLASSES = 3
+local function rankTable(tooltip, ranks, showOthers)
+    local others = showOthers and ranks.others or {}
+    if #ranks.own + #ranks.alternate + #others == 0 then return end
+    pair(tooltip, L("BiS rank"), L("Pre-Raid") .. " · " .. L("Raid"), title, neutral)
+    local function add(rows, color, withClass, limit)
+        local count = {}
+        for _, row in ipairs(rows) do count[row.spec] = (count[row.spec] or 0) + 1 end
+        for i, row in ipairs(rows) do
+            if limit and i > limit then
+                line(tooltip, "  " .. L("+%d more"):format(#rows - limit), neutral)
+                break
+            end
+            local label, slot = GP.BiS.Label(row, withClass)
+            -- a weapon can have a place in either hand
+            if not withClass and count[row.spec] > 1 then label = label .. "  " .. hex(neutral) .. slot .. "|r" end
+            pair(tooltip, "  " .. label, places(row), color, textColor)
         end
     end
+    add(ranks.own, title)
+    add(ranks.alternate, textColor)
+    add(others, neutral, true, OTHER_CLASSES)
 end
 
--- "Pre-Raid 1 · Raid 2" for one rank row
-local function rankText(row)
-    local parts = {}
-    if row.pre > 0 then parts[#parts + 1] = L("Pre-Raid") .. " " .. row.pre end
-    if row.raid > 0 then parts[#parts + 1] = L("Raid") .. " " .. row.raid end
-    return table.concat(parts, " · ")
-end
-
-local function bestRank(rows)
-    local best
-    for _, row in ipairs(rows or {}) do
-        for _, place in ipairs({ row.pre, row.raid }) do
-            if place > 0 and (not best or place < best) then best = place end
-        end
-    end
-    return best
-end
-
--- several rows in one line, the first "limit" named and the rest counted
-local function joined(rows, text, limit)
-    local parts = {}
-    for i, row in ipairs(rows) do
-        if i > limit then
-            parts[#parts + 1] = L("+%d more"):format(#rows - limit)
-            break
-        end
-        parts[#parts + 1] = text(row)
-    end
-    return table.concat(parts, " · ")
-end
-
--- Shape of the block: a large BiS line when the item is BiS for your tree, the
--- comparison for your active profile (rings, trinkets and weapons against each item you wear) with its reason, then one line each for the
--- other trees, your other BiS ranks and the other classes.
+-- Shape of the block: the comparison for your active profile (rings, trinkets and weapons against each item you wear),
+-- one line per talent tree and the reason, then the table of BiS ranks.
 local lastLink = {}
-local function clearAnnotation(tooltip)
-    lastLink[tooltip] = nil
-    restoreFonts(tooltip)
-end
+local function clearAnnotation(tooltip) lastLink[tooltip] = nil end
 
 local function annotate(tooltip, link)
     if not (GP.settings and GP.settings.tooltip ~= false and link) or lastLink[tooltip] == link then return end
     local entry = GP.TooltipLine(link)
     if not entry or entry.none then return end
     local ranks = entry.ranks
-    local ownBest = ranks and bestRank(ranks.own)
     tooltip:AddLine(" ")
-    if ownBest == 1 then
-        local row = ranks.own[1]
-        bigLine(tooltip, "|TInterface\\Common\\FavoritesIcon:16:16:0:0|t " .. L("BiS for %s"):format(row.spec)
-            .. "  " .. rankText(row), bisColor)
-    end
     local muted = hex(neutral)
     if entry.rows then
         -- verdict for the active profile on top, then one line per talent tree, the reason below
@@ -293,6 +278,7 @@ local function annotate(tooltip, link)
             or (first.gain or 0) < 0 and not first.worn and "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-2|t " or ""
         pair(tooltip, left, arrow .. first.text, title, first.color)
         for _, row in ipairs(entry.slots or {}) do line(tooltip, "  " .. row.text, row.color) end
+        if entry.statsOnly then line(tooltip, "  " .. L("Stats only, effects are not counted"), neutral) end
         local trees, seen = {}, {}
         for _, row in ipairs(entry.rows) do
             if not seen[row.label] then
@@ -310,21 +296,7 @@ local function annotate(tooltip, link)
     elseif entry.left then
         pair(tooltip, entry.left, entry.text, title, neutral)
     end
-    if ranks then
-        if ownBest and ownBest > 1 then
-            line(tooltip, muted .. L("BiS rank") .. ":|r " .. joined(ranks.own, function(row)
-                return row.spec .. " " .. hex(accent) .. rankText(row) .. "|r" end, 2), textColor)
-        end
-        if #ranks.alternate > 0 then
-            line(tooltip, muted .. L("BiS in other trees") .. ":|r " .. joined(ranks.alternate, function(row)
-                return row.spec .. " " .. hex(accent) .. rankText(row) .. "|r" end, 3), textColor)
-        end
-        if GP.settings.tooltipBiSOtherClasses ~= false and #ranks.others > 0 then
-            line(tooltip, muted .. L("Also BiS for") .. ":|r " .. joined(ranks.others, function(row)
-                local label = GP.BiS.Label(row, true)
-                return label .. " " .. hex(accent) .. rankText(row) .. "|r" end, 3), textColor)
-        end
-    end
+    if ranks then rankTable(tooltip, ranks, GP.settings.tooltipBiSOtherClasses ~= false) end
     if entry.note then line(tooltip, entry.note, neutral) end
     if GP.Wish and GP.Wish.Has(link) then
         local wish = GP.Wish.List()[entry.id]

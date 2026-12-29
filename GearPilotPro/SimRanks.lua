@@ -120,6 +120,30 @@ function Sim.Slot(class, spec, faction, phase, slot, professions)
     return list, data.style
 end
 
+-- Which of two items does more in the simulated fights: 1 the new one, 0 about the same, -1 the worn one, nil unknown.
+-- The lists hold the best few of a slot, so an item that is not in them is behind the ones that are.
+Sim.EQUAL = .05
+function Sim.Judge(class, spec, faction, slot, new, worn)
+    if new.id == worn.id then return 0 end
+    if not Sim.Pvp() and (Sim.PvpItem(new.id) or Sim.PvpItem(worn.id)) then return nil end
+    local professions, found = Sim.Professions(), {}
+    for _, phase in ipairs({ "raid", "pre" }) do
+        local ours, theirs
+        for _, row in ipairs(Sim.Slot(class, spec, faction, phase, slot, professions) or {}) do
+            if row.id == new.id then ours = row.loss elseif row.id == worn.id then theirs = row.loss end
+        end
+        if ours and theirs then
+            local ahead = theirs - ours
+            return ahead > Sim.EQUAL and 1 or ahead < -Sim.EQUAL and -1 or 0
+        end
+        found[phase] = ours and 1 or theirs and -1 or nil
+    end
+    if found.raid then return found.raid end
+    -- raid loot is not part of the list before raids
+    local other = found.pre == 1 and worn or new
+    return (other.quality or 0) < 4 and found.pre or nil
+end
+
 -- Enchants measured in the simulated outfit: { { key = key of Data/Enchants.lua, loss = percent }, ... }, best first.
 function Sim.Enchants(class, spec, faction, phase, slot)
     local data = lists(class, spec, faction, phase)
