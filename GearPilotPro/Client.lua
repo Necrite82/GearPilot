@@ -506,5 +506,9 @@ SlashCmdList.GEARPILOTPRO = function(text)
         GP.Tracker.Toggle()
         return
     end
+    if command == "chain" or command == "quest" then
+        GP.ChainTracker.Toggle()
+        return
+    end
     if GP.Toggle then GP.Toggle() end
 end

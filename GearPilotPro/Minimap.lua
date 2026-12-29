@@ -7,7 +7,7 @@ local function tooltip(owner)
     GameTooltip:SetOwner(owner, "ANCHOR_LEFT")
     GameTooltip:SetText("GearPilot")
     GameTooltip:AddLine(L("Click: open or close"), 1, 1, 1)
-    if GP.ChainTracker.Selection() then GameTooltip:AddLine(L("Shift-click to toggle the dungeon quest tracker"), 1, 1, 1, true) end
+    if GP.ChainTracker.Selection() then GameTooltip:AddLine(L("Shift-click to toggle the quest tracker"), 1, 1, 1, true) end
     GameTooltip:AddLine(L("Drag: move around the minimap"), 1, 1, 1)
     GameTooltip:Show()
 end
