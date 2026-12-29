@@ -449,8 +449,12 @@ end
 
 local pairSlots = { INVTYPE_FINGER = {11, 12}, INVTYPE_TRINKET = {13, 14} }
 local function twoHanded(item) return item ~= nil and item.equip == "INVTYPE_2HWEAPON" end
--- Many trinkets only have an effect and no stats: there is nothing to add up.
-local function effectOnly(item) return item ~= nil and not item.loading and not (item.stats and next(item.stats)) end
+-- Many trinkets live from an effect that no stat stands for.
+local function hasEffect(item)
+    return item ~= nil and not item.loading and (item.effect == true or not (item.stats and next(item.stats)))
+end
+-- Nothing on it counts for this profile, a fire resistance for example.
+local function worthless(item, profile) return (Planner.Score(item, profile) or 0) == 0 end
 
 -- A one-hand weapon, shield or held item while a two-hand weapon is worn: together with the best partner from the
 -- bags against the two-hand weapon. bags: list of { item = item, count = number }. Returns nil without a partner.
@@ -497,7 +501,9 @@ end
 -- or a two-hand weapon against main and off hand. Returns the best result and the rows
 -- { slot, kind = "slot" | "both" | "set" | "alone", current, result } or { slot, kind, current, effect = item }
 -- where one of the two items has nothing to add up; no rows when only one slot is in question.
-function Planner.CompareSlots(item, equipped, profile, class, level, bags)
+-- judge (optional): function(item, worn, slot) -> 1 better, 0 equal, -1 worse or nil. It decides about items with an
+-- effect, its rows carry the answer in "sim". stats = true: an effect was left out of the numbers.
+function Planner.CompareSlots(item, equipped, profile, class, level, bags, judge)
     local best = Planner.Compare(item, equipped, profile, class, level)
     if best and (best.usable == false or best.worn or best.fitIssue) then return best end
     local twoHand = twoHanded(equipped[16])
@@ -505,11 +511,19 @@ function Planner.CompareSlots(item, equipped, profile, class, level, bags)
     if not slots and item and item.equip == "INVTYPE_WEAPON" and not twoHand and dualWield(class, level)
         and (equipped[16] or equipped[17]) then slots = {16, 17} end
     if slots then
-        local rows, rated, open = {}, nil, nil
+        local rows, rated, open, judged = {}, nil, nil, nil
         for _, slot in ipairs(slots) do
             local current = equipped[slot]
-            local effect = pairSlots[item.equip] and (effectOnly(item) and item or effectOnly(current) and current)
-            if effect then
+            local paired = pairSlots[item.equip]
+            local newEffect, oldEffect = paired and hasEffect(item), paired and hasEffect(current)
+            local sim = (newEffect or oldEffect) and current and judge and judge(item, current, slots[1])
+            local effect = newEffect and worthless(item, profile) and item or oldEffect and worthless(current, profile) and current
+            if sim then
+                if fitsPair(item, equipped[pairedSlot(slot)]) then
+                    rows[#rows + 1] = { slot = slot, kind = "slot", current = current, sim = sim }
+                    if not judged or sim > judged.sim then judged = { usable = true, slot = slot, current = current, sim = sim } end
+                end
+            elseif effect then
                 if fitsPair(item, equipped[pairedSlot(slot)]) then
                     rows[#rows + 1] = { slot = slot, kind = "slot", current = current, effect = effect }
                     open = true
@@ -517,11 +531,14 @@ function Planner.CompareSlots(item, equipped, profile, class, level, bags)
             else
                 local result = Planner.Compare(item, equipped, profile, class, level, slot)
                 if result and result.gain then
-                    rows[#rows + 1] = { slot = slot, kind = "slot", current = current, result = result }
+                    rows[#rows + 1] = { slot = slot, kind = "slot", current = current, result = result,
+                        stats = newEffect or oldEffect or nil }
                     if not rated or result.gain > rated.gain then rated = result end
                 end
             end
         end
+        -- A swap that wins in the simulation comes first, then one that wins by its stats.
+        if judged and (judged.sim > 0 or not rated or rated.gain <= 0) then rated = judged end
         if open and not rated then rated = { usable = true, slot = slots[1], unrated = true } end
         if rated then best = rated end
         if best then best.open = open end
