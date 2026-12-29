@@ -9,8 +9,9 @@ Planner.profiles = {
       STR = 1, AGI = 0.7, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 7, RDPS = 0.3, ARMOR = 0.01, DEF = 0.2 },
     { key = "melee-agi", name = "Melee (agility)",
       AGI = 1, STR = 0.6, STA = 0.3, AP = 0.5, CRIT = 10, HIT = 10, DPS = 5, RDPS = 0.4, ARMOR = 0.01 },
+    -- attack power on items counts for ranged attacks as well, so it is never worth less than ranged attack power
     { key = "ranged", name = "Ranged",
-      AGI = 1, RAP = 0.5, AP = 0.4, INT = 0.3, STA = 0.3, SPI = 0.1, CRIT = 10, HIT = 10, RDPS = 5, DPS = 0.8, MP5 = 0.5 },
+      AGI = 1, RAP = 0.5, AP = 0.5, INT = 0.3, STA = 0.3, SPI = 0.1, CRIT = 10, HIT = 10, RDPS = 5, DPS = 0.8, MP5 = 0.5 },
     { key = "caster", name = "Caster",
       SP = 1, SCHOOL = 0.6, INT = 0.4, SPI = 0.15, STA = 0.25, CRIT = 6, SCRIT = 8, HIT = 4, SHIT = 8, MP5 = 0.5, WAND = 1.5 },
     { key = "healer", name = "Healer",

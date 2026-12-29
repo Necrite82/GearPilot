@@ -105,6 +105,11 @@ def stats_for(item):
         if int(index) in STATS:
             stat, rate = STATS[int(index)]
             stats[stat] = stats.get(stat, 0) + value / rate
+    # The database lists attack power for melee and ranged. The game names it once, and so do GearPilot's weights.
+    if stats.get("AP") and stats.get("RAP"):
+        stats["RAP"] -= stats["AP"]
+        if stats["RAP"] <= 0:
+            del stats["RAP"]
     if stats.get("HEAL") and stats.get("SPELL_DAMAGE") == stats["HEAL"]:
         stats["SP"] = stats.pop("SPELL_DAMAGE")
         del stats["HEAL"]

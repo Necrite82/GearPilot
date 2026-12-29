@@ -65,7 +65,7 @@ do
     local player={class="HUNTER",classID=3,level=60,faction="Alliance"}
     local rows,current=profiles.ForPlayer(player)
     assert(#rows==3 and current==rows[1])
-    assert(math.abs(current.profile.INT-.54)<1e-8 and current.profile.talentNames.INT=="Careful Aim")
+    assert(math.abs(current.profile.INT-.63)<1e-8 and current.profile.talentNames.INT=="Careful Aim")
     assert(not rows[2].saved and rows[3].saved and rows[3].profile.AGI>1.3)
     local builds=profiles.Groups(player)
     assert(builds[1].name=="Beast Mastery" and builds[2].name=="Survival" and builds[1].INT~=builds[2].INT)
@@ -299,8 +299,10 @@ do
             count = count + 1
             assert(row.profile.scoring == "wowsims" and row.profile.preset == weights.preset and not row.profile.SCHOOL)
             for key, value in pairs(weights) do
-                if type(value) == "number" then assert(row.profile[key] == value) end
+                if type(value) == "number" and not (key == "AP" and weights.RAP) then assert(row.profile[key] == value) end
             end
+            -- items with attack power bring ranged attack power as well
+            assert(row.profile.AP == (weights.RAP and (weights.AP or 0) + weights.RAP or weights.AP))
             assert(profiles.ScoringLabel(row.profile):find(weights.preset, 1, true))
             assert((row.profile.STR or 0) <= 1 and (row.profile.AGI or 0) <= 1, "Weights are scaled to the strongest main stat")
         else

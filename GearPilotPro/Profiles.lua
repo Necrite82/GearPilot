@@ -8,7 +8,7 @@ GP.Profiles = Profiles
 local trees = {
     WARRIOR = { {"Arms","melee-str",{DPS=8}}, {"Fury","melee-str",{HIT=12,DPS=6.3}}, {"Protection","tank"} },
     PALADIN = { {"Holy","healer",{INT=.65}}, {"Protection","tank",{SP=.65,BLOCKVAL=.6}}, {"Retribution","melee-str",{SP=.45,INT=.25}} },
-    HUNTER = { {"Beast Mastery","ranged",{RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=5,CRIT=11}},
+    HUNTER = { {"Beast Mastery","ranged",{AP=.55,RAP=.55,RDPS=4.5}}, {"Marksmanship","ranged",{RDPS=5,CRIT=11}},
         {"Survival","melee-agi",{AGI=1.15,DPS=6.5,RAP=.4,RDPS=2,INT=.3,MP5=.35}} },
     ROGUE = { {"Assassination","melee-agi",{HIT=12,DPS=4.5}}, {"Combat","melee-agi",{DPS=5.5,HIT=11}},
         {"Subtlety","melee-agi",{AGI=1.15,CRIT=11}} },
@@ -176,6 +176,8 @@ function Profiles.Build(definition, key, name, learned, sim)
         for stat,weight in pairs(sim) do
             if type(weight)=="number" then profile[stat]=weight end
         end
+        -- WoWSims measures melee and ranged attack power apart, attack power on items brings both.
+        if sim.RAP then profile.AP=(sim.AP or 0)+sim.RAP end
         profile.scoring,profile.preset,profile.talentNames="wowsims",sim.preset,{}
         return profile
     end

@@ -17,6 +17,7 @@ The **Scoring** setting picks the weights for every score: the automatic profile
 
 - **GearPilot** uses its own role weights and adds the bonuses of the talents you learned.
 - **WoWSims** uses the stat weights (EP) that [WoWSims Forever](https://github.com/wowsims/forever) measured for each talent tree's preset build. The [weights file](../GearPilotPro/Data/SimWeights.lua) names the preset per tree. Rating weights are converted to GearPilot's per-percent values at level 60 (hit 10, crit 14, dodge 12, parry 15, block 5, spell hit 8). Spell damage and healing power both count for shared spell power. The weights are scaled so that the strongest main stat counts 1. Learned talents do not change them, because the preset build already includes its talents.
+- Attack power on items counts for melee and ranged attacks alike. WoWSims measures the two apart, so for hunters GearPilot adds both weights.
 - WoWSims has no measured preset for the three Mage and three Warlock trees, Holy and Protection Paladin, Restoration Shaman and Restoration Druid. These ten trees keep GearPilot's weights, and the item details say so.
 
 Below level 60 the automatic profile and the built-in ones grow with the character ([Leveling.lua](../GearPilotPro/Leveling.lua)):
