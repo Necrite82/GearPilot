@@ -11,6 +11,7 @@ end
 
 local function format(result)
     if result.worn then return L("worn"), neutral end
+    if result.unrated then return L("no score"), neutral end
     if result.fitIssue then return L("Not recommended"), neutral end
     local gain=result.gain
     if math.abs(gain)<.00001 then return "±0", neutral end
@@ -31,8 +32,42 @@ local function format(result)
     return rounded(gain,L("%+.1f points")),color
 end
 
+-- "Ring 1 (Seal of the Dawn)"
+local muted = "|cffa8b5c4"
+local function withName(label, item)
+    return item and item.name and (label .. " " .. muted .. "(" .. item.name .. ")|r") or label
+end
+
+-- "12 % better than Ring 1 (Seal of the Dawn)" for one row of Planner.CompareSlots
+local function sentence(row)
+    local label = L(P.slotNames[row.slot])
+    if row.effect then return L("%s: the effect of %s cannot be scored"):format(label, row.effect.name or "?"), neutral end
+    local result = row.result
+    if row.kind == "slot" and not row.current then
+        local text, color = format(result)
+        return L("%s is free: %s"):format(label, text), color
+    end
+    local target
+    if row.kind == "slot" then target = withName(label, row.current)
+    elseif row.kind == "both" then
+        target = row.other.classID == 2 and L("both weapons together") or L("main and off hand together")
+    else target = withName(L("your two-hand weapon"), row.current) end
+    local value = math.abs(result.percent or result.gain)
+    local text, color
+    if value < .05 then text, color = L("about as good as %s"):format(target), neutral
+    else
+        local amount = value >= 10 and ("%d"):format(math.floor(value + .5)) or decimal(("%.1f"):format(value))
+        amount = result.percent and amount .. " %" or L("%s points"):format(amount)
+        text = (result.gain > 0 and L("%s better than %s") or L("%s worse than %s")):format(amount, target)
+        color = result.gain > 0 and better or worse
+    end
+    if row.kind == "set" then text = L("With %s from your bags: %s"):format(result.partner.name or "?", text)
+    elseif row.kind == "alone" then text = L("Without an off hand: %s"):format(text) end
+    return text, color
+end
+
 local function explain(item,result,profile)
-    if result.worn then return nil end
+    if result.worn or result.unrated then return nil end
     local parts={}
     local names=profile.talentNames or {}
     local values=P.ComparisonReasons(item,result,profile)
@@ -59,8 +94,30 @@ end
 
 -- 1.6.3: the line of an item is worked out once and kept until your gear, level, talents or profile change
 -- (a tooltip is drawn again and again while you hover over an item).
-local lines = {}
-function GP.TooltipChanged() lines = {} end
+local lines, bagWeapons = {}, nil
+function GP.TooltipChanged() lines, bagWeapons = {}, nil end
+
+-- weapons, shields and held items in the bags: partners for a one-hand weapon while you wear a two-hand weapon
+local function partners(item, equipped)
+    local slot = P.targetSlots[item.equip or ""]
+    if not slot or slot[1] ~= 16 and slot[1] ~= 17 or item.equip == "INVTYPE_2HWEAPON" then return nil end
+    if not (equipped[16] and equipped[16].equip == "INVTYPE_2HWEAPON" and C_Container) then return nil end
+    if not bagWeapons then
+        local list, loading = GP.ReadCandidates("Bags")
+        local found = { loading = loading }
+        for _, entry in ipairs(list) do
+            local place = P.targetSlots[entry.item.equip or ""]
+            if place and (place[1] == 16 or place[1] == 17) then
+                local count = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(entry.item.link) or 1
+                found[#found + 1] = { item = entry.item, count = count }
+            end
+        end
+        if loading then return found end
+        bagWeapons = found
+    end
+    return bagWeapons
+end
+
 function GP.TooltipLine(link)
     local cached = lines[link]
     if cached then return cached end
@@ -69,7 +126,8 @@ function GP.TooltipLine(link)
     local player = GP.Player()
     local profile = GP.ActiveProfile()
     local equipped=GP.ReadGear()
-    local result = P.Compare(item, equipped, profile, player.class, player.level)
+    local bags = partners(item, equipped)
+    local result, slots = P.CompareSlots(item, equipped, profile, player.class, player.level, bags)
     local ranks
     if GP.BiS and GP.settings.tooltipBiS~=false then
         local specialization = GP.Profiles.Active(player)
@@ -90,7 +148,7 @@ function GP.TooltipLine(link)
         end
         local rows={}
         for _, row in ipairs(candidates) do
-            local evaluation=row.result or P.Compare(item,equipped,row.profile,player.class,player.level)
+            local evaluation=row.result or P.CompareSlots(item,equipped,row.profile,player.class,player.level,bags)
             if evaluation and evaluation.usable then
                 local suffix
                 local sims=row.profile.scoring=="wowsims"
@@ -105,13 +163,19 @@ function GP.TooltipLine(link)
                 if not sims and GP.Profiles.Scoring()=="wowsims" then suffix=suffix.." · GearPilot" end
                 local text,color,detail=format(evaluation)
                 rows[#rows+1]={label=L(row.profile.bisSpec or row.profile.name),status=detail and suffix.." · "..detail or suffix,
-                    text=text,color=color,primary=row.primary,gain=evaluation.gain,worn=evaluation.worn,
+                    text=text,color=color,primary=row.primary,gain=evaluation.gain,worn=evaluation.worn,open=evaluation.open,
                     reason=evaluation.fitIssue and L(evaluation.fitIssue)
                         or GP.settings.tooltipReasons~=false and explain(item,evaluation,row.profile) or nil}
             end
         end
         local first=rows[1]
-        entry = { left = "GearPilot", rows=rows,
+        local compared
+        for _, row in ipairs(slots or {}) do
+            local text, color = sentence(row)
+            compared = compared or {}
+            compared[#compared + 1] = { text = text, color = color }
+        end
+        entry = { left = "GearPilot", rows=rows, slots=compared,
             text=first.text,r=first.color[1],g=first.color[2],b=first.color[3],
             requiredLevel = item.minLevel and item.minLevel > player.level and item.minLevel or nil,
             note = not result.worn and GP.Skills.Note(item) or nil }
@@ -122,6 +186,7 @@ function GP.TooltipLine(link)
     for _, worn in pairs(equipped) do
         if worn.loading then return entry end
     end
+    if bags and bags.loading then return entry end
     lines[link] = entry
     return entry
 end
@@ -198,7 +263,7 @@ local function joined(rows, text, limit)
 end
 
 -- Shape of the block: a large BiS line when the item is BiS for your tree, the
--- comparison for your active profile with its reason, then one line each for the
+-- comparison for your active profile (rings, trinkets and weapons against each item you wear) with its reason, then one line each for the
 -- other trees, your other BiS ranks and the other classes.
 local lastLink = {}
 local function clearAnnotation(tooltip)
@@ -227,6 +292,7 @@ local function annotate(tooltip, link)
         local arrow = (first.gain or 0) > 0 and not first.worn and "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:2|t "
             or (first.gain or 0) < 0 and not first.worn and "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:-2|t " or ""
         pair(tooltip, left, arrow .. first.text, title, first.color)
+        for _, row in ipairs(entry.slots or {}) do line(tooltip, "  " .. row.text, row.color) end
         local trees, seen = {}, {}
         for _, row in ipairs(entry.rows) do
             if not seen[row.label] then
@@ -234,7 +300,7 @@ local function annotate(tooltip, link)
                 trees[#trees + 1] = row
             end
         end
-        if #trees > 1 then
+        if #trees > 1 and not (first.open and not first.gain) then
             for _, row in ipairs(trees) do
                 local label = "  " .. row.label .. (row.primary and ("  " .. muted .. L("active") .. "|r") or "")
                 pair(tooltip, label, row.text, row.primary and title or textColor, row.color)

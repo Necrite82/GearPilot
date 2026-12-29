@@ -447,6 +447,102 @@ function Planner.Compare(item, equipped, profile, class, level, targetSlot)
     return best
 end
 
+local pairSlots = { INVTYPE_FINGER = {11, 12}, INVTYPE_TRINKET = {13, 14} }
+local function twoHanded(item) return item ~= nil and item.equip == "INVTYPE_2HWEAPON" end
+-- Many trinkets only have an effect and no stats: there is nothing to add up.
+local function effectOnly(item) return item ~= nil and not item.loading and not (item.stats and next(item.stats)) end
+
+-- A one-hand weapon, shield or held item while a two-hand weapon is worn: together with the best partner from the
+-- bags against the two-hand weapon. bags: list of { item = item, count = number }. Returns nil without a partner.
+local function besideTwoHand(item, equipped, profile, class, level, bags)
+    local wearLevel = math.max(level, item.minLevel or 0)
+    local dual = dualWield(class, wearLevel)
+    local asMain = item.equip == "INVTYPE_WEAPON" or item.equip == "INVTYPE_WEAPONMAINHAND"
+    local function goesOff(piece)
+        return offOther[piece.equip] or dual and (piece.equip == "INVTYPE_WEAPON" or piece.equip == "INVTYPE_WEAPONOFFHAND")
+    end
+    local base = baseline(16, item, equipped, profile, class, level)
+    if not base then return nil end
+    local best
+    local function try(main, off, partner)
+        local with, stats = {}, { HIT = 0, SHIT = 0 }
+        for slot, piece in pairs(equipped) do with[slot] = piece end
+        with[16], with[17] = main, off
+        for _, piece in ipairs({ main, off }) do
+            stats.HIT, stats.SHIT = stats.HIT + (piece.stats.HIT or 0), stats.SHIT + (piece.stats.SHIT or 0)
+        end
+        local score = Planner.SlotScore(main, profile, 16) + Planner.SlotScore(off, profile, 17)
+            - Planner.WastedHit({ equip = "INVTYPE_2HWEAPON", stats = stats }, with, profile, class, level, 16, true)
+        if not best or score - base > best.gain then
+            best = { usable = true, slot = item == main and 16 or 17, gain = score - base, base = base, score = score,
+                current = equipped[16], partner = partner, partnerSlot = item == main and 17 or 16 }
+        end
+    end
+    for _, entry in ipairs(bags or {}) do
+        local partner = entry.item
+        if partner.stats and (partner.minLevel or 0) <= level and Planner.CanUse(partner, class, level)
+            and not Planner.FitIssue(partner, profile, class, level)
+            and (partner.link ~= item.link or (entry.count or 1) > 1) and fitsPair(item, partner) then
+            if asMain and goesOff(partner) then try(item, partner, partner) end
+            if goesOff(item) and (partner.equip == "INVTYPE_WEAPON" or partner.equip == "INVTYPE_WEAPONMAINHAND") then
+                try(partner, item, partner)
+            end
+        end
+    end
+    if best and best.base > 0 then best.percent = best.gain / best.base * 100 end
+    return best
+end
+
+-- Compare for the tooltip, with one row per item the new one could replace: both rings, both trinkets, both weapons,
+-- or a two-hand weapon against main and off hand. Returns the best result and the rows
+-- { slot, kind = "slot" | "both" | "set" | "alone", current, result } or { slot, kind, current, effect = item }
+-- where one of the two items has nothing to add up; no rows when only one slot is in question.
+function Planner.CompareSlots(item, equipped, profile, class, level, bags)
+    local best = Planner.Compare(item, equipped, profile, class, level)
+    if best and (best.usable == false or best.worn or best.fitIssue) then return best end
+    local twoHand = twoHanded(equipped[16])
+    local slots = item and item.stats and pairSlots[item.equip]
+    if not slots and item and item.equip == "INVTYPE_WEAPON" and not twoHand and dualWield(class, level)
+        and (equipped[16] or equipped[17]) then slots = {16, 17} end
+    if slots then
+        local rows, rated, open = {}, nil, nil
+        for _, slot in ipairs(slots) do
+            local current = equipped[slot]
+            local effect = pairSlots[item.equip] and (effectOnly(item) and item or effectOnly(current) and current)
+            if effect then
+                if fitsPair(item, equipped[pairedSlot(slot)]) then
+                    rows[#rows + 1] = { slot = slot, kind = "slot", current = current, effect = effect }
+                    open = true
+                end
+            else
+                local result = Planner.Compare(item, equipped, profile, class, level, slot)
+                if result and result.gain then
+                    rows[#rows + 1] = { slot = slot, kind = "slot", current = current, result = result }
+                    if not rated or result.gain > rated.gain then rated = result end
+                end
+            end
+        end
+        if open and not rated then rated = { usable = true, slot = slots[1], unrated = true } end
+        if rated then best = rated end
+        if best then best.open = open end
+        return best, rows
+    end
+    if not item or not item.stats then return best end
+    if twoHanded(item) then
+        if best and best.gain and equipped[16] and equipped[17] then
+            return best, { { slot = 16, kind = "both", current = equipped[16], other = equipped[17], result = best } }
+        end
+    elseif twoHand and (targetSlots[item.equip] or {})[1] and (targetSlots[item.equip][1] == 16 or targetSlots[item.equip][1] == 17) then
+        local pair = besideTwoHand(item, equipped, profile, class, level, bags)
+        if pair and (not best or pair.gain >= best.gain) then
+            return pair, { { slot = 16, kind = "set", current = equipped[16], result = pair } }
+        elseif best and best.gain then
+            return best, { { slot = 16, kind = "alone", current = equipped[16], result = best } }
+        end
+    end
+    return best
+end
+
 function Planner.ComparisonReasons(item, result, profile)
     if not result.gain then return {} end
     local stats, contributions, reasons = {}, {}, {}
@@ -462,8 +558,9 @@ function Planner.ComparisonReasons(item, result, profile)
         end
     end
     add(item,result.slot,1)
-    if not result.ignoredCurrent then add(result.current,result.slot,-1) end
+    if not result.ignoredCurrent then add(result.current,result.partner and 16 or result.slot,-1) end
     add(result.other,17,-1)
+    add(result.partner,result.partnerSlot,1)
     for key, impact in pairs(contributions) do
         if math.abs(impact)>1e-6 then reasons[#reasons+1]={key=key,delta=stats[key],impact=impact} end
     end

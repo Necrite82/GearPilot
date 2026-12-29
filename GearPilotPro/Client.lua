@@ -467,6 +467,7 @@ events:SetScript("OnEvent", function(_, event, arg, success)
     if event=="PLAYER_LEVEL_UP" or event=="PLAYER_ENTERING_WORLD" or talentEvents[event] then
         GP.Profiles.Clear()
     end
+    if event == "BAG_UPDATE_DELAYED" then GP.TooltipChanged() end
     if event == "QUEST_TURNED_IN" then GP.BisPlans.ClearCache() end
     if event == "ADDON_LOADED" then
         if arg ~= addonName then return end

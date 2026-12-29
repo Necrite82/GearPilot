@@ -580,6 +580,7 @@ end
 
 assert(loadfile("tests/review_172.lua"))(GP)
 assert(loadfile("tests/spec_tooltips.lua"))(GP)
+assert(loadfile("tests/both_slots.lua"))()
 assert(loadfile("tests/bis_ranks.lua"))(GP)
 assert(loadfile("tests/shipped_data.lua"))()
 assert(loadfile("tests/sim_ranks.lua"))()

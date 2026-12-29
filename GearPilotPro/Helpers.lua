@@ -134,7 +134,7 @@ function GP.BisDropRank(link)
         end
     end
     local first = entry.rows and entry.rows[1]
-    if not best or best > 3 or not first or first.worn or (first.gain or 0) <= 0 then return nil end
+    if not best or best > 3 or not first or first.worn or (first.gain or 0) <= 0 and not first.open then return nil end
     return best
 end
 
