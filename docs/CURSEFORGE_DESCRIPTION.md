@@ -2,7 +2,7 @@
 
 **Better gear while leveling and at 60 – and the quests worth your time.** GearPilot scores every quest reward, dungeon and raid drop, vendor item, auction and craftable piece for your class and talents. It plans your quests and dungeons, builds a BiS plan for both talent groups and shows you the way on its own map.
 
-🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/DpsBkHtQS) · 📦 [GitHub](https://github.com/Necrite82/GearPilot)
+🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/39QMDEuZAk) · 📦 [GitHub](https://github.com/Necrite82/GearPilot)
 
 ### 🆕 New in 3.1
 **Best enchants:** Equipment > Enchants shows every slot with what is on it, the best enchant for your talent tree and whether it is missing or a stronger one waits – enchanting formulas, armor kits, arcanums, scopes and more, each with where it comes from (vendor and zone, drop, quest, reputation, trainer or profession). **Clearer tooltip:** a large orange line when an item is BiS for your tree, the verdict with an arrow, one line per talent tree and rounded values. **BiS drop warning:** a raid warning with sound when a top-three item for your tree drops or comes up for a roll.
@@ -14,7 +14,7 @@ A new window in the style of Blizzard's own frames: **Upgrades, Questing, Instan
 English · German · Spanish
 
 ### 💬 Feedback, bugs & ideas
-Our Discord **Pilot Addons** has a bug forum for every addon – no GitHub account needed. Or open an [issue on GitHub](https://github.com/Necrite82/GearPilot/issues).
+Our Discord **Pilot Addons** has a help and bug forum, just pick the addon's tag – no GitHub account needed. Or open an [issue on GitHub](https://github.com/Necrite82/GearPilot/issues).
 
 ## ✨ Features
 
@@ -135,7 +135,7 @@ Ein neues Fenster im Stil der Blizzard-Fenster: **Upgrades, Questen, Instanzen u
 Deutsch · Englisch · Spanisch
 
 ### 💬 Feedback, Fehler & Ideen
-Auf unserem Discord **Pilot Addons** hat jedes Addon ein eigenes Fehler-Forum – auch ohne GitHub-Konto. Oder als [Issue auf GitHub](https://github.com/Necrite82/GearPilot/issues).
+Auf unserem Discord **Pilot Addons** gibt es ein Forum für Hilfe und Fehler, einfach den Tag des Addons wählen – auch ohne GitHub-Konto. Oder als [Issue auf GitHub](https://github.com/Necrite82/GearPilot/issues).
 
 ## ✨ Funktionen
 
