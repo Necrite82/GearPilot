@@ -50,6 +50,13 @@ local cases = {
     { "11 - 21 Damage", nil },
     { "(8.2 damage per second)", nil },
     { "Requires Level 20", nil },
+    { "Anlegen: Chance, Euer Nahkampfziel mit einem Blitz zu treffen, der 204 bis 306 Naturschaden verursacht. Fügt aquatischen Gegnern 2-mal mehr Schaden zu.", nil },
+    { "Anlegen: Erhöht Eure Chance auf einen kritischen Treffer oder eine kritische Heilung bei Zielen mit weniger als 25% Gesundheit um 6,0%.", nil },
+    { "Equip: Increases the critical strike chance of your Holy Shock spell by 6%.", nil },
+    { "Equip: Increases the critical effect chance of your Holy spells by 2%.", "SCRIT", 2 },
+    { "Equip: Spell Damage received is reduced by 10.", nil },
+    { "Equip: Increases the damage dealt by your damage over time spells by 3%.", nil },
+    { "Anlegen: Verbessert Eure Trefferchance um 0.7%.", "HIT", 0.7 },
     { "Durability 30 / 30", nil },
 }
 for _, case in ipairs(cases) do

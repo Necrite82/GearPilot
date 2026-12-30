@@ -49,6 +49,11 @@ local function stageWidth()
     return frame:GetWidth() - (S.cockpit and GP.Cockpit.LEFT + GP.Cockpit.RIGHT or 0)
 end
 
+-- Most quest rewards ask for no level at all.
+function U.needs(item)
+    return item.minLevel == 0 and "–" or tostring(item.minLevel or "?")
+end
+
 local function saveWindow()
     if not GP.settings then return end
     local point, _, relative, x, y = frame:GetPoint()
@@ -2090,7 +2095,7 @@ local function showUpgrade(result, profile)
     elseif entry.source == "Auction" then
         third = { label = L("Auction price"), value = money(row.price), color = C.text }
     else
-        third = { label = L("Required level"), value = tostring(item.minLevel or "?") }
+        third = { label = L("Required level"), value = U.needs(item) }
     end
     local replacementLabel
     if GP.settings.page == "upgrades" then
@@ -2163,7 +2168,7 @@ local function showGear(data, profile)
     local width = (U.detail:GetWidth() or 300) - 24
     S.Metrics(U.detail, {
         { label = L("Score"), value = data.score and number(data.score) or "…", color = C.gold, emphasis = true },
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
         { label = L("Profile"), value = L(profile.name), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
@@ -2369,7 +2374,7 @@ local function showWish(data, profile)
     else first = { label = L("Score gain"), value = "…", color = C.muted, emphasis = true } end
     S.Metrics(U.detail, {
         first,
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
         { label = L("Auction price"), value = money(GP.AuctionPrice(id)), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
@@ -3106,7 +3111,7 @@ local function showClutter(data, total)
     S.Metrics(U.detail, {
         { label = L("Vendor price"), value = money(item.sellPrice), color = C.gold, emphasis = true },
         { label = L("All of the list"), value = money(total), color = C.text },
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
     detailLine("GameFontDisableSmall", L("Only gear is listed. Items CraftPilot reserves for plans are never listed. Check bind-on-equip items for the auction house before you sell."), C.muted)
