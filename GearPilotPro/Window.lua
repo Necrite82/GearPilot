@@ -678,7 +678,7 @@ local function pill(pages, label)
     p.pages = {}
     for _, page in ipairs(pages) do p.pages[page] = true end
     p.caption = S.Text(p, "GameFontHighlightSmall", 10, 9, 0, L(label))
-    p.caption:SetTextColor(.66, .64, .60)
+    p.caption:SetTextColor(.76, .77, .77)
     p.caption:SetWordWrap(false)
     local width = p.caption.GetStringWidth and p.caption:GetStringWidth() or nil
     p.captionWidth = math.floor((type(width) == "number" and width > 0 and width or #L(label) * 6) + 18)

@@ -19,7 +19,7 @@ local ROUND = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\
 Style.wow = false
 -- 3.8: the cockpit. Black glass, cyan for what can be clicked, amber for what needs a look (Cockpit.lua builds the case).
 Style.cockpit = false
-Style.glass = { text = { .91, .95, .97 }, soft = { .58, .66, .71 }, cyan = { .32, .84, 1 }, line = { .11, .22, .27 },
+Style.glass = { text = { .91, .95, .97 }, soft = { .69, .77, .82 }, cyan = { .32, .84, 1 }, line = { .11, .22, .27 },
     ink = { .01, .05, .07 } }
 Style.frames, Style.buttons = {}, {}
 local FLAT = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
@@ -90,16 +90,27 @@ end
 -- Fonts without the drop shadow: on filled buttons and chips the shadow makes the text look blurred.
 local fonts = {}
 local fontList = {}
-local HEAD, BODY = "Interface\\AddOns\\GearPilotPro\\Media\\Fonts\\Head.ttf", "Interface\\AddOns\\GearPilotPro\\Media\\Fonts\\Body.ttf"
+-- One bold, narrow face for everything: at these sizes the strokes of a regular one are thinner than two pixels and
+-- the game draws them as grey haze.
+local HEAD = "Interface\\AddOns\\GearPilotPro\\Media\\Fonts\\Head.ttf"
 -- Barlow has no Cyrillic, Chinese or Korean letters
 local plainFont = ({ ruRU = 1, koKR = 1, zhCN = 1, zhTW = 1 })[GetLocale and GetLocale() or ""] ~= nil
-Style.HEAD, Style.BODY = HEAD, BODY
+Style.HEAD = HEAD
 -- Text is only sharp on whole pixels of the monitor, and a unit of the interface is rarely one pixel.
 function Style.Pixel(value, down)
     local height = GetPhysicalScreenSize and select(2, GetPhysicalScreenSize())
     local scale = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
     local unit = type(height) == "number" and type(scale) == "number" and height > 0 and scale > 0 and height * scale / 768 or 1
     return math.floor(value * unit + (down and .01 or .5)) / unit
+end
+-- A window with its own scale: the nearest one that keeps the small text on whole pixels.
+function Style.Zoom(scale)
+    if not Style.cockpit then return scale end
+    local height = GetPhysicalScreenSize and select(2, GetPhysicalScreenSize())
+    local base = UIParent and UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()
+    if type(height) ~= "number" or type(base) ~= "number" then return scale end
+    local pixels = math.floor(Style.Pixel(13) * height * base / 768 + .5)
+    return pixels > 0 and math.floor(pixels * scale + .5) / pixels or scale
 end
 -- Every text of the addon hangs on one of these font objects, so the lettering changes everywhere at once.
 local function dress(entry)
@@ -111,7 +122,7 @@ local function dress(entry)
         local size = base and select(2, base:GetFont())
         local head = entry.base:find("Normal") ~= nil
         if not plainFont and type(size) == "number" and size > 0 then
-            font:SetFont(head and HEAD or BODY, Style.Pixel(math.max(12, size + 1)), "")
+            font:SetFont(HEAD, Style.Pixel(math.max(13, size + 2)), "")
         end
         local C = Style.palette
         local c = head and C.gold or entry.base:find("Disable") and C.muted or C.text
@@ -184,7 +195,7 @@ function Style.Face(b, name)
     return b
 end
 -- Colours of the palette that carry text or lines; the surfaces are toned in SetBackdropColor.
-local GLASS_TONES = { gold = { 1, .76, .32 }, action = { .32, .84, 1 }, text = { .91, .95, .97 }, muted = { .58, .66, .71 },
+local GLASS_TONES = { gold = { 1, .76, .32 }, action = { .32, .84, 1 }, text = { .91, .95, .97 }, muted = { .69, .77, .82 },
     green = { .38, .94, .52 }, red = { 1, .45, .38 }, border = { .11, .22, .27 } }
 local plainTones = {}
 for name in pairs(GLASS_TONES) do
@@ -371,7 +382,11 @@ function Style.HideMetrics(parent)
     for _, p in ipairs(rawget(parent, "gpMetrics") or {}) do p:Hide() end
 end
 
-function Style.QualityColor(quality)
+-- The game's blue and purple are too dark for lettering on black glass.
+local GLASS_QUALITY = { [2] = "|cff4bf03a", [3] = "|cff55a8ff", [4] = "|cffc77dff" }
+-- A link for the chat has to keep the game's own colour.
+function Style.QualityColor(quality, link)
+    if Style.cockpit and not link and GLASS_QUALITY[quality] then return GLASS_QUALITY[quality] end
     local c = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or 1]
     if c and c.hex then return c.hex end
     return "|cffffffff"

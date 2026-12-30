@@ -8,8 +8,8 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 local EMPTY = "Interface\\PaperDoll\\UI-Backpack-EmptySlot"
 local C = {
     case = { .098, .106, .122 }, edge = { .215, .232, .258 }, pit = { .018, .02, .025 }, key = { .165, .178, .2 },
-    keyTop = { .235, .252, .28 }, mark = { .66, .7, .74 },
-    glass = { .012, .024, .036 }, line = { .11, .22, .27 }, text = { .91, .95, .97 }, soft = { .58, .66, .71 },
+    keyTop = { .235, .252, .28 }, mark = { .76, .8, .84 },
+    glass = { .012, .024, .036 }, line = { .11, .22, .27 }, text = { .91, .95, .97 }, soft = { .69, .77, .82 },
     cyan = { .32, .84, 1 }, green = { .38, .94, .52 }, amber = { 1, .73, .22 }, red = { 1, .38, .32 },
 }
 -- Distances from the edge of the window to the screen; the gear stands on the right.
@@ -17,22 +17,19 @@ local Cockpit = { C = C, LEFT = 20, TOP = 54, RIGHT = 150, BOTTOM = 70, WIDTH = 
 GP.Cockpit = Cockpit
 local case, side
 
--- The game reads a font file when a text first asks for it, and a text written in that moment stays empty. So both
--- files are asked for early, in every size in use, by a line nobody sees.
+-- The game reads a font file when a text first asks for it, and a text written in that moment stays empty. So the
+-- file is asked for early, in every size in use, by a line nobody sees.
 do
     local warm = CreateFrame("Frame", nil, UIParent)
     warm:SetSize(1, 1)
     warm:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", -200, 0)
     local lines = {}
     local function ask()
-        for _, file in ipairs({ S.HEAD, S.BODY }) do
-            for _, size in ipairs({ 11, 12, 13, 14, 15, 17, 22, 30 }) do
-                local name = file .. size
-                lines[name] = lines[name] or warm:CreateFontString(nil, "OVERLAY")
-                if lines[name]:SetFont(file, S.Pixel(size), "") then
-                    lines[name]:SetPoint("CENTER")
-                    lines[name]:SetText("GearPilot")
-                end
+        for _, size in ipairs({ 12, 13, 14, 15, 17, 18, 22, 30 }) do
+            lines[size] = lines[size] or warm:CreateFontString(nil, "OVERLAY")
+            if lines[size]:SetFont(S.HEAD, S.Pixel(size), "") then
+                lines[size]:SetPoint("CENTER")
+                lines[size]:SetText("GearPilot")
             end
         end
     end
@@ -172,7 +169,7 @@ local function groove(y)
     end
 end
 local function caption(words, y)
-    local label = text(side, 12, C.mark, words)
+    local label = text(side, 13, C.mark, words)
     label:SetPoint("TOP", side, "TOP", 0, y)
     return label
 end
@@ -261,7 +258,7 @@ function Cockpit.Build(frame, areas, actions)
     logo:SetSize(30, 30)
     logo:SetPoint("TOPLEFT", case, "TOPLEFT", 28, -12)
     text(case, 22, C.text, "GearPilot"):SetPoint("TOPLEFT", case, "TOPLEFT", 66, -9)
-    text(case, 11, C.mark, L("Gear computer")):SetPoint("TOPLEFT", case, "TOPLEFT", 67, -33)
+    text(case, 12, C.mark, L("Gear computer")):SetPoint("TOPLEFT", case, "TOPLEFT", 67, -33)
 
     local off = knob(case, -26, function() frame:Hide() end)
     local sign = image(off, "ARTWORK", "power", C.mark)

@@ -388,7 +388,7 @@ local function scale(amount)
     if value ~= value then value = 100 end
     saved.scale = math.min(150, math.max(70, math.floor(value + amount)))
     -- Offsets count in the frame's own scale: convert them so the window stays where it is on screen.
-    local old, new = value / 100, saved.scale / 100
+    local old, new = S.Zoom(value / 100), S.Zoom(saved.scale / 100)
     local point, _, relative, x, y = frame:GetPoint(1)
     frame:SetScale(new)
     if frame.placed and point and old ~= new then
