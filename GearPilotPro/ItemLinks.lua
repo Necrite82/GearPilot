@@ -25,7 +25,7 @@ local function linkFor(item)
         if payload(full) and full:find("|H", 1, true) then return full end
     end
     if item and item.name and not item.loading then
-        return ("%s|H%s|h[%s]|h|r"):format(GP.Style.QualityColor(item.quality), payload(ref), item.name)
+        return ("%s|H%s|h[%s]|h|r"):format(GP.Style.QualityColor(item.quality, true), payload(ref), item.name)
     end
 end
 

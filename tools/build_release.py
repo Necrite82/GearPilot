@@ -21,7 +21,9 @@ def files():
 
 def source_bytes(path):
     data = path.read_bytes()
-    return data if path.suffix in ('.tga', '.png', '.blp') else data.replace(b'\r\n', b'\n')
+    # Only text gets Unix line ends. Fonts and pictures may contain the same two bytes and break without them.
+    text = path.suffix in ('.lua', '.toc', '.xml', '.txt', '.md') or path.name == 'LICENSE'
+    return data.replace(b'\r\n', b'\n') if text else data
 
 
 def main():

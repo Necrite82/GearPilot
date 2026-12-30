@@ -41,13 +41,30 @@ frame:EnableMouse(true)
 frame:Hide()
 tinsert(UISpecialFrames, "GearPilotProWindow")
 
+-- The pages lie on the stage: the whole window, in the cockpit only its screen.
+local stage = CreateFrame("Frame", nil, frame)
+stage:SetAllPoints(frame)
+U.stage = stage
+local function stageWidth()
+    return frame:GetWidth() - (S.cockpit and GP.Cockpit.LEFT + GP.Cockpit.RIGHT or 0)
+end
+
+-- Most quest rewards ask for no level at all.
+function U.needs(item)
+    return item.minLevel == 0 and "–" or tostring(item.minLevel or "?")
+end
+
 local function saveWindow()
     if not GP.settings then return end
     local point, _, relative, x, y = frame:GetPoint()
     GP.settings.window = { point = point, relative = relative, x = x, y = y, w = frame:GetWidth(), h = frame:GetHeight() }
 end
 local function startMove() frame:StartMoving() end
-local function stopMove() frame:StopMovingOrSizing(); saveWindow() end
+local function stopMove()
+    frame:StopMovingOrSizing()
+    if S.cockpit then GP.Cockpit.Settle(frame) end
+    saveWindow()
+end
 -- Size grip in the bottom right corner, as in CraftPilot.
 local grip = CreateFrame("Button", nil, frame)
 grip:SetSize(18, 18)
@@ -58,12 +75,12 @@ grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
 grip:SetScript("OnMouseUp", function() frame:StopMovingOrSizing(); saveWindow() end)
 local function listWidth()
-    return math.max(LIST, math.floor((frame:GetWidth() - 36) * 0.42))
+    return math.max(LIST, math.floor((stageWidth() - 36) * 0.42))
 end
 local header = CreateFrame("Frame", nil, frame)
 U.header = header
-header:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -1)
-header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -1)
+header:SetPoint("TOPLEFT", stage, "TOPLEFT", 1, -1)
+header:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -1, -1)
 header:SetHeight(92)
 header:EnableMouse(true)
 header:RegisterForDrag("LeftButton")
@@ -79,8 +96,8 @@ close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -12)
 U.close = close
 local line = frame:CreateTexture(nil, "ARTWORK")
 line:SetHeight(1)
-line:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -94)
-line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -94)
+line:SetPoint("TOPLEFT", stage, "TOPLEFT", 1, -94)
+line:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -1, -94)
 line:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 U.headerLine = line
 
@@ -129,12 +146,12 @@ end)
 -- Footer
 local footLine = frame:CreateTexture(nil, "ARTWORK")
 footLine:SetHeight(1)
-footLine:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 32)
-footLine:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 32)
+footLine:SetPoint("BOTTOMLEFT", stage, "BOTTOMLEFT", 1, 32)
+footLine:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -1, 32)
 footLine:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
 U.footer = S.Text(frame, "GameFontDisableSmall", 18, 0, W - 36)
 U.footer:ClearAllPoints()
-U.footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 18, 11)
+U.footer:SetPoint("BOTTOMLEFT", stage, "BOTTOMLEFT", 18, 11)
 U.footer:SetWordWrap(false)
 
 -- Sidebar ------------------------------------------------------------------------------------------------------
@@ -274,8 +291,8 @@ U.sideFoot:SetPoint("BOTTOMLEFT", side, "BOTTOMLEFT", 14, 12)
 -- List and detail ------------------------------------------------------------------------------------------------
 local TOP, BOTTOM = 104, 44
 U.listPanel = S.Surface(frame, "panel")
-U.listPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -TOP)
-U.listPanel:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 18, BOTTOM)
+U.listPanel:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -TOP)
+U.listPanel:SetPoint("BOTTOMLEFT", stage, "BOTTOMLEFT", 18, BOTTOM)
 U.listPanel:SetWidth(LIST)
 U.listScroll = CreateFrame("ScrollFrame", nil, U.listPanel, "UIPanelScrollFrameTemplate")
 U.listScroll:SetPoint("TOPLEFT", U.listPanel, "TOPLEFT", 6, -6)
@@ -289,7 +306,7 @@ U.listLabel:Hide()
 
 U.detailPanel = S.Surface(frame, "panel")
 U.detailPanel:SetPoint("TOPLEFT", U.listPanel, "TOPRIGHT", 10, 0)
-U.detailPanel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -18, BOTTOM)
+U.detailPanel:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -18, BOTTOM)
 U.detailScroll = CreateFrame("ScrollFrame", nil, U.detailPanel, "UIPanelScrollFrameTemplate")
 U.detailScroll:SetPoint("TOPLEFT", U.detailPanel, "TOPLEFT", 6, -6)
 U.detailScroll:SetPoint("BOTTOMRIGHT", U.detailPanel, "BOTTOMRIGHT", -26, 6)
@@ -331,11 +348,11 @@ U.action3:Hide()
 -- Filter bar above the list: every setting is one block (caption and options in one rounded box); the blocks
 -- flow from left to right and wrap when the window is narrow.
 U.bar = S.Surface(frame, "panel")
-U.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -TOP)
-U.bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -TOP)
+U.bar:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -TOP)
+U.bar:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -18, -TOP)
 U.bar:SetHeight(44)
 U.bar.pills = {}
-U.routeHeader = GP.CreateRouteHeader(frame, function() GP.Render() end)
+U.routeHeader = GP.CreateRouteHeader(stage, function() GP.Render() end)
 U.routeOptions = S.Button(header, 132, 24, L("Route options"), function()
     U.routeOptionsOpen = not U.routeOptionsOpen
     GP.Render()
@@ -398,7 +415,9 @@ local AREAS = {
 U.AREAS = AREAS
 local viewDefaults = { ["views.route"] = "route", ["views.dungeons"] = "items", ["views.gear"] = "paper",
     ["views.endgame"] = "progress" }
-function GP.NewDesign() return GP.settings ~= nil and GP.settings.layout == "wow" end
+-- Cockpit.lua is new in 3.8: until the game is started again it may be missing, then Blizzard's frame stays.
+function GP.CockpitLayout() return GP.settings ~= nil and GP.settings.layout == "cockpit" and GP.Cockpit ~= nil end
+function GP.NewDesign() return GP.settings ~= nil and GP.settings.layout ~= "classic" end
 local function subActive(sub)
     if GP.settings.page ~= sub[2] then return false end
     if not sub[3] then return true end
@@ -527,18 +546,68 @@ local function setWowSkin(on)
     frame:SetBackdropColor(c[1], c[2], c[3], 1)
     U.close:SetShown(not (on and U.wowClose))
 end
+-- The cockpit: the case around the pages, the profile among the gauges, page notes and rules on the glass.
+local function setCockpit(on)
+    if on then
+        GP.Cockpit.Build(frame, AREAS, {
+            open = GP.OpenArea,
+            settings = function() special("settings") end,
+            help = function() special("help") end,
+            tracker = function()
+                if GP.ChainTracker.Selection() then GP.ChainTracker.Toggle() end
+                GP.Render()
+            end,
+            pick = function(slot)
+                local s = GP.settings
+                local key = tostring(slot)
+                s.slotFilter = s.slotFilter == key and s.page == "upgrades" and "all" or key
+                s.area = "upgrades"
+                GP.Open("upgrades")
+            end,
+        })
+    end
+    if GP.Cockpit then GP.Cockpit.Show(on) end
+    frame.gpHollow = on or nil
+    stage:ClearAllPoints()
+    if on then
+        stage:SetPoint("TOPLEFT", frame, "TOPLEFT", GP.Cockpit.LEFT, -GP.Cockpit.TOP)
+        stage:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -GP.Cockpit.RIGHT, GP.Cockpit.BOTTOM)
+    else
+        stage:SetAllPoints(frame)
+    end
+    -- what lies on the window itself moves onto the case, or its surface would cover it
+    local ground = on and GP.Cockpit.frame or frame
+    for _, region in ipairs({ U.headerLine, footLine }) do
+        region:SetParent(ground)
+        region:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
+    end
+    U.footer:SetParent(ground)
+    frame:SetBackdropColor(C.window[1], C.window[2], C.window[3], 1)
+end
 local layoutState
 local function applyLayout(on)
-    if layoutState == on then return end
-    layoutState = on
-    S.SetWow(on)
-    setWowSkin(on)
+    local cockpit = GP.CockpitLayout()
+    local wanted = cockpit and "cockpit" or on and "wow" or "classic"
+    if layoutState == wanted then return end
+    local first = layoutState == nil
+    layoutState = wanted
+    S.SetCockpit(cockpit)
+    S.SetWow(on and not cockpit)
+    setWowSkin(on and not cockpit)
+    if cockpit or not first then setCockpit(cockpit) end
+    if cockpit then U.close:Hide() end
     side:SetShown(not on)
-    frame:SetClampRectInsets(on and 0 or -SIDE, 0, on and 22 or 0, on and -32 or 0)
+    local framed = on and not cockpit
+    frame:SetClampRectInsets(on and 0 or -SIDE, 0, framed and 22 or 0, framed and -32 or 0)
     U.profileButton:SetParent(on and header or side)
     U.profileButton:ClearAllPoints()
     U.profileMenu:ClearAllPoints()
-    if on then
+    if cockpit then
+        U.profileButton:SetParent(GP.Cockpit.side)
+        U.profileButton:SetPoint("TOP", GP.Cockpit.side, "TOP", 0, -17)
+        U.profileButton:SetSize(GP.Cockpit.RIGHT - 28, 26)
+        U.profileMenu:SetPoint("TOPRIGHT", U.profileButton, "TOPLEFT", -8, 0)
+    elseif on then
         U.profileButton:SetPoint("TOPLEFT", header, "TOPLEFT", 46, -8)
         U.profileButton:SetSize(200, 24)
         U.profileMenu:SetPoint("TOPLEFT", U.profileButton, "BOTTOMLEFT", 0, -4)
@@ -547,16 +616,22 @@ local function applyLayout(on)
         U.profileButton:SetSize(SIDE - 16, 30)
         U.profileMenu:SetPoint("TOPLEFT", U.profileButton, "TOPRIGHT", 6, 0)
     end
-    U.logo:SetShown(on)
-    U.helpButton:SetShown(on)
-    U.settingsButton:SetShown(on)
+    U.logo:SetShown(framed)
+    U.helpButton:SetShown(framed)
+    U.settingsButton:SetShown(framed)
+    U.routeOptions:ClearAllPoints()
+    U.routeOptions:SetPoint("TOPRIGHT", header, "TOPRIGHT", -12, cockpit and -10 or -43)
     U.pageTitle:SetShown(not on)
     if not on then
         for _, tab in ipairs(U.areaTabs) do tab:Hide() end
         for _, b in ipairs(U.subButtons) do b:Hide() end
     end
-    if frame.SetResizeBounds then frame:SetResizeBounds(on and 900 or W, on and 620 or H, 1400, 1000) end
-    if on and (frame:GetWidth() or 0) < 900 then frame:SetSize(900, math.max(frame:GetHeight() or 0, 640)) end
+    local least, low = on and 900 or W, on and 620 or H
+    if cockpit then least, low = GP.Cockpit.WIDTH, GP.Cockpit.HEIGHT end
+    if frame.SetResizeBounds then frame:SetResizeBounds(least, low, 1400, 1000) end
+    if on and ((frame:GetWidth() or 0) < least or cockpit and (frame:GetHeight() or 0) < low) then
+        frame:SetSize(math.max(frame:GetWidth() or 0, least), math.max(frame:GetHeight() or 0, cockpit and low or 640))
+    end
 end
 -- Tabs below the window and the page buttons of the open area.
 local function renderAreaChrome()
@@ -565,6 +640,7 @@ local function renderAreaChrome()
     local x = 12
     for i, tab in ipairs(U.areaTabs) do
         local show = AREAS[i].key ~= "endgame" or GP.Endgame.Visible()
+        show = show and not S.cockpit
         tab:SetShown(show)
         if show then
             tab:ClearAllPoints()
@@ -589,10 +665,10 @@ local function renderAreaChrome()
         local w = math.max(72, math.floor(textWidth + 28))
         b:SetWidth(w)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", header, "TOPLEFT", bx, -40)
+        b:SetPoint("TOPLEFT", header, "TOPLEFT", bx, S.cockpit and -10 or -40)
         bx = bx + w + 4
         local on = subActive(sub)
-        S.Segment(b, on)
+        if S.cockpit then S.Face(b, on and "open" or "plain") else S.Segment(b, on) end
         if on then
             s.areaPage = s.areaPage or {}
             s.areaPage[area.key] = sub[1]
@@ -607,20 +683,36 @@ local function pill(pages, label)
     p.pages = {}
     for _, page in ipairs(pages) do p.pages[page] = true end
     p.caption = S.Text(p, "GameFontHighlightSmall", 10, 9, 0, L(label))
-    p.caption:SetTextColor(.66, .64, .60)
+    p.caption:SetTextColor(.76, .77, .77)
     p.caption:SetWordWrap(false)
     local width = p.caption.GetStringWidth and p.caption:GetStringWidth() or nil
     p.captionWidth = math.floor((type(width) == "number" and width > 0 and width or #L(label) * 6) + 18)
     p.caption:SetWidth(p.captionWidth - 10)
+    -- the buttons hang on the body, which moves when another lettering needs more room for the caption
+    p.body = CreateFrame("Frame", nil, p)
+    p.body:SetSize(1, 1)
+    p.body:SetPoint("TOPLEFT", p, "TOPLEFT", p.captionWidth, 0)
+    p.moved = 0
     p.buttons = {}
     U.bar.pills[#U.bar.pills + 1] = p
     return p
+end
+local function fitCaption(p)
+    if p.fitted == S.cockpit then return end
+    p.fitted = S.cockpit
+    p.caption:SetWidth(0)
+    local width = p.caption:GetStringWidth()
+    local moved = type(width) == "number" and math.max(0, math.ceil(width + 18) - p.captionWidth) or 0
+    p.caption:SetWidth(p.captionWidth + moved - 10)
+    p.body:SetPoint("TOPLEFT", p, "TOPLEFT", p.captionWidth + moved, 0)
+    p:SetWidth(p:GetWidth() + moved - p.moved)
+    p.moved = moved
 end
 local function actionPill(pages, label, width, actions)
     local p = pill(pages, label)
     for i, action in ipairs(actions) do
         local b = S.Button(p, width - 2, 24, L(action[1]), action[2])
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", p.captionWidth + (i - 1) * width, -3)
+        b:SetPoint("TOPLEFT", p.body, "TOPLEFT", (i - 1) * width, -3)
         b.action = true
     end
     p:SetWidth(p.captionWidth + #actions * width + 4)
@@ -633,7 +725,7 @@ local function segmentPill(pages, label, width, options, field, default)
             setSetting(field, option[1])
             GP.Render()
         end)
-        b:SetPoint("TOPLEFT", p, "TOPLEFT", p.captionWidth + (i - 1) * width, -3)
+        b:SetPoint("TOPLEFT", p.body, "TOPLEFT", (i - 1) * width, -3)
         b.field, b.value, b.default = field, option[1], default
         p.buttons[#p.buttons + 1] = b
     end
@@ -804,6 +896,32 @@ actionPill({ "bis" }, "Slots", 132, {
 actionPill({ "wishlist" }, "Share", 90, { { "Export", function() GP.Wish.Dialog("export", P.ExportWishlist(GP.Wish.List())) end },
     { "Import", function() GP.Wish.Dialog("import") end } })
 
+-- 3.7.10: what the page with all upgrades lists, one switch per source.
+local sourceTips = {
+    Dungeons = "Boss loot and quests you have to go into a dungeon for.",
+    Raids = "Boss loot and quests from raids. You find them under Endgame as well.",
+}
+local sourcePill = pill({ "upgrades" }, "Sources")
+sourcePill.always = true
+local sourceX = sourcePill.captionWidth
+for _, source in ipairs(P.upgradeSources) do
+    local key, label = source[1], L(source[2])
+    local b = S.Button(sourcePill, 60, 24, label, function()
+        setSetting("include." .. key, not GP.settings.include[key])
+        GP.Render()
+    end)
+    local text = b:GetFontString()
+    local width = text and text:GetStringWidth() or 0
+    width = math.max(46, math.floor((width > 0 and width or #label * 7) + 18))
+    b:SetWidth(width)
+    b:SetPoint("TOPLEFT", sourcePill.body, "TOPLEFT", sourceX - sourcePill.captionWidth, -3)
+    sourceX = sourceX + width + 2
+    b.field, b.value = "include." .. key, true
+    if sourceTips[key] then tooltip(b, label, { L(sourceTips[key]) }) end
+    sourcePill.buttons[#sourcePill.buttons + 1] = b
+end
+sourcePill:SetWidth(sourceX + 4)
+
 -- Slot filter: a menu button with an arrow, so it reads as a choice list ("Filter: slot").
 local slotGroups = {
     { "all", "All slots" }, { "weapons", "Weapons (all)", { 16, 17, 18 } }, { "16", "Main hand", { 16 } },
@@ -835,7 +953,7 @@ function GP.SlotAllowed(slot)
 end
 local slotPill = pill({ "upgrades", "quests", "dungeons", "raids", "shop", "auction", "bags", "wishlist", "bis" }, "Filter: slot")
 U.slotButton = S.Button(slotPill, 150, 24, "", function() U.slotMenu:SetShown(not U.slotMenu:IsShown()) end)
-U.slotButton:SetPoint("TOPLEFT", slotPill, "TOPLEFT", slotPill.captionWidth, -3)
+U.slotButton:SetPoint("TOPLEFT", slotPill.body, "TOPLEFT", 0, -3)
 U.slotArrow = U.slotButton:CreateTexture(nil, "OVERLAY")
 U.slotArrow:SetSize(12, 12)
 U.slotArrow:SetPoint("RIGHT", U.slotButton, "RIGHT", -8, -2)
@@ -875,7 +993,7 @@ end
 local classPill = pill({ "route" }, "Class")
 classPill.when = function() return (GP.settings.views.route or "route") == "class" end
 U.classButton = S.Button(classPill, 150, 24, "", function() U.classMenu:SetShown(not U.classMenu:IsShown()) end)
-U.classButton:SetPoint("TOPLEFT", classPill, "TOPLEFT", classPill.captionWidth, -3)
+U.classButton:SetPoint("TOPLEFT", classPill.body, "TOPLEFT", 0, -3)
 classPill:SetWidth(classPill.captionWidth + 154)
 U.classMenu = S.Surface(frame, "raised")
 U.classMenu:SetFrameStrata("DIALOG")
@@ -908,9 +1026,9 @@ local function filtering(p)
 end
 local function barRows(page, top, collapsed)
     U.bar:ClearAllPoints()
-    U.bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -top)
-    U.bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -top)
-    local available = frame:GetWidth() - 36 - 20
+    U.bar:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -top)
+    U.bar:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -18, -top)
+    local available = stageWidth() - 36 - 20
     local x, rows = 10, 0
     local newDesign = GP.NewDesign()
     local shown, hidden = 0, 0
@@ -919,11 +1037,14 @@ local function barRows(page, top, collapsed)
         if on and newDesign then
             -- 3.0: the page buttons replace the view switch; two filters stay, the others wait behind "Filter".
             if p.subView then on = false
+            -- in the cockpit your gear beside the screen picks the slot
+            elseif p == slotPill and S.cockpit and page == "upgrades" and not U.filtersOpen and not filtering(p) then on = false
             elseif shown >= 2 and not U.filtersOpen and not p.always and not filtering(p) then on = false; hidden = hidden + 1 end
         end
         if on then shown = shown + 1 end
         p:SetShown(on)
         if on then
+            fitCaption(p)
             local w = p:GetWidth()
             if rows == 0 then rows = 1 elseif x > 10 and x + w > available + 10 then
                 rows = rows + 1
@@ -983,8 +1104,8 @@ end
 
 -- Full-width scrolling surface for settings and help.
 U.page = S.Surface(frame, "panel")
-U.page:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -TOP)
-U.page:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -18, BOTTOM)
+U.page:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -TOP)
+U.page:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -18, BOTTOM)
 U.page:Hide()
 U.pageScroll = CreateFrame("ScrollFrame", nil, U.page, "UIPanelScrollFrameTemplate")
 U.pageScroll:SetPoint("TOPLEFT", U.page, "TOPLEFT", 6, -6)
@@ -1073,8 +1194,14 @@ local function renderPaper(list, found)
         b.arrow:SetShown(up ~= nil)
         b.gain:SetText(up and signed(up.gain) or "")
         b.ring:SetShown(found ~= nil and found.slot == slot)
+        local size = S.cockpit and math.min(36, step - 14) or 36
+        b:SetSize(size, size)
+        -- the cockpit is lower, there the arrow would cover the figure of the slot above
+        b.arrow:ClearAllPoints()
+        if S.cockpit then b.arrow:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 6, 0)
+        else b.arrow:SetPoint("TOPRIGHT", b, "TOPRIGHT", 5, 5) end
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", U.paper, "TOPLEFT", x, -y)
+        b:SetPoint("TOPLEFT", U.paper, "TOPLEFT", x + math.floor((36 - size) / 2), -y)
         b:Show()
     end
     for i, slot in ipairs(PAPER.left) do place(slot, 12, top + (i - 1) * step) end
@@ -1121,6 +1248,14 @@ local function drawRows()
         if on then r:SetBackdropColor(.16, .18, .22, 1) else r:SetBackdropColor(0, 0, 0, 0) end
         r.stripe:SetShown(on)
         fillRow(r, st.kind, data, st.width, st.list)
+        -- the name takes the room the figure on the right leaves
+        local figure = r.value:GetStringWidth()
+        if S.cockpit and type(figure) == "number" then
+            local room = st.width - 44 - 20 - math.ceil(figure)
+            r.name:SetWidth(room)
+            r.sub:SetWidth(room)
+        end
+        r.name:SetPoint("TOPLEFT", r, "TOPLEFT", data.section and S.cockpit and 10 or 44, data.section and S.cockpit and -22 or -6)
         r:Show()
     end
     for j = used + 1, #U.rows do U.rows[j]:Hide() end
@@ -1158,10 +1293,13 @@ function row(i)
         GP.Render()
     end)
     r:SetScript("OnEnter", function(self)
-        I.Show(self, self.gpItem)
+        local quest = self.quest
+        if quest.questID and quest:IsShown() then GP.QuestInfo.Show(self, quest.questID, quest.questTitle)
+        else I.Show(self, self.gpItem) end
     end)
-    r:SetScript("OnLeave", I.Hide)
-    r:SetScript("OnHide", I.Hide)
+    local function leave(self) GP.QuestInfo.Hide(self); I.Hide(self) end
+    r:SetScript("OnLeave", leave)
+    r:SetScript("OnHide", leave)
     r.itemIcon = I.Hotspot(r, r.icon, function() r:Click() end)
     r.itemName = I.Hotspot(r, r.name, function() r:Click() end)
     -- 1.3.6: the quest icon shows the quest text, Shift-click links it, right-click shares it.
@@ -1277,7 +1415,12 @@ local function sourceLine2(kind, title, sub, buttonText, callback, mapCallback, 
     f:SetBackdropColor(.122, .141, .172, 1)
     f.icon:SetTexture(SOURCE_ICONS[kind] or SOURCE_ICONS.world)
     -- The quest hover only where a line is a quest (fewer frames for long loot lists).
-    if questID and not rawget(f, "quest") then f.quest = GP.QuestInfo.Hotspot(f, f.icon) end
+    if questID and not rawget(f, "quest") then
+        f.quest = GP.QuestInfo.Hotspot(f, f, 0)
+        f.quest:SetFrameLevel(f:GetFrameLevel() + 1)
+        f.button:SetFrameLevel(f:GetFrameLevel() + 4)
+        f.map:SetFrameLevel(f:GetFrameLevel() + 4)
+    end
     GP.QuestInfo.Set(rawget(f, "quest"), questID, questTitle)
     local wrap=GP.settings.page=="bis"
     f.icon:ClearAllPoints()
@@ -1484,7 +1627,12 @@ local function step(i)
     f.badge:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -13)
     f.waypoint = S.Button(f, 80, 20, L("Waypoint"), nil)
     f.waypoint:SetPoint("RIGHT", f, "RIGHT", -5, 0)
-    f.quest = GP.QuestInfo.Hotspot(f, f.icon)
+    f.quest = GP.QuestInfo.Hotspot(f, f, 0)
+    f.quest:SetFrameLevel(f:GetFrameLevel() + 1)
+    f.waypoint:SetFrameLevel(f:GetFrameLevel() + 4)
+    f.glow = f.quest:CreateTexture(nil, "HIGHLIGHT")
+    f.glow:SetAllPoints(f)
+    f.glow:SetColorTexture(1, 1, 1, .06)
     U.steps[i] = f
     return f
 end
@@ -1569,7 +1717,7 @@ local function chainSteps(chain, targetID, upgradeStatus, embedded, item)
     if upgradeStatus then
         detailLine("GameFontHighlightSmall", (L("%d steps remaining")):format(#open), C.text)
         if #zones > 0 then
-            local shownZones = table.concat(zones, " → ", 1, math.min(3, #zones))
+            local shownZones = table.concat(zones, " › ", 1, math.min(3, #zones))
             if #zones > 3 then shownZones = shownZones .. " " .. (L("(+%d more areas)")):format(#zones - 3) end
             detailLine("GameFontHighlightSmall", (L("Quest giver areas · %s")):format(shownZones), C.muted)
         end
@@ -1596,7 +1744,7 @@ local function chainSteps(chain, targetID, upgradeStatus, embedded, item)
             f.stripe:SetShown(isNext)
             local finished = st.done or st.skipped
             f.icon:SetTexture(finished and ICON_DONE or st.active and ICON_ACTIVE or ICON_OPEN)
-            GP.QuestInfo.Set(f.quest, st.id, st.title)
+            GP.QuestInfo.Set(f.quest, st.id, st.title, { step = i, steps = #chain })
             f.icon:SetDesaturated(st.skipped or (not st.done and not st.active and not isNext))
             f.icon:SetAlpha((st.done or st.active or isNext) and 1 or .55)
             f.line:ClearAllPoints()
@@ -1765,13 +1913,28 @@ local function collect(sources, low, high, options)
     end
     return all, loading, states
 end
-local function recommend(sources, low, high, equipped, profile, player, all)
+local function recommend(sources, low, high, equipped, profile, player, all, include, everySlot)
     local win = windows(player, low, high)
     local candidates, loading, states = collect(sources, low, high, { read = win.read, all = all })
     local s = GP.settings
+    if include then
+        local wanted = {}
+        for _, entry in ipairs(candidates) do
+            if P.SourceWanted(entry, include) then wanted[#wanted + 1] = entry end
+        end
+        candidates = wanted
+    end
     local list = P.Recommend(candidates, equipped, { level = player.level, below = s.below, above = s.above, profile = profile,
-        class = player.class, slotAllowed = GP.SlotAllowed, windows = win.score })
+        class = player.class, slotAllowed = not everySlot and GP.SlotAllowed or nil, windows = win.score })
     return list, loading, states
+end
+-- What the page with all upgrades reads; raids are drops of the same source as dungeons.
+local function upgradeSources(s)
+    local sources = {}
+    for _, key in ipairs({ "Bags", "Quests", "Dungeons", "Vendors", "Auction", "Crafted" }) do
+        if s.include[key] or (key == "Dungeons" and s.include.Raids) then sources[#sources + 1] = key end
+    end
+    return sources
 end
 
 local function gearRows(equipped, profile)
@@ -1932,7 +2095,7 @@ local function showUpgrade(result, profile)
     elseif entry.source == "Auction" then
         third = { label = L("Auction price"), value = money(row.price), color = C.text }
     else
-        third = { label = L("Required level"), value = tostring(item.minLevel or "?") }
+        third = { label = L("Required level"), value = U.needs(item) }
     end
     local replacementLabel
     if GP.settings.page == "upgrades" then
@@ -2005,7 +2168,7 @@ local function showGear(data, profile)
     local width = (U.detail:GetWidth() or 300) - 24
     S.Metrics(U.detail, {
         { label = L("Score"), value = data.score and number(data.score) or "…", color = C.gold, emphasis = true },
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
         { label = L("Profile"), value = L(profile.name), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
@@ -2211,7 +2374,7 @@ local function showWish(data, profile)
     else first = { label = L("Score gain"), value = "…", color = C.muted, emphasis = true } end
     S.Metrics(U.detail, {
         first,
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
         { label = L("Auction price"), value = money(GP.AuctionPrice(id)), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
@@ -2948,7 +3111,7 @@ local function showClutter(data, total)
     S.Metrics(U.detail, {
         { label = L("Vendor price"), value = money(item.sellPrice), color = C.gold, emphasis = true },
         { label = L("All of the list"), value = money(total), color = C.text },
-        { label = L("Required level"), value = tostring(item.minLevel or "?"), color = C.text },
+        { label = L("Required level"), value = U.needs(item), color = C.text },
     }, 12, detailY, width)
     detailY = detailY + 60
     detailLine("GameFontDisableSmall", L("Only gear is listed. Items CraftPilot reserves for plans are never listed. Check bind-on-equip items for the auction house before you sell."), C.muted)
@@ -2984,7 +3147,7 @@ end
 
 local function renderSettings()
     local s = GP.settings
-    local width = frame:GetWidth() - 36 - 32 - 16
+    local width = stageWidth() - 36 - 32 - 16
     local y, n = 16, 0
     local function text(font, value, c, xx)
         n = n + 1
@@ -3002,10 +3165,11 @@ local function renderSettings()
         y = y + 40
     end
     text("GameFontNormal", L("Window layout"), C.gold)
-    text("GameFontHighlightSmall", L("New: areas as tabs below the window in Blizzard's frame, with the character sheet and Endgame. Classic: the sidebar of GearPilot 2."))
-    for i, option in ipairs({ { "wow", "New: areas" }, { "classic", "Classic with sidebar" } }) do
+    text("GameFontHighlightSmall", L("Cockpit: the pages on a screen, with keys for the areas and your gear beside it. Blizzard: tabs below the window. Classic: the sidebar of GearPilot 2."))
+    for i, option in ipairs({ { "cockpit", "Cockpit" }, { "wow", "Blizzard frame" }, { "classic", "Classic with sidebar" } }) do
         local b = control("layout" .. i, 170, L(option[2]), function()
             s.layout = option[1]
+            if option[1] == "cockpit" and not GP.Cockpit then print("|cffe0b050GearPilot|r " .. L("Restart the game once, then the cockpit is there.")) end
             GP.Render()
         end)
         b:ClearAllPoints()
@@ -3089,15 +3253,15 @@ local function renderSettings()
     y = y + 40
 
     text("GameFontNormal", L("Sources in best upgrades"), C.gold)
-    text("GameFontHighlightSmall", L("Bags, quests and dungeons always count. These sources can be added:"))
-    for i, option in ipairs({ { "Vendors", "Vendors" }, { "Auction", "Auction house" }, { "Crafted", "Crafting" } }) do
+    text("GameFontHighlightSmall", L("The same switches as above the list of all upgrades. Vendors, auction house and crafting count for the character sheet and the weapon setups as well."))
+    for i, option in ipairs(P.upgradeSources) do
         local key = option[1]
         local b = control("include" .. i, 150, L(option[2]), function() s.include[key] = not s.include[key]; GP.Render() end)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) * 158, -y)
+        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) % 4 * 158, -y - math.floor((i - 1) / 4) * 32)
         S.Segment(b, s.include[key])
     end
-    y = y + 40
+    y = y + 72
 
     text("GameFontNormal", L("Minimum drop chance"), C.gold)
     text("GameFontHighlightSmall", L("Dungeon items below this chance are left out. Unknown chances from new Forever dungeons and bosses are always shown."))
@@ -3163,7 +3327,7 @@ local function renderSettings()
 end
 
 local function renderHelp()
-    local width = frame:GetWidth() - 36 - 32 - 16
+    local width = stageWidth() - 36 - 32 - 16
     local y, n = 16, 0
     local function text(font, value, c)
         n = n + 1
@@ -3733,7 +3897,7 @@ local function pageData(page, s, low, high, equipped, profile, player)
         if s.views.gear == "enchants" then return enchantData(equipped, profile) end
         if s.views.gear == "consumables" then return U.ConsumableData(profile, player) end
         if (s.views.gear or "worn") ~= "weapons" then
-            if s.layout == "wow" then return paperData(s, low, high, equipped, profile, player) end
+            if GP.NewDesign() then return paperData(s, low, high, equipped, profile, player) end
             return gearRows(equipped, profile), false, {}, "gear"
         end
         -- Weapon setups: worn weapons and bags, optionally every source in the level range.
@@ -3760,13 +3924,9 @@ local function pageData(page, s, low, high, equipped, profile, player)
         return list, loading, states, "weapons"
     end
     if page == "upgrades" then
-        local sources = { "Bags", "Quests", "Dungeons" }
-        for _, key in ipairs({ "Vendors", "Auction", "Crafted" }) do
-            if s.include[key] then sources[#sources + 1] = key end
-        end
-        local results, loading, states = recommend(sources, low, high, equipped, profile, player)
+        local results, loading, states = recommend(upgradeSources(s), low, high, equipped, profile, player, nil, s.include)
         local list = {}
-        local labels = { "In your bags", "Quests", "Dungeons", "Buy & craft" }
+        local labels = { "In your bags", "Quests", "Dungeons", "Raids", "Buy & craft" }
         for i, group in ipairs(P.UpgradeGroups(results)) do
             if #group > 0 then
                 list[#list + 1] = { key = "upgradegroup:" .. i, section = L(labels[i]) }
@@ -4036,6 +4196,9 @@ local function emptyMessage(page, kind, loading, states)
     if page == "raids" then return L("No raids in the data yet. New raids come with the weekly dungeon data.") end
     if page == "dungeons" and (GP.settings.views.dungeons or "items") == "togo" then
         return L("Your to go list is empty. Open a dungeon under Per dungeon and add it with + To go.")
+    end
+    if page == "upgrades" then
+        return L("No upgrades from the sources you chose. Switch on more sources above the list or try a wider level range in the settings.")
     end
     return L("No upgrades in this selection. Try a wider level range in the settings.")
 end
@@ -4333,18 +4496,19 @@ function GP.Render()
         U.profileMenu:Hide(); U.slotMenu:Hide(); U.classMenu:Hide()
         if U.bisEdit then U.bisEdit:Hide() end
     end
-    local newDesign = s.layout == "wow"
+    local newDesign = GP.NewDesign()
     if not newDesign and s.views.gear == "paper" then s.views.gear = "worn" end -- the character sheet of the new window
     applyLayout(newDesign)
     if page == "endgame" and not (newDesign and GP.Endgame.Visible()) then page = "upgrades"; s.page = page end
     local mainRoute = page == "route" and routeView() == "route"
     local compact = mainRoute or page == "upgrades"
     local headerY = compact and 73 or 94
-    if newDesign then headerY = 90 end
+    local plainPage = page == "settings" or page == "help"
+    if newDesign then headerY = not S.cockpit and 90 or plainPage and 34 or 62 end
     U.header:SetHeight(headerY)
     U.headerLine:ClearAllPoints()
-    U.headerLine:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -headerY)
-    U.headerLine:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -headerY)
+    U.headerLine:SetPoint("TOPLEFT", stage, "TOPLEFT", 1, -headerY)
+    U.headerLine:SetPoint("TOPRIGHT", stage, "TOPRIGHT", -1, -headerY)
     U.pageTitle:ClearAllPoints()
     U.pageTitle:SetPoint("TOPLEFT", U.header, "TOPLEFT", 18, compact and -15 or -25)
     U.pageSub:ClearAllPoints()
@@ -4355,9 +4519,9 @@ function GP.Render()
     U.routeOptions:SetShown(mainRoute)
     if newDesign then
         U.pageSub:ClearAllPoints()
-        U.pageSub:SetPoint("TOPLEFT", U.header, "TOPLEFT", 18, -70)
+        U.pageSub:SetPoint("TOPLEFT", U.header, "TOPLEFT", 18, not S.cockpit and -70 or plainPage and -12 or -42)
         U.dataChip:ClearAllPoints()
-        U.dataChip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -76, -9)
+        U.dataChip:SetPoint("TOPRIGHT", frame, "TOPRIGHT", S.cockpit and -108 or -76, S.cockpit and -16 or -9)
         U.dungeonChip:Hide()
         renderAreaChrome()
     end
@@ -4400,7 +4564,7 @@ function GP.Render()
     if newDesign then top = headerY + 8 end
     if mainRoute then
         local plan = GP.QuestRoute.Current()
-        top = top + U.routeHeader:Render(plan, frame:GetWidth() - 36, top)
+        top = top + U.routeHeader:Render(plan, stageWidth() - 36, top)
         if plan then
             local summary = (L("%d quests")):format(#plan.quests)
             if plan.xp > 0 then summary = summary .. " · " .. GP.QuestXP.Text(plan.xp) end
@@ -4411,8 +4575,8 @@ function GP.Render()
     if rows > 0 then top = top + rows * 36 + 20 end
     local listW = listWidth()
     U.listPanel:ClearAllPoints()
-    U.listPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -top)
-    U.listPanel:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 18, BOTTOM)
+    U.listPanel:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -top)
+    U.listPanel:SetPoint("BOTTOMLEFT", stage, "BOTTOMLEFT", 18, BOTTOM)
     U.listPanel:SetWidth(listW)
     U.listLabel:SetWidth(listW - 28)
     U.listLabel:SetShown(mainRoute)
@@ -4421,8 +4585,11 @@ function GP.Render()
     U.listScroll:SetPoint("BOTTOMRIGHT", U.listPanel, "BOTTOMRIGHT", -26, 6)
     U.empty:ClearAllPoints()
     U.empty:SetPoint("TOPLEFT", U.listPanel, "TOPLEFT", 14, mainRoute and -32 or -14)
-    U.pageContent:SetWidth(frame:GetWidth() - 36 - 32)
-    U.footer:SetWidth(frame:GetWidth() - 36)
+    U.pageContent:SetWidth(stageWidth() - 36 - 32)
+    U.footer:SetWidth(stageWidth() - 36)
+    U.page:ClearAllPoints()
+    U.page:SetPoint("TOPLEFT", stage, "TOPLEFT", 18, -(S.cockpit and headerY + 8 or TOP))
+    U.page:SetPoint("BOTTOMRIGHT", stage, "BOTTOMRIGHT", -18, BOTTOM)
     if page == "settings" or page == "help" then
         U.listPanel:Hide()
         U.detailPanel:Hide()
@@ -4507,7 +4674,7 @@ function GP.Render()
     local detailOffset = U.detailContext == selectKey and U.detailKey == detailKey
         and (U.detailScroll:GetVerticalScroll() or 0) or 0
     U.detailContext, U.detailKey = selectKey, detailKey
-    U.detail:SetWidth(math.max(200, frame:GetWidth() - 36 - listW - 10 - 32))
+    U.detail:SetWidth(math.max(200, stageWidth() - 36 - listW - 10 - 32))
     resetDetail()
     if not found then
         U.detailIcon:SetTexture(nil)
@@ -4561,11 +4728,62 @@ function GP.Render()
 end
 
 -- A redraw closes the tooltip of the picture in the details; whoever is still pointing at it gets it back.
+-- What the gauges show: every slot against the sources of the page with all upgrades, without its slot filter.
+-- Counted again when gear, weights or sources change; bags and prices follow within half a minute.
+local gauge
+local function gaugeState(s)
+    local player, profile, equipped = GP.Player(), GP.ActiveProfile(), GP.ReadGear()
+    local parts = { player.level, profile.key or profile.name, s.scoring, s.below, s.above, s.dungeonBelow, s.dungeonAbove, tostring(s.questsGrey), s.minChance }
+    for _, source in ipairs(P.upgradeSources) do parts[#parts + 1] = tostring(s.include[source[1]]) end
+    for _, slot in ipairs(P.slots) do parts[#parts + 1] = equipped[slot[1]] and equipped[slot[1]].link or "" end
+    for i = 1, #parts do parts[i] = tostring(parts[i]) end
+    local key, now = table.concat(parts, ";"), GetTime and GetTime() or 0
+    if not gauge or gauge.key ~= key or now - gauge.at > (gauge.loading and 1 or 30) then
+        local low, high = P.Range(player.level, s.below, s.above)
+        local sources = upgradeSources(s)
+        local results, loading = recommend(sources, low, high, equipped, profile, player, nil, s.include, true)
+        gauge = { key = key, at = now, loading = loading, best = {}, count = 0 }
+        for _, result in ipairs(results) do
+            if not gauge.best[result.slot] then
+                gauge.best[result.slot] = result
+                gauge.count = gauge.count + 1
+            end
+        end
+    end
+    local slots = {}
+    for _, slot in ipairs(P.slots) do
+        local item, best = equipped[slot[1]], gauge.best[slot[1]]
+        slots[slot[1]] = { icon = item and item.icon, name = item and item.name and (S.QualityColor(item.quality) .. item.name .. "|r"),
+            up = best and (S.QualityColor(best.item.quality) .. best.item.name .. "|r  " .. signed(best.gain)),
+            loading = gauge.loading, chosen = s.page == "upgrades" and s.slotFilter == tostring(slot[1]) }
+    end
+    return slots, not (gauge.loading and gauge.count == 0) and gauge.count or nil
+end
+local function renderGauges()
+    local s = GP.settings
+    local area = areaFor()
+    local slots, count = gaugeState(s)
+    local follows = GP.ChainTracker.Selection()
+    local chain = follows and GP.ChainTracker.Current()
+    GP.Cockpit.Update({ width = frame:GetWidth(), area = area and area.key, page = s.page, slots = slots, count = count,
+        visible = function(key) return key ~= "endgame" or GP.Endgame.Visible() end,
+        follows = follows and (chain and chain.title or follows.title or follows.dungeon or L("Quest tracker")) or nil,
+        done = chain and chain.done, total = chain and chain.total, tracker = GP.ChainTracker.IsShown() })
+    GP.Cockpit.Hint(s.cockpitHint == true, function() s.cockpitHint = false; s.layout = "wow"; GP.Render() end,
+        function() s.cockpitHint = false; GP.Render() end)
+end
+
 local render = GP.Render
 function GP.Render()
     local hover = U.detailIconHover
     local reading = GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(hover) == true
+    -- drawing hides and shows the rows again, which closes the card of the quest under the mouse
+    local QI = GP.QuestInfo
+    local over, quest = QI.owner, QI.shown
     render()
+    if S.cockpit and frame:IsShown() then renderGauges() end
+    if over and QI.owner ~= over and over:IsVisible() == true and over:IsMouseOver() == true
+        and (over.questID or quest[1]) == quest[1] then QI.Show(over, quest[1], quest[2], quest[3], true) end
     if reading and hover:IsVisible() == true and hover:IsMouseOver() == true then hover:GetScript("OnEnter")(hover) end
 end
 
@@ -4586,7 +4804,7 @@ local openedOnce = false
 function GP.Open(page)
     if not restored then restored = true; GP.RestoreWindow() end
     -- 3.0: from level 58 the first opening of a session starts on Endgame.
-    if not page and not openedOnce and GP.settings.layout == "wow" and GP.Endgame.StartPage() then
+    if not page and not openedOnce and GP.NewDesign() and GP.Endgame.StartPage() then
         GP.settings.area, GP.settings.page = "endgame", "endgame"
     end
     openedOnce = true

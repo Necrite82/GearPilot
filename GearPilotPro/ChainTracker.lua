@@ -284,6 +284,8 @@ function draw()
     progress:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -y)
     progress:SetText(state and ("%d/%d"):format(state.done, state.total) or "")
     y = y + 16
+    bar:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
+    fill:SetColorTexture(C.action[1], C.action[2], C.action[3], 1)
     bar:SetShown(state ~= nil)
     fill:SetShown(state and state.done > 0 or false)
     if state then
@@ -386,7 +388,7 @@ local function scale(amount)
     if value ~= value then value = 100 end
     saved.scale = math.min(150, math.max(70, math.floor(value + amount)))
     -- Offsets count in the frame's own scale: convert them so the window stays where it is on screen.
-    local old, new = value / 100, saved.scale / 100
+    local old, new = S.Zoom(value / 100), S.Zoom(saved.scale / 100)
     local point, _, relative, x, y = frame:GetPoint(1)
     frame:SetScale(new)
     if frame.placed and point and old ~= new then

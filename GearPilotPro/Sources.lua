@@ -70,6 +70,78 @@ function Sources.ClassAllowed(mask, class)
     return bit(mask, classBits[class])
 end
 
+-- ForeverDB leaves the class of many Forever quests empty. It is known all the same when
+--  * the quest log files it under a class (a negative zone),
+--  * a quest of the same name that asks for the same items names its class (the Dungeon Set 2 steps),
+--  * a class trainer gives it and the quest it replaces or leads to is for that class, or nothing else is known of it.
+local CLASS_LOG = { [-61] = 256, [-81] = 1, [-82] = 64, [-141] = 2, [-161] = 128, [-162] = 8, [-261] = 4, [-262] = 16, [-263] = 1024 }
+local trainers = {}
+for class in pairs(classBits) do trainers[class:sub(1, 1) .. class:sub(2):lower() .. " Trainer"] = classBits[class] end
+local function trainerClass(db, id)
+    local givers, found = db.qg and db.qg[id], nil
+    for _, ref in ipairs(givers or {}) do
+        local npc = type(ref) == "string" and ref:sub(1, 1) == "c" and db.npc and db.npc[tonumber(ref:sub(2))]
+        local mask = npc and trainers[npc[2]]
+        if not mask or (found and found ~= mask) then return nil end
+        found = mask
+    end
+    return found
+end
+local function itemKey(db, id, detail)
+    local quest = db.quest and db.quest[id]
+    if not (quest and quest[1] and type(detail[10]) == "table" and detail[10][1]) then return nil end
+    local items = {}
+    for i, item in ipairs(detail[10]) do items[i] = item end
+    table.sort(items)
+    return quest[1] .. ":" .. table.concat(items, ",")
+end
+local function ownMask(detail)
+    if not detail then return nil end
+    return type(detail[2]) == "number" and detail[2] > 0 and detail[2] or CLASS_LOG[detail[11]]
+end
+local classDB, classOf, asked, leadsTo
+function Sources.QuestClasses(db, id)
+    if classDB ~= db then
+        classDB, classOf, asked, leadsTo = db, {}, {}, {}
+        for quest, detail in pairs(db.qx or {}) do
+            local mask, key = ownMask(detail), itemKey(db, quest, detail)
+            if mask and key then asked[key] = (asked[key] == nil or asked[key] == mask) and mask or 0 end
+            for field = 3, 4 do
+                for _, pre in ipairs(type(detail[field]) == "table" and detail[field] or {}) do
+                    leadsTo[pre] = leadsTo[pre] or {}
+                    table.insert(leadsTo[pre], quest)
+                end
+            end
+        end
+    end
+    if classOf[id] == nil then
+        local detail = db.qx and db.qx[id]
+        local mask = ownMask(detail)
+        if not mask and detail then
+            local key = itemKey(db, id, detail)
+            local same = key and asked[key]
+            mask = same and same > 0 and same or nil
+        end
+        local trainer = not mask and trainerClass(db, id)
+        if trainer then
+            local certain = detail == nil
+            for _, other in ipairs(detail and type(detail[5]) == "table" and detail[5] or {}) do
+                certain = certain or ownMask(db.qx[other]) == trainer
+            end
+            classOf[id] = false -- cuts circles
+            for _, after in ipairs(leadsTo[id] or {}) do
+                certain = certain or trainerClass(db, after) == trainer and Sources.QuestClasses(db, after) == trainer
+            end
+            mask = certain and trainer or nil
+        end
+        classOf[id] = mask or false
+    end
+    return classOf[id] or nil
+end
+function Sources.QuestForClass(db, id, class)
+    return Sources.ClassAllowed(Sources.QuestClasses(db, id), class)
+end
+
 -- Creature name: the one you have seen in your language (GP.Names), else ForeverDB's.
 local function creatureName(db, id)
     local known = GP.Names and GP.Names.Get(id)
@@ -281,7 +353,7 @@ function Sources.Build(db, options)
                 local detail = db.qx and db.qx[questID] or {}
                 local questFaction = Sources.QuestFaction(detail[1])
                 if quest and Sources.RaceAllowed(detail[1], raceBit, faction)
-                    and Sources.ClassAllowed(detail[2], class) then
+                    and Sources.QuestForClass(db, questID, class) then
                     local level = quest[2]
                     if type(level) ~= "number" or level <= 0 then level = quest[3] or item[3] end
                     local reward = db.qrw and db.qrw[questID]
@@ -440,7 +512,7 @@ function Sources.ItemSources(db, itemID, options)
         local quest = db.quest and db.quest[questID]
         local detail = db.qx and db.qx[questID] or {}
         if quest and Sources.RaceAllowed(detail[1], options.raceBit, options.faction)
-            and Sources.ClassAllowed(detail[2], options.class) and not Sources.QuestGone(db, questID, att) then
+            and Sources.QuestForClass(db, questID, options.class) and not Sources.QuestGone(db, questID, att) then
             local superseded = false
             for _, other in ipairs(db.rew[itemID]) do
                 if replaced(db, questID, other) then superseded = true end
@@ -559,10 +631,11 @@ end
 -- preQuestSingle means "one of these": a branch you have already done wins, otherwise the first one open to
 -- your race (or faction) and class; one in your quest log goes before one you have not taken. isDone(questID),
 -- class and isActive(questID) are optional.
+local MAX_CHAIN = 60 -- Dungeon Set 2 has 30 steps
 function Sources.Chain(db, questID, faction, raceBit, isDone, class, isActive)
     local order, seen, parents = {}, {}, {}
     local function visit(id, depth)
-        if seen[id] or depth > 20 then return end
+        if seen[id] or depth > MAX_CHAIN then return end
         seen[id] = true
         parents[id] = {}
         local detail = db.qx and db.qx[id] or {}
@@ -570,7 +643,7 @@ function Sources.Chain(db, questID, faction, raceBit, isDone, class, isActive)
             local chosen, active
             for _, pre in ipairs(detail[3]) do
                 local preDetail = db.qx and db.qx[pre] or {}
-                if Sources.RaceAllowed(preDetail[1], raceBit, faction) and Sources.ClassAllowed(preDetail[2], class) then
+                if Sources.RaceAllowed(preDetail[1], raceBit, faction) and Sources.QuestForClass(db, pre, class) then
                     if isDone and isDone(pre) then chosen, active = pre, nil break end
                     active = active or isActive and isActive(pre) and pre or nil
                     chosen = chosen or pre
@@ -711,7 +784,7 @@ function Sources.DungeonQuest(db, questID, options, others)
     local quest = db.quest and db.quest[questID]
     if not quest then return nil end
     local detail = db.qx and db.qx[questID] or {}
-    if not Sources.RaceAllowed(detail[1], options.raceBit, options.faction) or not Sources.ClassAllowed(detail[2], options.class) then
+    if not Sources.RaceAllowed(detail[1], options.raceBit, options.faction) or not Sources.QuestForClass(db, questID, options.class) then
         return nil
     end
     for _, other in ipairs(others or {}) do

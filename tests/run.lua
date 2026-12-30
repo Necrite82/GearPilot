@@ -50,6 +50,24 @@ local cases = {
     { "11 - 21 Damage", nil },
     { "(8.2 damage per second)", nil },
     { "Requires Level 20", nil },
+    { "Anlegen: Chance, Euer Nahkampfziel mit einem Blitz zu treffen, der 204 bis 306 Naturschaden verursacht. Fügt aquatischen Gegnern 2-mal mehr Schaden zu.", nil },
+    { "Anlegen: Erhöht Eure Chance auf einen kritischen Treffer oder eine kritische Heilung bei Zielen mit weniger als 25% Gesundheit um 6,0%.", nil },
+    { "Equip: Increases the critical strike chance of your Holy Shock spell by 6%.", nil },
+    { "Equip: Increases the critical effect chance of your Holy spells by 2%.", "SCRIT", 2 },
+    { "Anlegen: +15 Angriffskraft gegen mechanische Einheiten.", nil },
+    { "Anlegen: +30 Angriffskraft, verdoppelt gegen mechanische Einheiten.", "AP", 30 },
+    { "Anlegen: Chance, beim Erleiden eines Treffers im Kampf Eure Blockchance 10 Sek. lang um 18% zu erhöhen. Angriffe von Untoten haben eine 2-mal höhere Chance, diesen Effekt auszulösen.", nil },
+    { "Anlegen: Chance beim Wirken eines Schadenszaubers, dem Ziel 83 bis 117 Schattenschaden zuzufügen und ihm 98 Mana zu entziehen.", nil },
+    { "Anlegen: Zauber und Angriffe gegen Schweine verursachen 2 Naturschaden.", nil },
+    { "Anlegen: Stellt für Euren Wichtel alle 5 Sek. 9 Mana wieder her.", nil },
+    { "Anlegen: Stellt in Wäldern und Grünland alle 5 Sek. 4 Mana wieder her.", nil },
+    { "Anlegen: Lässt Gruppenmitglieder innerhalb von 30 Metern alle 5 Sek. 4 Gesundheit wiederherstellen.", "HP5", 4 },
+    { "Anlegen: Erhöht den durch sämtliche Zauber und magische Effekte verursachten Schaden und hervorgerufene Heilung um bis zu 21. Dieser Effekt wird in schneereichen Gebieten verdoppelt.", "SP", 21 },
+    { "Equip: Restores 10 Mana per 5 sec in Wasteland areas.", nil },
+    { "Equip: Restores 3 Mana per 5 sec. Restores an additional 6 Mana per 5 sec in Forest and Grassland areas.", "MP5", 3 },
+    { "Equip: Spell Damage received is reduced by 10.", nil },
+    { "Equip: Increases the damage dealt by your damage over time spells by 3%.", nil },
+    { "Anlegen: Verbessert Eure Trefferchance um 0.7%.", "HIT", 0.7 },
     { "Durability 30 / 30", nil },
 }
 for _, case in ipairs(cases) do
@@ -246,6 +264,27 @@ do
     local bag2 = { entry = { source = "Bags" }, gain = 5 }
     local groups = P.UpgradeGroups({ highQuest, bag1, bag2 })
     assert(groups[1][1]==bag1 and groups[1][2]==bag2 and groups[2][1]==highQuest)
+
+    -- One switch per source; dungeon and raid quests need the switch of their place as well.
+    local drop = { source = "Dungeons", row = { name = "Scholomance" } }
+    local raid = { source = "Dungeons", row = { name = "Hyjal Summit", raid = true } }
+    local outside = { source = "Quests", row = {} }
+    local inside = { source = "Quests", row = { dungeonQuest = "Scholomance" } }
+    local token = { source = "Quests", row = { dungeonQuest = "Hyjal Summit", raidQuest = true } }
+    local function wanted(...)
+        local include, out = {}, ""
+        for _, key in ipairs({ ... }) do include[key] = true end
+        for _, entry in ipairs({ drop, raid, outside, inside, token, { source = "Bags" } }) do
+            out = out .. (P.SourceWanted(entry, include) and "x" or "-")
+        end
+        return out
+    end
+    assert(wanted("Quests") == "--x---", "only quests: neither dungeon nor raid")
+    assert(wanted("Quests", "Dungeons") == "x-xx--")
+    assert(wanted("Quests", "Raids", "Bags") == "-xx-xx")
+    assert(wanted("Raids") == "-x----" and wanted() == "------")
+    groups = P.UpgradeGroups({ { entry = drop }, { entry = raid }, { entry = { source = "Crafted" } } })
+    assert(groups[3][1].entry == drop and groups[4][1].entry == raid and #groups[5] == 1, "raids have their own section")
 end
 local worn2 = { [5] = item(90, { AGI = 10 }) }
 local clutter = P.Clutter({ { key = "a", item = item(91, { AGI = 3 }) }, { key = "b", item = item(92, { AGI = 30 }) },
@@ -591,4 +630,5 @@ assert(loadfile("tests/locales.lua"))()
 assert(loadfile("tests/window_180.lua"))()
 assert(loadfile("tests/review_354.lua"))()
 assert(loadfile("tests/item_loading.lua"))()
+assert(loadfile("tests/quest_classes.lua"))()
 print("GearPilot checks passed")

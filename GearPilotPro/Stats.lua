@@ -36,8 +36,13 @@ local skip = {
     "uso:", "probabilidad al acertar", "probabilidad al golpear:", "al acertar:", "conjunto:", "reutilización",
     " cuando ", " mientras ", " si tu ", " cada vez que ", " tiene una probabilidad ", " contra ", " reduce ", " disminuye ",
     " wenn ", " nachdem ", " solange ", " während ", " mit einer chance ", " eine chance, ",
-    " against ", " gegen untote", " gegen dämonen", " gegen ziele",
+    " against ", " gegen untote", " gegen dämonen", " gegen ziele", " gegen wildtiere", " gegen mechanische", " gegen elementare", " gegen humanoide", " gegen drachkin",
+    " gegen riesen",
     "reduces ", "decreases ", "verringert ", "senkt ",
+    -- "Chance, beim Wirken eines Schadenszaubers ..."
+    " anlegen: chance", " equip: chance", " equipar: probabilidad", " das wirken von ",
+    " wichtel ", " your imp",
+    " less than ", " weniger als ", " menos de ", " menos del ", " received ", " erlitten", " recibid",
 }
 -- Spell school words -> GearPilot key; each school keeps its own key so a fire scale does not count frost.
 local schools = {
@@ -56,13 +61,15 @@ local function has(text, ...)
     return false
 end
 
-local needsPercent = { DODGE = true, PARRY = true, BLOCK = true }
 local function percentOrRating(key, number, text)
-    -- "Deals 25 damage ... block": a number that is neither a percent nor a rating is something else
-    if needsPercent[key] and not text:find("%%") and not has(text, "rating", "wertung", "índice") then return nil end
+    -- "Deals 25 damage ... block", "Chance, Euer Ziel mit einem Blitz zu treffen, der 204 Schaden verursacht": a number
+    -- that is neither a percent nor a rating is something else
+    if not text:find("%%") and not has(text, "rating", "wertung", "índice") then return nil end
     if not text:find("%%") and has(text, "rating", "wertung", "índice") then
         number = number / Stats.ratingPerPercent[key]
     end
+    -- no item gives this much for good, so the line speaks of something else
+    if number > 10 then return nil end
     return key, number
 end
 
@@ -97,24 +104,34 @@ function Stats.ParseLine(line, nested)
         if not stop then return nil end
         return Stats.ParseLine(head:sub(1, stop - 1), true)
     end
+    -- "critical strike chance of your Holy Shock spell", "Heilung von 'Heiliges Licht'": one spell, not all of them
+    if text:match("chance of your ") and not text:match("chance of your %a+ spells ") or text:match(" '[^']+'[ ,%.]") then return nil end
     if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match(" durante %d+ s") or text:match("^%s*%(%d+%)")
         or text:match("%s%-%d") then return nil end
-    -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value.
-    local number = text:gsub("5 se[ck]", ""):gsub("cada 5 s", ""):match("([0-9]+[%.,]?[0-9]*)") -- not %d: in some locales it takes half of an "ó" for a digit
+    -- "Zauber und Angriffe verursachen 2 Schattenschaden": added damage, not spell power
+    if text:match("zauber und angriffe .-verursachen ") or text:match("spells and attacks .-deal ") then return nil end
+    -- "Stellt in Wäldern und Grünland alle 5 Sek. 4 Mana wieder her": only there
+    if text:match("stellt in .- alle 5 sek") or text:match("^[^%.]* per 5 sec in .- areas") then return nil end
+    -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value, nor is a range or a percent earlier in the line.
+    local number = text:match("alle 5 sek%.? ([0-9]+)") or text:match("([0-9]+) %a+ per 5 sec") or text:match("([0-9]+) %a+ every 5 sec")
+        or text:gsub("5 se[ck]", ""):gsub("cada 5 s", ""):match("([0-9]+[%.,]?[0-9]*)") -- not %d: in some locales it takes half of an "ó" for a digit
     if not number then return nil end
     local value = tonumber((number:gsub(",", ".")))
     if not value or value <= 0 then return nil end
     if has(text, "fire resistance", "feuerwiderstand", "resistencia al fuego", "resistencia a fuego") then return "FIRE_RESIST", value end
     if has(text, "mana", "maná") and has(text, "5 sec", "5 sek", "cada 5 s") then return "MP5", value end
+    -- the rest of the values are points, only chances come in percent
+    local percent = text:find(number .. "%s*%%")
     if has(text, "health", "gesundheit", "leben", "salud") and has(text, "5 sec", "5 sek", "cada 5 s") then return "HP5", value end
     local healing = has(text, "healing done", "healing power", "damage and healing", "healing and damage",
-        "heilungsmacht", "verursachte heilung", "zugefügte heilung", "schaden und heilung", "heilung und schaden",
+        "heilungsmacht", "verursachte heilung", "zugefügte heilung", "hervorgerufene heilung", "schaden und heilung", "heilung und schaden",
         "eure heilung um", "sanación", "poder de curación") or text:match("%+%d+ healing%.?%s*$") or text:match("%+%d+ heilung%.?%s*$")
     local damage = has(text, "damage", "schaden", "daño")
     -- "Schaden und Heilung" of weapon lines aside, a Spanish line of this kind always speaks of spells ("hechizos").
     local spells = has(text, "spell", "zauber", "magic", "magisch", "hechizo", "mágic")
     local shared = spells and has(text,"and attacks","and abilities","und angreifen","und angriffen",
         "und angriffe","und fähigkeiten","melee and ranged","nahkampf- und distanzangriff","y ataques","y facultades","y los ataques","cuerpo a cuerpo y a distancia")
+    if percent and (healing or damage) then return nil end
     if healing and damage then
         local healAt=text:find("healing",1,true) or text:find("heilung",1,true) or text:find("sanación",1,true) or text:find("curación",1,true)
         local damageAt=text:find("damage",1,true) or text:find("schaden",1,true) or text:find("daño",1,true)

@@ -163,7 +163,7 @@ local function available(db, id, ctx)
     if not quest then return false end
     local detail = db.qx and db.qx[id] or {}
     local S = GP.Sources
-    if not S.RaceAllowed(detail[1], ctx.raceBit, ctx.faction) or not S.ClassAllowed(detail[2], ctx.class) then return false end
+    if not S.RaceAllowed(detail[1], ctx.raceBit, ctx.faction) or not S.QuestForClass(db, id, ctx.class) then return false end
     local level, minLevel = quest[2] or 0, quest[3] or 0
     if minLevel > ctx.level or (level > 0 and level <= ctx.grey) or level > ctx.level + 3 then return false end
     local zone = detail[11]

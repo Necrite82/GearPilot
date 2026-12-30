@@ -166,7 +166,7 @@ local function check()
         end
         say((L("Quest log full (%d/%d)."):format(count, max))
             .. (#tips > 0 and (" " .. L("Best to abandon: ") .. table.concat(tips, ", ") .. ".") or "")
-            .. " " .. L("More under Quest route → Quest log."))
+            .. " " .. L("More under Quest route › Quest log."))
     end
     wasFull = full
 end
