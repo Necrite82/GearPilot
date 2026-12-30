@@ -804,6 +804,32 @@ actionPill({ "bis" }, "Slots", 132, {
 actionPill({ "wishlist" }, "Share", 90, { { "Export", function() GP.Wish.Dialog("export", P.ExportWishlist(GP.Wish.List())) end },
     { "Import", function() GP.Wish.Dialog("import") end } })
 
+-- 3.7.10: what the page with all upgrades lists, one switch per source.
+local sourceTips = {
+    Dungeons = "Boss loot and quests you have to go into a dungeon for.",
+    Raids = "Boss loot and quests from raids. You find them under Endgame as well.",
+}
+local sourcePill = pill({ "upgrades" }, "Sources")
+sourcePill.always = true
+local sourceX = sourcePill.captionWidth
+for _, source in ipairs(P.upgradeSources) do
+    local key, label = source[1], L(source[2])
+    local b = S.Button(sourcePill, 60, 24, label, function()
+        setSetting("include." .. key, not GP.settings.include[key])
+        GP.Render()
+    end)
+    local text = b:GetFontString()
+    local width = text and text:GetStringWidth() or 0
+    width = math.max(46, math.floor((width > 0 and width or #label * 7) + 18))
+    b:SetWidth(width)
+    b:SetPoint("TOPLEFT", sourcePill, "TOPLEFT", sourceX, -3)
+    sourceX = sourceX + width + 2
+    b.field, b.value = "include." .. key, true
+    if sourceTips[key] then tooltip(b, label, { L(sourceTips[key]) }) end
+    sourcePill.buttons[#sourcePill.buttons + 1] = b
+end
+sourcePill:SetWidth(sourceX + 4)
+
 -- Slot filter: a menu button with an arrow, so it reads as a choice list ("Filter: slot").
 local slotGroups = {
     { "all", "All slots" }, { "weapons", "Weapons (all)", { 16, 17, 18 } }, { "16", "Main hand", { 16 } },
@@ -1765,10 +1791,17 @@ local function collect(sources, low, high, options)
     end
     return all, loading, states
 end
-local function recommend(sources, low, high, equipped, profile, player, all)
+local function recommend(sources, low, high, equipped, profile, player, all, include)
     local win = windows(player, low, high)
     local candidates, loading, states = collect(sources, low, high, { read = win.read, all = all })
     local s = GP.settings
+    if include then
+        local wanted = {}
+        for _, entry in ipairs(candidates) do
+            if P.SourceWanted(entry, include) then wanted[#wanted + 1] = entry end
+        end
+        candidates = wanted
+    end
     local list = P.Recommend(candidates, equipped, { level = player.level, below = s.below, above = s.above, profile = profile,
         class = player.class, slotAllowed = GP.SlotAllowed, windows = win.score })
     return list, loading, states
@@ -3089,15 +3122,15 @@ local function renderSettings()
     y = y + 40
 
     text("GameFontNormal", L("Sources in best upgrades"), C.gold)
-    text("GameFontHighlightSmall", L("Bags, quests and dungeons always count. These sources can be added:"))
-    for i, option in ipairs({ { "Vendors", "Vendors" }, { "Auction", "Auction house" }, { "Crafted", "Crafting" } }) do
+    text("GameFontHighlightSmall", L("The same switches as above the list of all upgrades. Vendors, auction house and crafting count for the character sheet and the weapon setups as well."))
+    for i, option in ipairs(P.upgradeSources) do
         local key = option[1]
         local b = control("include" .. i, 150, L(option[2]), function() s.include[key] = not s.include[key]; GP.Render() end)
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) * 158, -y)
+        b:SetPoint("TOPLEFT", U.pageContent, "TOPLEFT", 16 + (i - 1) % 4 * 158, -y - math.floor((i - 1) / 4) * 32)
         S.Segment(b, s.include[key])
     end
-    y = y + 40
+    y = y + 72
 
     text("GameFontNormal", L("Minimum drop chance"), C.gold)
     text("GameFontHighlightSmall", L("Dungeon items below this chance are left out. Unknown chances from new Forever dungeons and bosses are always shown."))
@@ -3760,13 +3793,13 @@ local function pageData(page, s, low, high, equipped, profile, player)
         return list, loading, states, "weapons"
     end
     if page == "upgrades" then
-        local sources = { "Bags", "Quests", "Dungeons" }
-        for _, key in ipairs({ "Vendors", "Auction", "Crafted" }) do
-            if s.include[key] then sources[#sources + 1] = key end
+        local sources = {}
+        for _, key in ipairs({ "Bags", "Quests", "Dungeons", "Vendors", "Auction", "Crafted" }) do
+            if s.include[key] or (key == "Dungeons" and s.include.Raids) then sources[#sources + 1] = key end
         end
-        local results, loading, states = recommend(sources, low, high, equipped, profile, player)
+        local results, loading, states = recommend(sources, low, high, equipped, profile, player, nil, s.include)
         local list = {}
-        local labels = { "In your bags", "Quests", "Dungeons", "Buy & craft" }
+        local labels = { "In your bags", "Quests", "Dungeons", "Raids", "Buy & craft" }
         for i, group in ipairs(P.UpgradeGroups(results)) do
             if #group > 0 then
                 list[#list + 1] = { key = "upgradegroup:" .. i, section = L(labels[i]) }
@@ -4036,6 +4069,9 @@ local function emptyMessage(page, kind, loading, states)
     if page == "raids" then return L("No raids in the data yet. New raids come with the weekly dungeon data.") end
     if page == "dungeons" and (GP.settings.views.dungeons or "items") == "togo" then
         return L("Your to go list is empty. Open a dungeon under Per dungeon and add it with + To go.")
+    end
+    if page == "upgrades" then
+        return L("No upgrades from the sources you chose. Switch on more sources above the list or try a wider level range in the settings.")
     end
     return L("No upgrades in this selection. Try a wider level range in the settings.")
 end

@@ -926,12 +926,28 @@ function Planner.ByZone(results)
     return list
 end
 
+-- Sources of the page with all upgrades, each with its own switch: { key, label }.
+Planner.upgradeSources = { { "Bags", "Bags" }, { "Quests", "Quests" }, { "Dungeons", "Dungeons" }, { "Raids", "Raids" },
+    { "Vendors", "Vendors" }, { "Auction", "Auction house" }, { "Crafted", "Crafting" } }
+local function raidDrop(entry)
+    local row = entry.source == "Dungeons" and entry.row
+    return row and (row.raid or GP.ForeverRaid and GP.ForeverRaid(row.name)) and true or false
+end
+-- A quest you have to go into a dungeon or raid for needs that switch as well.
+function Planner.SourceWanted(entry, include)
+    if raidDrop(entry) then return include.Raids == true end
+    if not include[entry.source] then return false end
+    local row = entry.source == "Quests" and entry.row
+    if row and row.raidQuest then return include.Raids == true end
+    return not (row and row.dungeonQuest) or include.Dungeons == true
+end
+
 -- Keep the original score order inside each source group.
 function Planner.UpgradeGroups(results)
-    local groups = { {}, {}, {}, {} }
+    local groups = { {}, {}, {}, {}, {} }
     local groupFor = { Bags = 1, Quests = 2, Dungeons = 3 }
     for _, result in ipairs(results) do
-        local group = groups[groupFor[result.entry.source] or 4]
+        local group = groups[raidDrop(result.entry) and 4 or groupFor[result.entry.source] or 5]
         group[#group + 1] = result
     end
     return groups

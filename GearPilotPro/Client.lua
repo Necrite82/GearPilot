@@ -253,8 +253,9 @@ local function initialize()
     if saved.bisAlert == nil then saved.bisAlert = true end
     if type(saved.routeDetour) ~= "number" or saved.routeDetour < 0 or saved.routeDetour > 1 then saved.routeDetour = 0.3 end
     saved.include = type(saved.include) == "table" and saved.include or {}
-    for _, key in ipairs({ "Vendors", "Auction", "Crafted" }) do
-        if saved.include[key] == nil then saved.include[key] = true end
+    for _, source in ipairs(P.upgradeSources) do
+        -- raids have their own pages, so they start switched off
+        if saved.include[source[1]] == nil then saved.include[source[1]] = source[1] ~= "Raids" end
     end
     saved.views = type(saved.views) == "table" and saved.views or {}
     if saved.views.wishlist=="bis" then

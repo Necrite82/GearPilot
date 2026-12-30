@@ -246,6 +246,27 @@ do
     local bag2 = { entry = { source = "Bags" }, gain = 5 }
     local groups = P.UpgradeGroups({ highQuest, bag1, bag2 })
     assert(groups[1][1]==bag1 and groups[1][2]==bag2 and groups[2][1]==highQuest)
+
+    -- One switch per source; dungeon and raid quests need the switch of their place as well.
+    local drop = { source = "Dungeons", row = { name = "Scholomance" } }
+    local raid = { source = "Dungeons", row = { name = "Hyjal Summit", raid = true } }
+    local outside = { source = "Quests", row = {} }
+    local inside = { source = "Quests", row = { dungeonQuest = "Scholomance" } }
+    local token = { source = "Quests", row = { dungeonQuest = "Hyjal Summit", raidQuest = true } }
+    local function wanted(...)
+        local include, out = {}, ""
+        for _, key in ipairs({ ... }) do include[key] = true end
+        for _, entry in ipairs({ drop, raid, outside, inside, token, { source = "Bags" } }) do
+            out = out .. (P.SourceWanted(entry, include) and "x" or "-")
+        end
+        return out
+    end
+    assert(wanted("Quests") == "--x---", "only quests: neither dungeon nor raid")
+    assert(wanted("Quests", "Dungeons") == "x-xx--")
+    assert(wanted("Quests", "Raids", "Bags") == "-xx-xx")
+    assert(wanted("Raids") == "-x----" and wanted() == "------")
+    groups = P.UpgradeGroups({ { entry = drop }, { entry = raid }, { entry = { source = "Crafted" } } })
+    assert(groups[3][1].entry == drop and groups[4][1].entry == raid and #groups[5] == 1, "raids have their own section")
 end
 local worn2 = { [5] = item(90, { AGI = 10 }) }
 local clutter = P.Clutter({ { key = "a", item = item(91, { AGI = 3 }) }, { key = "b", item = item(92, { AGI = 30 }) },

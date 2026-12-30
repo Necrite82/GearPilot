@@ -707,6 +707,54 @@ do
     for _, tab in ipairs({ "Upgrades", "Questing", "Instances", "Equipment" }) do assert(button(tab), "tab " .. tab) end
     assert(not button("Endgame"), "Endgame waits for the first access quest")
     assert(button("All") and button("Auction house"), "pages of the open area")
+    -- The sources of the list with all upgrades are switched above it.
+    do
+        local savedRead, savedBag = GP.ReadCandidates, bagItem
+        local asked
+        local function piece(id, name) return { id = id, name = name, link = "item:" .. id, quality = 2, minLevel = 20,
+            equip = "INVTYPE_CHEST", classID = 4, subclass = 2, stats = { AGI = 20 + id % 10 } } end
+        GP.ReadCandidates = function(source)
+            asked[source] = true
+            if source == "Quests" then
+                return { { key = "q1", source = source, level = 30, item = piece(91701, "Field reward"), row = { sourceID = 91701, name = "Field", level = 30 } },
+                    { key = "q2", source = source, level = 30, item = piece(91702, "Cellar reward"),
+                        row = { sourceID = 91702, name = "Cellar", level = 30, dungeonQuest = "Cellar" } } }, false, "ready"
+            elseif source == "Dungeons" then
+                return { { key = "d1", source = source, level = 30, item = piece(91703, "Cellar drop"), row = { name = "Cellar", itemID = 91703, level = 30 } },
+                    { key = "d2", source = source, level = 30, item = piece(91704, "Raid drop"),
+                        row = { name = "Hyjal Summit", itemID = 91704, level = 30, raid = true } } }, false, "ready"
+            end
+            return {}, false, "ready"
+        end
+        local function toggle(key)
+            for _, f in ipairs(frames) do
+                if f.field == "include." .. key and visible(f) then f:Click(); return f end
+            end
+            error("no switch for " .. key)
+        end
+        local function shows()
+            local out = ""
+            for _, name in ipairs({ "Field reward", "Cellar reward", "Cellar drop", "Raid drop" }) do
+                local found = false
+                for _, f in ipairs(frames) do found = found or type(f.text) == "string" and f.text:find(name, 1, true) and visible(f) end
+                out = out .. (found and "x" or "-")
+            end
+            return out
+        end
+        assert(GP.settings.include.Raids == false and GP.settings.include.Dungeons == true, "only the raids start switched off")
+        asked = {}; GP.Render()
+        assert(shows() == "xxx-", shows())
+        local switch = toggle("Raids")
+        assert(GP.settings.include.Raids == true and shows() == "xxxx", shows())
+        assert(switch.parent:GetWidth() <= 704, "the switches fit into the smallest window")
+        toggle("Raids"); asked = {}; toggle("Dungeons")
+        assert(shows() == "x---" and not asked.Dungeons, "only quests outside, and dungeons are not even read")
+        toggle("Quests")
+        assert(shows() == "----" and hasText("No upgrades from the sources you chose. Switch on more sources above the list or try a wider level range in the settings."))
+        toggle("Quests"); toggle("Dungeons")
+        GP.ReadCandidates, bagItem = savedRead, savedBag
+        GP.Render()
+    end
     click("Questing")
     assert(GP.settings.page == "route" and GP.settings.area == "questing")
     click("Quest log")
