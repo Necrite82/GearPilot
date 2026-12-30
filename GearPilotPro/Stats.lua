@@ -36,8 +36,12 @@ local skip = {
     "uso:", "probabilidad al acertar", "probabilidad al golpear:", "al acertar:", "conjunto:", "reutilización",
     " cuando ", " mientras ", " si tu ", " cada vez que ", " tiene una probabilidad ", " contra ", " reduce ", " disminuye ",
     " wenn ", " nachdem ", " solange ", " während ", " mit einer chance ", " eine chance, ",
-    " against ", " gegen untote", " gegen dämonen", " gegen ziele",
+    " against ", " gegen untote", " gegen dämonen", " gegen ziele", " gegen wildtiere", " gegen mechanische", " gegen elementare", " gegen humanoide", " gegen drachkin",
+    " gegen riesen",
     "reduces ", "decreases ", "verringert ", "senkt ",
+    -- "Chance, beim Wirken eines Schadenszaubers ..."
+    " anlegen: chance", " equip: chance", " equipar: probabilidad", " das wirken von ",
+    " wichtel ", " your imp",
     " less than ", " weniger als ", " menos de ", " menos del ", " received ", " erlitten", " recibid",
 }
 -- Spell school words -> GearPilot key; each school keeps its own key so a fire scale does not count frost.
@@ -104,8 +108,13 @@ function Stats.ParseLine(line, nested)
     if text:match("chance of your ") and not text:match("chance of your %a+ spells ") or text:match(" '[^']+'[ ,%.]") then return nil end
     if text:match(" for %d+ sec") or text:match(" für %d+ sek") or text:match(" durante %d+ s") or text:match("^%s*%(%d+%)")
         or text:match("%s%-%d") then return nil end
-    -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value.
-    local number = text:gsub("5 se[ck]", ""):gsub("cada 5 s", ""):match("([0-9]+[%.,]?[0-9]*)") -- not %d: in some locales it takes half of an "ó" for a digit
+    -- "Zauber und Angriffe verursachen 2 Schattenschaden": added damage, not spell power
+    if text:match("zauber und angriffe .-verursachen ") or text:match("spells and attacks .-deal ") then return nil end
+    -- "Stellt in Wäldern und Grünland alle 5 Sek. 4 Mana wieder her": only there
+    if text:match("stellt in .- alle 5 sek") or text:match("^[^%.]* per 5 sec in .- areas") then return nil end
+    -- "per 5 sec." / "alle 5 Sek.": the 5 is not the value, nor is a range or a percent earlier in the line.
+    local number = text:match("alle 5 sek%.? ([0-9]+)") or text:match("([0-9]+) %a+ per 5 sec") or text:match("([0-9]+) %a+ every 5 sec")
+        or text:gsub("5 se[ck]", ""):gsub("cada 5 s", ""):match("([0-9]+[%.,]?[0-9]*)") -- not %d: in some locales it takes half of an "ó" for a digit
     if not number then return nil end
     local value = tonumber((number:gsub(",", ".")))
     if not value or value <= 0 then return nil end
@@ -115,7 +124,7 @@ function Stats.ParseLine(line, nested)
     local percent = text:find(number .. "%s*%%")
     if has(text, "health", "gesundheit", "leben", "salud") and has(text, "5 sec", "5 sek", "cada 5 s") then return "HP5", value end
     local healing = has(text, "healing done", "healing power", "damage and healing", "healing and damage",
-        "heilungsmacht", "verursachte heilung", "zugefügte heilung", "schaden und heilung", "heilung und schaden",
+        "heilungsmacht", "verursachte heilung", "zugefügte heilung", "hervorgerufene heilung", "schaden und heilung", "heilung und schaden",
         "eure heilung um", "sanación", "poder de curación") or text:match("%+%d+ healing%.?%s*$") or text:match("%+%d+ heilung%.?%s*$")
     local damage = has(text, "damage", "schaden", "daño")
     -- "Schaden und Heilung" of weapon lines aside, a Spanish line of this kind always speaks of spells ("hechizos").
