@@ -71,8 +71,10 @@ function Sources.ClassAllowed(mask, class)
 end
 
 -- ForeverDB leaves the class of many Forever quests empty. It is known all the same when
+--  * the quest log files it under a class (a negative zone),
 --  * a quest of the same name that asks for the same items names its class (the Dungeon Set 2 steps),
 --  * a class trainer gives it and the quest it replaces or leads to is for that class, or nothing else is known of it.
+local CLASS_LOG = { [-61] = 256, [-81] = 1, [-82] = 64, [-141] = 2, [-161] = 128, [-162] = 8, [-261] = 4, [-262] = 16, [-263] = 1024 }
 local trainers = {}
 for class in pairs(classBits) do trainers[class:sub(1, 1) .. class:sub(2):lower() .. " Trainer"] = classBits[class] end
 local function trainerClass(db, id)
@@ -93,7 +95,10 @@ local function itemKey(db, id, detail)
     table.sort(items)
     return quest[1] .. ":" .. table.concat(items, ",")
 end
-local function ownMask(detail) return detail and type(detail[2]) == "number" and detail[2] > 0 and detail[2] or nil end
+local function ownMask(detail)
+    if not detail then return nil end
+    return type(detail[2]) == "number" and detail[2] > 0 and detail[2] or CLASS_LOG[detail[11]]
+end
 local classDB, classOf, asked, leadsTo
 function Sources.QuestClasses(db, id)
     if classDB ~= db then

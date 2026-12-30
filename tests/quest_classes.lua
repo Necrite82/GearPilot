@@ -23,6 +23,9 @@ assert(S.QuestClasses(db, 13) == SHAMAN, "nothing known but the trainer")
 assert(S.QuestClasses(db, 20) == nil, "a trainer also gives quests for everybody")
 assert(S.QuestClasses(db, 90031) == HUNTER and S.QuestClasses(db, 90030) == DRUID, "same quest, same items")
 assert(S.QuestClasses(db, 90040) == nil)
+db.quest[40], db.qx[40] = { "Bulwark", 10, 10 }, { [2] = 0, [11] = -81 }
+db.quest[41], db.qx[41] = { "Seasonal", 10, 10 }, { [2] = 0, [11] = -22 }
+assert(S.QuestClasses(db, 40) == 1 and S.QuestClasses(db, 41) == nil, "filed under Warrior, filed under Seasonal")
 
 local function rewards(class)
     local out = {}
