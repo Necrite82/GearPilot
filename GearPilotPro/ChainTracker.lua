@@ -284,6 +284,8 @@ function draw()
     progress:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -y)
     progress:SetText(state and ("%d/%d"):format(state.done, state.total) or "")
     y = y + 16
+    bar:SetColorTexture(C.border[1], C.border[2], C.border[3], 1)
+    fill:SetColorTexture(C.action[1], C.action[2], C.action[3], 1)
     bar:SetShown(state ~= nil)
     fill:SetShown(state and state.done > 0 or false)
     if state then

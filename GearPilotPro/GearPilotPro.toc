@@ -20,8 +20,10 @@ Locale.lua
 Locales\deDE.lua
 Locales\esES.lua
 Style.lua
+QuestCard.lua
 Stats.lua
 Planner.lua
+Cockpit.lua
 EnchantAdvice.lua
 Profiles.lua
 Leveling.lua

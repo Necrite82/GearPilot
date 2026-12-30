@@ -155,89 +155,140 @@ function QI.Click(questID, fallback, button)
     return false
 end
 
--- Tooltip: title, level, objectives (with progress for your own quests), story, experience, hints.
--- opts: prefix (before the title), lines (extra grey lines), hint (extra click hint).
-function QI.Show(owner, questID, fallback, opts, reloaded)
+-- Objectives of a quest that is not in your log: the game's quest link knows them.
+local function linkText(questID, level)
+    local found, probe = {}, GP.QuestInfoProbe
+    if not probe and CreateFrame then
+        probe = CreateFrame("GameTooltip", "GearPilotProQuestProbe", UIParent, "GameTooltipTemplate")
+        GP.QuestInfoProbe = probe
+    end
+    if not (probe and probe.SetHyperlink) then return found end
+    probe:SetOwner(UIParent, "ANCHOR_NONE")
+    probe:ClearLines()
+    local ok = pcall(probe.SetHyperlink, probe, ("quest:%d:%d"):format(questID, level or 0))
+    for i = 2, ok and probe:NumLines() or 0 do
+        local left = _G["GearPilotProQuestProbeTextLeft" .. i]
+        local text = left and left:GetText()
+        if readable(text) and text:find("%S") then found[#found + 1] = text end
+    end
+    probe:Hide()
+    return found
+end
+
+-- Where the quest stands: { text, tone (a colour of the palette) }.
+function QI.State(questID)
+    if QI.LogIndex(questID) then
+        if C_QuestLog.IsComplete and C_QuestLog.IsComplete(questID) then return { text = L("Ready to turn in"), tone = "green" } end
+        return { text = L("In quest log"), tone = "gold" }
+    end
+    if GP.Sources.QuestDone(questID) then return { text = L("Quest completed"), tone = "green" } end
+    local text, nextStep = GP.Route.QuestAccess(questID)
+    if nextStep and nextStep.id == questID then return { text = L("You can take it now"), tone = "action" } end
+    return { text = text, tone = nextStep and "red" or "muted" }
+end
+
+-- Gear a quest gives your class: { item, name, icon, quality, gain }, and whether you choose one of them.
+local rewardsOf, rewardDB
+function QI.Rewards(questID)
+    local db = type(ForeverDB) == "table" and ForeverDB
+    if not (db and db.rew and db.item) then return {}, false end
+    if rewardDB ~= db then
+        rewardDB, rewardsOf = db, {}
+        for item, quests in pairs(db.rew) do
+            for _, quest in ipairs(quests) do
+                rewardsOf[quest] = rewardsOf[quest] or {}
+                table.insert(rewardsOf[quest], item)
+            end
+        end
+    end
+    local player, out, choices = GP.Player(), {}, 0
+    local fixed = {}
+    for _, item in ipairs(db.qrw and db.qrw[questID] and type(db.qrw[questID][4]) == "table" and db.qrw[questID][4] or {}) do fixed[item] = true end
+    local profile, equipped = GP.ActiveProfile(), GP.ReadGear()
+    for _, id in ipairs(rewardsOf[questID] or {}) do
+        local info = db.item[id]
+        if info and GP.Sources.ClassAllowed(info[9], player.class) then
+            local item = GP.ItemData(id)
+            local judged = item.name and GP.Planner.Compare(item, equipped, profile, player.class, player.level)
+            local gain = judged and judged.usable and not judged.worn and judged.gain or nil
+            if not fixed[id] then choices = choices + 1 end
+            out[#out + 1] = { item = id, name = item.name or info[1], icon = item.icon, quality = item.quality or info[2],
+                gain = gain and gain >= .5 and gain or nil }
+        end
+    end
+    table.sort(out, function(a, b)
+        if (a.gain or 0) ~= (b.gain or 0) then return (a.gain or 0) > (b.gain or 0) end
+        return a.item < b.item
+    end)
+    for i = #out, 7, -1 do out[i] = nil end
+    return out, choices > 1
+end
+
+local function stop(questID, turnIn)
+    local step = GP.Route.Step(questID, turnIn)
+    if not (step and step.giver) then return nil end
+    return step.giver .. (step.zone and ("\n" .. step.zone .. (step.x and ("  %.0f, %.0f"):format(step.x * 100, step.y * 100) or "")) or "")
+end
+
+-- Everything the card shows. opts: prefix (before the title), lines (extra lines), hint and right (what a click does),
+-- step and steps (place in the chain on display).
+function QI.Facts(questID, fallback, opts)
     opts = opts or {}
+    local inLog, level = QI.LogIndex(questID) ~= nil, QI.Level(questID)
+    local story, objectiveText = QI.LogText(questID)
+    local known = type(ForeverDB) == "table" and ForeverDB.quest and ForeverDB.quest[questID]
+    fallback = fallback or known and known[1]
+    local q = { title = (opts.prefix or "") .. QI.Title(questID, fallback), level = level, state = QI.State(questID),
+        step = opts.step, steps = opts.steps, lines = opts.lines, objectives = {}, hints = {} }
+    for _, o in ipairs(QI.Objectives(questID)) do q.objectives[#q.objectives + 1] = { text = o.text, done = o.finished } end
+    if #q.objectives == 0 then
+        local plain = objectiveText and { shorten(objectiveText, 300) } or not inLog and linkText(questID, level) or {}
+        if #plain == 0 and not inLog then
+            local targets = QI.Targets(questID)
+            if #targets > 0 then plain = { table.concat(targets, ", ") } end
+        end
+        for _, text in ipairs(plain) do q.objectives[#q.objectives + 1] = { text = text } end
+    end
+    q.story = story and shorten(story, 420) or nil
+    if type(ForeverDB) == "table" then
+        q.from, q.to = stop(questID), stop(questID, true)
+        q.rewards, q.choice = QI.Rewards(questID)
+        local after = ForeverDB.qx and ForeverDB.qx[questID] and ForeverDB.qx[questID][7]
+        local quest = type(after) == "number" and ForeverDB.quest and ForeverDB.quest[after]
+        if quest then q.after = QI.Title(after, quest[1]) end
+    end
+    q.rewards = q.rewards or {}
+    local xp = GP.QuestXP and GP.QuestXP.Get(questID, level)
+    if xp and xp.xp and xp.xp > 0 then q.xp = L("Experience") .. ": " .. GP.QuestXP.Text(xp.xp) end
+    if opts.hint then q.hints[1] = opts.hint end
+    q.hints[#q.hints + 1] = L("Shift-click: link in chat")
+    q.hints[#q.hints + 1] = opts.right or inLog and L("Right-click: share with your group") or nil
+    return q
+end
+
+function QI.Show(owner, questID, fallback, opts, reloaded)
     QI.owner, QI.shown = owner, { questID, fallback, opts, reloaded = reloaded }
     -- 1.3.7: the game can answer a load request at once (inside this call); the busy flag and the single reload
-    -- keep that answer from showing the tooltip again and again (C stack overflow).
+    -- keep that answer from showing the card again and again (C stack overflow).
     QI.busy = true
-    local tip = GameTooltip
-    tip:SetOwner(owner, "ANCHOR_RIGHT")
-    local inLog = QI.LogIndex(questID) ~= nil
-    local level = QI.Level(questID)
-    tip:AddLine((opts.prefix or "") .. QI.Title(questID, fallback), 1, .82, 0, true)
-    local info = {}
-    if level then info[#info + 1] = (L("Quest level %d")):format(level) end
-    if inLog then info[#info + 1] = L("in quest log") end
-    if #info > 0 then tip:AddLine(table.concat(info, " · "), .62, .67, .72) end
-    for _, line in ipairs(opts.lines or {}) do tip:AddLine(line, .8, .8, .8, true) end
-    local story, objectiveText = QI.LogText(questID)
-    local objectives = QI.Objectives(questID)
-    if #objectives > 0 then
-        tip:AddLine(" ")
-        for _, o in ipairs(objectives) do
-            if o.finished then tip:AddLine("- " .. o.text, .52, .84, .63, true) else tip:AddLine("- " .. o.text, 1, 1, 1, true) end
-        end
-    elseif objectiveText then
-        tip:AddLine(" ")
-        tip:AddLine(shorten(objectiveText, 300), 1, 1, 1, true)
-    elseif not inLog then
-        -- Not in your log: the game's quest link knows the objectives; ForeverDB's targets otherwise.
-        local found = false
-        local probe = GP.QuestInfoProbe
-        if not probe and CreateFrame then
-            probe = CreateFrame("GameTooltip", "GearPilotProQuestProbe", UIParent, "GameTooltipTemplate")
-            GP.QuestInfoProbe = probe
-        end
-        if probe and probe.SetHyperlink then
-            probe:SetOwner(UIParent, "ANCHOR_NONE")
-            probe:ClearLines()
-            local ok = pcall(probe.SetHyperlink, probe, ("quest:%d:%d"):format(questID, level or 0))
-            local lines = ok and probe:NumLines() or 0
-            for i = 2, lines do
-                local left = _G["GearPilotProQuestProbeTextLeft" .. i]
-                local text = left and left:GetText()
-                if readable(text) and text ~= "" then
-                    if not found then tip:AddLine(" ") end
-                    found = true
-                    tip:AddLine(text, 1, 1, 1, true)
-                end
-            end
-            probe:Hide()
-        end
-        if not found then
-            local targets = QI.Targets(questID)
-            if #targets > 0 then
-                tip:AddLine(" ")
-                tip:AddLine(L("Objective") .. ": " .. table.concat(targets, ", "), 1, 1, 1, true)
-            end
-        end
+    local facts = QI.Facts(questID, fallback, opts)
+    if GP.QuestCard then
+        GP.QuestCard.Show(owner, facts)
+    else
+        -- until the game was started again after the update the card is missing
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(facts.title, 1, .82, 0, true)
+        for _, o in ipairs(facts.objectives) do GameTooltip:AddLine("- " .. o.text, 1, 1, 1, true) end
+        GameTooltip:Show()
     end
-    if story then
-        tip:AddLine(" ")
-        tip:AddLine(shorten(story, 420), .85, .80, .68, true)
-    end
-    local xp = GP.QuestXP and GP.QuestXP.Get(questID, level)
-    if xp and xp.xp and xp.xp > 0 then
-        tip:AddLine(" ")
-        tip:AddLine(L("Experience") .. ": " .. GP.QuestXP.Text(xp.xp), .88, .69, .31)
-    end
-    tip:AddLine(" ")
-    if opts.hint then tip:AddLine(opts.hint, .88, .69, .31) end
-    tip:AddLine(L("Shift-click: link in chat"), .62, .67, .72)
-    if opts.right then tip:AddLine(opts.right, .62, .67, .72)
-    elseif inLog then tip:AddLine(L("Right-click: share with your group"), .62, .67, .72) end
-    tip:Show()
     if not reloaded and C_QuestLog and C_QuestLog.RequestLoadQuestByID then pcall(C_QuestLog.RequestLoadQuestByID, questID) end
     QI.busy = false
 end
 function QI.Hide(owner)
-    if QI.owner == owner then QI.owner, QI.shown = nil, nil end
-    -- never the tooltip of something else, such as an item in your bags
-    if owner and GameTooltip.IsOwned and not GameTooltip:IsOwned(owner) then return end
-    GameTooltip:Hide()
+    -- never the card of something else
+    if owner and QI.owner ~= owner then return end
+    QI.owner, QI.shown = nil, nil
+    if GP.QuestCard then GP.QuestCard.Hide() else GameTooltip:Hide() end
 end
 
 -- The game answers a quest request later: show the tooltip again with the loaded text.
@@ -247,7 +298,7 @@ if CreateFrame then
     events:SetScript("OnEvent", function(_, _, questID, ok)
         local shown = QI.shown
         if QI.busy or not ok or not shown or shown.reloaded then return end
-        if shown[1] == questID and QI.owner and GameTooltip:IsOwned(QI.owner) then
+        if shown[1] == questID and QI.owner and QI.owner:IsVisible() then
             QI.Show(QI.owner, shown[1], shown[2], shown[3], true)
         end
     end)
@@ -261,8 +312,9 @@ function QI.Hotspot(parent, icon, margin)
     b:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", margin, -margin)
     b:SetFrameLevel(parent:GetFrameLevel() + 3)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b:SetScript("OnEnter", function(self) if self.questID then QI.Show(self, self.questID, self.questTitle) end end)
+    b:SetScript("OnEnter", function(self) if self.questID then QI.Show(self, self.questID, self.questTitle, self.questOpts) end end)
     b:SetScript("OnLeave", function(self) QI.Hide(self) end)
+    b:SetScript("OnHide", function(self) QI.Hide(self) end)
     b:SetScript("OnClick", function(self, button)
         if self.questID and not QI.Click(self.questID, self.questTitle, button) and self.fallthrough then
             self.fallthrough(button)
@@ -271,8 +323,8 @@ function QI.Hotspot(parent, icon, margin)
     b:Hide()
     return b
 end
-function QI.Set(hotspot, questID, title)
+function QI.Set(hotspot, questID, title, opts)
     if not hotspot then return end
-    hotspot.questID, hotspot.questTitle = questID, title
+    hotspot.questID, hotspot.questTitle, hotspot.questOpts = questID, title, opts
     hotspot:SetShown(questID ~= nil)
 end

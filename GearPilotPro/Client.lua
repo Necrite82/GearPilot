@@ -240,8 +240,12 @@ local function initialize()
     saved.profile = P.Profile(saved.profile or P.defaultProfile[player.class]).key
     saved.minChance = chances[saved.minChance] and saved.minChance or 0.02
     saved.page = pages[saved.page] and saved.page or "upgrades"
-    -- 3.0: the new window (four areas and Endgame) unless "classic" was chosen.
-    if saved.layout ~= "classic" then saved.layout = "wow" end
+    -- 3.8: the cockpit is the window now. Whoever knows the old one is told once how to get it back; the classic one stays.
+    if saved.cockpitHint == nil then
+        saved.cockpitHint = saved.layout == "wow"
+        if saved.layout ~= "classic" then saved.layout = "cockpit" end
+    end
+    if saved.layout ~= "classic" and saved.layout ~= "wow" then saved.layout = "cockpit" end
     if saved.tooltip == nil then saved.tooltip = true end
     if saved.tooltipSpecs == nil then saved.tooltipSpecs = true end
     if saved.tooltipReasons == nil then saved.tooltipReasons = true end

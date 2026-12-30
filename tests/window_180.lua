@@ -289,7 +289,7 @@ do
     local expand=assert(button("Show all 13 steps"))
     local detailScroll=expand.parent.parent
     assert(hasText("11 steps remaining"))
-    assert(hasText("Quest giver areas · First zone → Second zone → Third zone (+1 more areas)"))
+    assert(hasText("Quest giver areas · First zone › Second zone › Third zone (+1 more areas)"))
     assert(hasText("3. Chain quest 3") and not hasText("8. Chain quest 8"))
     local mapPoints, originalShow= nil, GP.Map.Show
     GP.Map.Show=function(_,points) mapPoints=points end
@@ -797,6 +797,37 @@ do
     assert(hasText("Taldramir, the Whispering Wood"))
     click("Access quests")
     assert(GP.settings.views.endgame == "access")
+
+    -- The cockpit: the pages on a screen, keys for the areas, your gear beside it, a way back to the old window.
+    do
+        local S = GP.Style
+        local gold = S.palette.gold[2]
+        GP.settings.layout, GP.settings.cockpitHint, GP.settings.slotFilter = "cockpit", true, "all"
+        GP.Open("upgrades")
+        assert(S.cockpit and not S.wow and GP.NewDesign(), "the cockpit has its own look and the pages of the new window")
+        assert(S.palette.gold[2] ~= gold, "the colours change with it")
+        local side = GP.Cockpit.side
+        for slot = 1, 18 do assert(slot == 4 or side.places[slot], "a place for slot " .. slot) end
+        side.pick(7)
+        assert(GP.settings.slotFilter == "7" and GP.settings.page == "upgrades", "a click on your gear picks the slot")
+        side.pick(7)
+        assert(GP.settings.slotFilter == "all", "the second click shows all slots again")
+        GP.Cockpit.frame.hint.back()
+        assert(GP.settings.layout == "wow" and S.wow and not S.cockpit, "the hint leads back to the old window")
+        assert(S.palette.gold[2] == gold and GP.settings.cockpitHint == false, "with its colours, and it asks only once")
+    end
+    -- The card of a quest: every fact the window knows, without an error for a quest nobody knows.
+    do
+        local owner = CreateFrame("Button", nil, UIParent)
+        GP.QuestInfo.Show(owner, 999999, "Unknown quest", { step = 2, steps = 5, hint = "Click: waypoint" })
+        assert(GP.QuestInfo.owner == owner and hasText("Unknown quest"), "the card shows the quest")
+        GP.QuestInfo.Hide({})
+        assert(GP.QuestInfo.owner == owner, "another button does not close it")
+        GP.QuestInfo.Hide(owner)
+        assert(not GP.QuestInfo.owner)
+        local facts = GP.QuestInfo.Facts(999999, "Unknown quest", { step = 2, steps = 5 })
+        assert(facts.step == 2 and #facts.rewards == 0 and facts.state.text, "an unknown quest has no rewards")
+    end
 
     -- Back to the classic window: sidebar and gold buttons again.
     GP.settings.layout = "classic"
