@@ -4,11 +4,14 @@
 
 🇩🇪 Deutsche Beschreibung weiter unten · 💬 [Discord](https://discord.gg/39QMDEuZAk) · 📦 [GitHub](https://github.com/Necrite82/GearPilot)
 
-### 🆕 New in 3.1
+### 🆕 New in 3.8 – the cockpit
+GearPilot opens as a **cockpit instrument**: large keys for **Upgrades, Questing, Instances, Equipment and Endgame**, the page you picked on the screen, and **your equipment always in view** beside it. Hover a quest and a **card with its details** appears next to the window. **Upgrades > All** has switches for the sources, so you can look at quest rewards only, for example. Prefer the look you know? The Blizzard frame and the classic sidebar are still there under Settings > Window layout.
+
+### New in 3.1
 **Best enchants:** Equipment > Enchants shows every slot with what is on it, the best enchant for your talent tree and whether it is missing or a stronger one waits – enchanting formulas, armor kits, arcanums, scopes and more, each with where it comes from (vendor and zone, drop, quest, reputation, trainer or profession). **Clearer tooltip:** a large orange line when an item is BiS for your tree, the verdict with an arrow, one line per talent tree and rounded values. **BiS drop warning:** a raid warning with sound when a top-three item for your tree drops or comes up for a roll.
 
-### 🆕 New in 3.0
-A new window in the style of Blizzard's own frames: **Upgrades, Questing, Instances and Equipment as tabs at the bottom**, with the pages of each area in the header. **Equipment** opens as a **character sheet**: a green arrow on every slot with an upgrade, one click shows the best one and the alternatives. From level 48 (Alliance) or 55 (Horde) the **Endgame** tab joins: your way from Tier 0 over **Tier 0.5** to the **raid sets** of WoW Forever, the **access quests** with their level, and what is known of the legendary staff **Taldramir**. Barrow Deeps and Hyjal Summit loot is in, and the data updates itself every day. Prefer the old sidebar? Settings > Window layout.
+### New in 3.0
+**Equipment** opens as a **character sheet**: a green arrow on every slot with an upgrade, one click shows the best one and the alternatives. From level 48 (Alliance) or 55 (Horde) the **Endgame** area joins: your way from Tier 0 over **Tier 0.5** to the **raid sets** of WoW Forever, the **access quests** with their level, and what is known of the legendary staff **Taldramir**. Barrow Deeps and Hyjal Summit loot is in, and the data updates itself every day.
 
 ### 🌍 Languages
 English · German · Spanish
@@ -125,11 +128,14 @@ Quests, drops and vendors: ForeverDB (GPL-3.0). Bosses, loot and quests of the n
 
 **Bessere Ausrüstung beim Leveln und auf 60 – und die Quests, die sich lohnen.** GearPilot bewertet jede Quest-Belohnung, Dungeon- und Raidbeute, jeden Händlergegenstand, jede Auktion und jedes herstellbare Teil für deine Klasse und Talente. Es plant Quests und Dungeons, erstellt einen BiS-Plan für beide Talentgruppen und zeigt dir den Weg auf einer eigenen Karte.
 
-### 🆕 Neu in 3.1
+### 🆕 Neu in 3.8 – das Cockpit
+GearPilot öffnet sich als **Cockpit-Instrument**: große Tasten für **Upgrades, Questen, Instanzen, Ausrüstung und Endgame**, die gewählte Seite auf dem Bildschirm und daneben **immer deine Ausrüstung im Blick**. Fährst du über eine Quest, erscheint neben dem Fenster eine **Karte mit allen Details**. **Upgrades > Alle** hat Schalter für die Quellen, so siehst du zum Beispiel nur Questbelohnungen. Lieber das gewohnte Aussehen? Den Blizzard-Rahmen und die klassische Seitenleiste gibt es weiterhin unter Einstellungen > Fensteraufbau.
+
+### Neu in 3.1
 **Beste Verzauberungen:** Ausrüstung > Verzauberungen zeigt für jeden Platz, was drauf ist, die beste Verzauberung für deinen Talentbaum und ob sie fehlt oder es eine stärkere gibt – Formeln, Rüstungsflicken, Arkanums, Zielfernrohre und mehr, jeweils mit Herkunft (Händler und Gebiet, Drop, Quest, Ruf, Lehrer oder Beruf). **Übersichtlicher Tooltip:** eine große orange Zeile, wenn ein Teil BiS für deinen Talentbaum ist, das Urteil mit Pfeil, eine Zeile je Talentbaum und gerundete Werte. **BiS-Drop-Warnung:** eine Raidwarnung mit Ton, wenn ein Top-3-Teil für deinen Talentbaum droppt oder ausgewürfelt wird.
 
-### 🆕 Neu in 3.0
-Ein neues Fenster im Stil der Blizzard-Fenster: **Upgrades, Questen, Instanzen und Ausrüstung als Reiter unten**, die Unterseiten jedes Bereichs in der Kopfzeile. **Ausrüstung** öffnet als **Charakterbild**: ein grüner Pfeil an jedem Platz mit Upgrade, ein Klick zeigt das beste und die Alternativen. Ab Stufe 48 (Allianz) bzw. 55 (Horde) kommt der Reiter **Endgame** dazu: dein Weg von Tier 0 über **Tier 0.5** zu den **Raid-Sets** von WoW Forever, die **Vorquests** mit Mindeststufe und was über den legendären Stab **Taldramir** bekannt ist. Die Beute von Tiefengrabhügel und Hyjalgipfel ist drin, und die Daten aktualisieren sich jeden Tag. Lieber die alte Seitenleiste? Einstellungen > Fensteraufbau.
+### Neu in 3.0
+**Ausrüstung** öffnet als **Charakterbild**: ein grüner Pfeil an jedem Platz mit Upgrade, ein Klick zeigt das beste und die Alternativen. Ab Stufe 48 (Allianz) bzw. 55 (Horde) kommt der Bereich **Endgame** dazu: dein Weg von Tier 0 über **Tier 0.5** zu den **Raid-Sets** von WoW Forever, die **Vorquests** mit Mindeststufe und was über den legendären Stab **Taldramir** bekannt ist. Die Beute von Tiefengrabhügel und Hyjalgipfel ist drin, und die Daten aktualisieren sich jeden Tag.
 
 ### 🌍 Sprachen
 Deutsch · Englisch · Spanisch
